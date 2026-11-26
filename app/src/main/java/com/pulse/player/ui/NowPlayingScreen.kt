@@ -137,12 +137,12 @@ fun NowPlayingScreen(vm: LibraryViewModel, onClose: () -> Unit) {
 
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Kapat", Modifier.size(32.dp)) }
+                IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Kapat", Modifier.size(32.dp), tint = Color.White) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("ŞİMDİ ÇALIYOR", fontSize = 11.sp, letterSpacing = 3.sp, color = TextDim)
-                    Text(song?.album ?: "", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                    Text(song?.album ?: "", fontSize = 13.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                 }
-                IconButton(onClick = { showEffects = true }) { Icon(Icons.Rounded.Tune, "Efektler") }
+                IconButton(onClick = { showEffects = true }) { Icon(Icons.Rounded.Tune, "Efektler", tint = Color.White) }
             }
             ModeSelector(mode, accent) { mode = it }
 
@@ -161,7 +161,7 @@ fun NowPlayingScreen(vm: LibraryViewModel, onClose: () -> Unit) {
             if (song != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(song.title, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.basicMarquee())
+                        Text(song.title, fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, modifier = Modifier.basicMarquee())
                         Text(song.artist, color = TextDim, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     val fav = song.id in favs
@@ -175,7 +175,7 @@ fun NowPlayingScreen(vm: LibraryViewModel, onClose: () -> Unit) {
                 IconButton(onClick = { MusicController.toggleShuffle() }) {
                     Icon(Icons.Rounded.Shuffle, "Karıştır", tint = if (shuffle) accent else TextDim)
                 }
-                IconButton(onClick = { MusicController.previous() }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, null, Modifier.size(40.dp)) }
+                IconButton(onClick = { MusicController.previous() }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, null, Modifier.size(40.dp), tint = Color.White) }
                 Box(
                     Modifier.size(78.dp).shadow(24.dp, CircleShape, ambientColor = accent, spotColor = accent)
                         .clip(CircleShape).background(Brush.linearGradient(listOf(accent, Pink)))
@@ -184,7 +184,7 @@ fun NowPlayingScreen(vm: LibraryViewModel, onClose: () -> Unit) {
                 ) {
                     Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White, modifier = Modifier.size(42.dp))
                 }
-                IconButton(onClick = { MusicController.next() }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, null, Modifier.size(40.dp)) }
+                IconButton(onClick = { MusicController.next() }, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, null, Modifier.size(40.dp), tint = Color.White) }
                 IconButton(onClick = { MusicController.cycleRepeat() }) {
                     Icon(if (repeat == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, "Tekrar",
                         tint = if (repeat != Player.REPEAT_MODE_OFF) accent else TextDim)

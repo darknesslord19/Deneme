@@ -63,8 +63,8 @@ jobs:
         if: steps.build.outcome == 'success'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: darknes-v1.2.${{ github.run_number }}
-          name: Darknes Player v1.2 (build ${{ github.run_number }})
+          tag_name: darknes-v1.2.1.${{ github.run_number }}
+          name: Darknes Player v1.2.1 (build ${{ github.run_number }})
           files: out/DarknesPlayer.apk
           body: Darknes Player — müzik & video oynatıcı. APK'yı indirip kur.
 
