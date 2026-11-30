@@ -1,0 +1,40 @@
+name: İnternet Kilidi APK
+
+on:
+  push:
+    branches: [internet-kilidi]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Derle
+        run: gradle --no-daemon :app:lintRelease :app:assembleRelease
+      - name: APK hazırla
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk InternetKilidi.apk
+          "$ANDROID_HOME"/build-tools/34.0.0/apksigner verify --verbose InternetKilidi.apk
+          sha256sum InternetKilidi.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: InternetKilidi
+          path: InternetKilidi.apk
+      - name: Yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "internetkilidi-v1.0.${{ github.run_number }}" InternetKilidi.apk \
+            --target "$GITHUB_SHA" --latest=false \
+            --title "İnternet Kilidi 1.0 (derleme ${{ github.run_number }})" \
+            --notes "Root gerektirmeyen uygulama bazlı internet engelleyici. Android 8.0+."

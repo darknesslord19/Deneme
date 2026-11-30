@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">İnternet Kilidi</string>
+    <string name="master">Korumayı aç veya kapat</string>
+    <string name="search">Uygulama ara…</string>
+    <string name="f_user">Uygulamalar</string>
+    <string name="f_system">Sistem</string>
+    <string name="f_blocked">Engelli</string>
+    <string name="f_all">Tümü</string>
+    <string name="clear">Tüm engelleri kaldır</string>
+</resources>
