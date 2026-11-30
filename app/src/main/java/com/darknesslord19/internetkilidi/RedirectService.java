@@ -12,10 +12,16 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.graphics.PixelFormat;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 /**
  * Yalnızca "hangi uygulama ekrana geldi" olayını izler; ekran içeriğini okumaz.
@@ -32,6 +38,9 @@ public class RedirectService extends AccessibilityService {
     private String front, expected;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable check;
+    /** Korunan uygulamanın içeriği, seçilen uygulama gelene kadar bunun arkasında kalır. */
+    private View cover;
+    private final Runnable uncover = this::hideCover;
     private boolean receiverOn;
 
     private final BroadcastReceiver screen = new BroadcastReceiver() {
@@ -80,7 +89,13 @@ public class RedirectService extends AccessibilityService {
         String pkg = p.toString();
         // Ana ekran olayı etkinlik adı taşımasa da oturumu bitirir
         if (pkg.equals(home)) session = null;
-        if (pkg.equals(expected)) front = pkg;
+        if (pkg.equals(expected)) {
+            front = pkg;
+            if (cover != null) {
+                handler.removeCallbacks(uncover);
+                handler.postDelayed(uncover, 250); // ilk kare çizilsin
+            }
+        }
         // Bildirim, klavye, açılır kutu gibi pencereleri atla: yalnızca gerçek ekranlar
         if (!isActivity(pkg, cls.toString())) return;
         front = pkg;
@@ -114,12 +129,14 @@ public class RedirectService extends AccessibilityService {
     private void redirect(String locked, String decoy) {
         if (check != null) handler.removeCallbacks(check);
         expected = decoy;
+        showCover(decoy);
         Intent i = Lock.target(this, decoy) == null
                 ? getPackageManager().getLaunchIntentForPackage(decoy) : null;
         if (i != null) {
             try {
                 startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+                        | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                        | Intent.FLAG_ACTIVITY_NO_ANIMATION));
                 Lock.log(this, locked + ": algılandı, " + decoy + " açılıyor");
                 // Bazı telefonlar açmayı hata vermeden engeller
                 check = () -> {
@@ -137,6 +154,43 @@ public class RedirectService extends AccessibilityService {
         }
         Lock.log(this, locked + ": seçilen uygulama başlatılamadı, ana ekrana dönüldü");
         performGlobalAction(GLOBAL_ACTION_HOME);
+        hideCover();
+    }
+
+    /** Seçilen uygulamanın açılış ekranı gibi görünür; en çok 1,2 saniye kalır. */
+    private void showCover(String decoy) {
+        handler.removeCallbacks(uncover);
+        if (cover == null) {
+            FrameLayout view = new FrameLayout(this);
+            view.setBackgroundColor(getColor(R.color.bg));
+            try {
+                ImageView icon = new ImageView(this);
+                icon.setImageDrawable(getPackageManager().getApplicationIcon(decoy));
+                int size = Math.round(96 * getResources().getDisplayMetrics().density);
+                view.addView(icon, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+            } catch (PackageManager.NameNotFoundException e) {
+                Diag.note(this, "geçiş ekranı: ikon bulunamadı");
+            }
+            WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                    PixelFormat.OPAQUE);
+            try {
+                getSystemService(WindowManager.class).addView(view, p);
+                cover = view;
+            } catch (RuntimeException e) {
+                Diag.note(this, "geçiş ekranı gösterilemedi: " + e.getClass().getSimpleName());
+            }
+        }
+        handler.postDelayed(uncover, 1200);
+    }
+
+    private void hideCover() {
+        if (cover == null) return;
+        getSystemService(WindowManager.class).removeView(cover);
+        cover = null;
     }
 
     private void showNotification() {
@@ -177,6 +231,7 @@ public class RedirectService extends AccessibilityService {
 
     private void cleanup() {
         handler.removeCallbacksAndMessages(null);
+        hideCover();
         if (receiverOn) unregisterReceiver(screen);
         receiverOn = false;
         instance = null;
