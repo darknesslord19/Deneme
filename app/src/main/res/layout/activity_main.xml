@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="@color/bg">
+    android:id="@+id/root" android:orientation="vertical" android:background="@color/bg">
+
+    <RadioGroup android:id="@+id/tabs" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="8dp" android:layout_marginTop="8dp"
+        android:orientation="horizontal" android:checkedButton="@+id/tab_net">
+        <RadioButton android:id="@+id/tab_net" style="@style/Chip" android:layout_width="0dp"
+            android:layout_weight="1" android:text="@string/tab_net" />
+        <RadioButton android:id="@+id/tab_lock" style="@style/Chip" android:layout_width="0dp"
+            android:layout_weight="1" android:text="@string/tab_lock" />
+    </RadioGroup>
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_margin="12dp" android:padding="18dp" android:gravity="center_vertical"
@@ -37,6 +46,16 @@
             <RadioButton android:id="@+id/f_all" style="@style/Chip" android:text="@string/f_all" />
         </RadioGroup>
     </HorizontalScrollView>
+
+    <LinearLayout android:id="@+id/lockActions" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:visibility="gone">
+        <TextView android:id="@+id/unlockNow" style="@style/Chip" android:layout_width="0dp"
+            android:layout_weight="1" android:text="@string/unlock_now" />
+        <TextView android:id="@+id/lockNow" style="@style/Chip" android:layout_width="0dp"
+            android:layout_weight="1" android:text="@string/lock_now" />
+        <TextView android:id="@+id/changePin" style="@style/Chip" android:layout_width="0dp"
+            android:layout_weight="1" android:text="@string/change_pin" />
+    </LinearLayout>
 
     <TextView android:id="@+id/clear" android:layout_width="wrap_content" android:layout_height="wrap_content"
         android:layout_gravity="end" android:paddingHorizontal="16dp" android:paddingVertical="8dp"

@@ -7,4 +7,11 @@
     <string name="f_blocked">Engelli</string>
     <string name="f_all">Tümü</string>
     <string name="clear">Tüm engelleri kaldır</string>
+    <string name="service_label">İnternet Kilidi – Uygulama Kilidi</string>
+    <string name="service_description">Korunan bir uygulama açıldığında seçtiğiniz uygulamayı öne getirir. Yalnızca hangi uygulama ekranının açıldığını izler; ekran içeriğini okumaz.</string>
+    <string name="tab_net">İnternet Engelle</string>
+    <string name="tab_lock">Uygulama Kilidi</string>
+    <string name="unlock_now">1 dk aç</string>
+    <string name="lock_now">Şimdi kilitle</string>
+    <string name="change_pin">PIN değiştir</string>
 </resources>

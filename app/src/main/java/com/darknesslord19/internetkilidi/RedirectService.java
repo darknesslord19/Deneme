@@ -1,0 +1,157 @@
+package com.darknesslord19.internetkilidi;
+
+import android.accessibilityservice.AccessibilityService;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.accessibility.AccessibilityEvent;
+
+/**
+ * Yalnızca "hangi uygulama ekrana geldi" olayını izler; ekran içeriğini okumaz.
+ * Korunan uygulama açılırsa seçilen uygulamayı öne getirir.
+ */
+public class RedirectService extends AccessibilityService {
+    private static final String CHANNEL = "kilit";
+    private static RedirectService instance;
+
+    /** Geçici açma sırasında girilen uygulama; içinde kalındıkça açık kalır. */
+    private String session;
+    private String lastPkg;
+    private long lastTime;
+    private boolean receiverOn;
+
+    private final BroadcastReceiver screen = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+                session = null;
+                Lock.relock();
+            } else {
+                showNotification();
+            }
+        }
+    };
+
+    static void refresh() {
+        if (instance != null) instance.showNotification();
+    }
+
+    static void lockNow() {
+        Lock.relock();
+        if (instance != null) instance.session = null;
+    }
+
+    @Override protected void onServiceConnected() {
+        instance = this;
+        if (!receiverOn) {
+            IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+            f.addAction(Intent.ACTION_USER_PRESENT);
+            registerReceiver(screen, f);
+            receiverOn = true;
+        }
+        showNotification();
+    }
+
+    @Override public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        CharSequence p = event.getPackageName();
+        CharSequence cls = event.getClassName();
+        if (p == null || cls == null || !Lock.enabled(this)) return;
+        String pkg = p.toString();
+        // Bildirim, klavye, açılır kutu gibi pencereleri atla: yalnızca gerçek ekranlar
+        if (!isActivity(pkg, cls.toString())) return;
+
+        String decoy = Lock.target(this, pkg);
+        if (decoy == null) {
+            // Kendi PIN ekranımız dışında başka bir uygulamaya geçildiyse oturum biter
+            if (!pkg.equals(getPackageName())) session = null;
+            return;
+        }
+        if (pkg.equals(session)) return;
+        if (Lock.temporarilyUnlocked()) {
+            session = pkg;
+            return;
+        }
+        session = null;
+        long now = SystemClock.elapsedRealtime();
+        if (pkg.equals(lastPkg) && now - lastTime < 700) return;
+        lastPkg = pkg;
+        lastTime = now;
+        redirect(decoy);
+    }
+
+    private boolean isActivity(String pkg, String cls) {
+        try {
+            getPackageManager().getActivityInfo(new ComponentName(pkg, cls), 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** Seçilen uygulama açılamazsa korunan uygulama açık kalmasın diye ana ekrana döner. */
+    private void redirect(String decoy) {
+        Intent i = Lock.target(this, decoy) == null
+                ? getPackageManager().getLaunchIntentForPackage(decoy) : null;
+        if (i != null) {
+            try {
+                startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+                return;
+            } catch (RuntimeException e) {
+                Log.w("InternetKilidi", "Yönlendirme başarısız", e);
+            }
+        }
+        performGlobalAction(GLOBAL_ACTION_HOME);
+    }
+
+    private void showNotification() {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        if (!Lock.enabled(this) || !Lock.hasPin(this)) {
+            nm.cancel(2);
+            return;
+        }
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Kilit açma",
+                NotificationManager.IMPORTANCE_LOW));
+        PendingIntent open = PendingIntent.getActivity(this, 2,
+                new Intent(this, AuthActivity.class).setAction(AuthActivity.UNLOCK)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE);
+        nm.notify(2, new Notification.Builder(this, CHANNEL)
+                .setSmallIcon(R.drawable.ic_shield)
+                .setContentTitle("İnternet Kilidi")
+                .setContentText("Kilidi açmak için dokunun")
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setVisibility(Notification.VISIBILITY_SECRET)
+                .build());
+    }
+
+    @Override public void onInterrupt() {}
+
+    @Override public boolean onUnbind(Intent intent) {
+        cleanup();
+        return super.onUnbind(intent);
+    }
+
+    @Override public void onDestroy() {
+        cleanup();
+        super.onDestroy();
+    }
+
+    private void cleanup() {
+        if (receiverOn) unregisterReceiver(screen);
+        receiverOn = false;
+        instance = null;
+        session = null;
+        getSystemService(NotificationManager.class).cancel(2);
+    }
+}

@@ -132,14 +132,16 @@ public class BlockerService extends VpnService {
         PendingIntent stop = PendingIntent.getService(this, 1,
                 new Intent(this, BlockerService.class).setAction(ACTION_STOP),
                 PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(this, CHANNEL)
+        Notification.Builder n = new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_shield)
                 .setContentTitle("Koruma açık")
                 .setContentText(count + " uygulamanın interneti kesik")
                 .setContentIntent(openApp())
-                .setOngoing(true)
-                .addAction(new Notification.Action.Builder(null, "Durdur", stop).build())
-                .build();
+                .setOngoing(true);
+        if (!Lock.hasPin(this)) {
+            n.addAction(new Notification.Action.Builder(null, "Durdur", stop).build());
+        }
+        return n.build();
     }
 
     private void foreground(int count) {

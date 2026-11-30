@@ -12,6 +12,15 @@
             android:maxLines="1" android:ellipsize="end" android:textColor="@color/text" android:textSize="16sp" />
         <TextView android:id="@+id/pkg" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:maxLines="1" android:ellipsize="end" android:textColor="@color/muted" android:textSize="12sp" />
+        <LinearLayout android:id="@+id/decoy" android:layout_width="wrap_content" android:layout_height="40dp"
+            android:layout_marginTop="6dp" android:paddingHorizontal="10dp" android:gravity="center_vertical"
+            android:background="@drawable/decoy_chip" android:visibility="gone">
+            <ImageView android:id="@+id/decoyIcon" android:layout_width="26dp" android:layout_height="26dp"
+                android:importantForAccessibility="no" />
+            <TextView android:id="@+id/decoyName" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:maxLines="1" android:ellipsize="end"
+                android:textColor="@color/accent" android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
     <Switch android:id="@+id/toggle" android:layout_width="wrap_content" android:layout_height="48dp"
         android:thumbTint="@color/block_thumb" android:trackTint="@color/block_thumb" />

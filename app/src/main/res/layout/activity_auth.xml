@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/bg" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:gravity="center" android:padding="32dp">
+        <TextView android:id="@+id/title" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/text" android:textSize="22sp" android:textStyle="bold" />
+        <TextView android:id="@+id/info" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" android:gravity="center" android:textColor="@color/muted" />
+        <EditText android:id="@+id/pin" android:layout_width="220dp" android:layout_height="56dp"
+            android:layout_marginTop="24dp" android:background="@drawable/card" android:gravity="center"
+            android:inputType="numberPassword" android:maxLength="8" android:imeOptions="actionDone"
+            android:textColor="@color/text" android:textSize="24sp" android:hint="PIN"
+            android:textColorHint="@color/muted" android:importantForAutofill="no" />
+        <Button android:id="@+id/ok" android:layout_width="220dp" android:layout_height="52dp"
+            android:layout_marginTop="16dp" android:text="Onayla" />
+        <Button android:id="@+id/finger" android:layout_width="220dp" android:layout_height="52dp"
+            android:text="Parmak izi" android:visibility="gone" />
+    </LinearLayout>
+</ScrollView>
