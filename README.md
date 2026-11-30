@@ -13,3 +13,5 @@ Yazarken yer onerisi (Photon) ve il/ilce icinde mahalle ve onemli yer listeleri 
 Gelistirici secenekleri > Sahte konum uygulamasi > Sahte Konum.
 
 APK: Releases sekmesinden indirilir.
+
+Imza: signing/ altindaki herkese acik AOSP test anahtari. Yalnizca test icindir.
