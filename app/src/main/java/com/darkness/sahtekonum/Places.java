@@ -23,7 +23,7 @@ import java.util.Set;
 
 /** Yer arama (Photon) ve bolge kesfi (Overpass). Ag cagrilari arka planda yapilmali. */
 final class Places {
-    private static final String USER_AGENT = "SahteKonumApp/2.2 (+https://github.com/darknesslord19/Deneme)";
+    private static final String USER_AGENT = "SahteKonumApp/2.5 (+https://github.com/darknesslord19/Deneme)";
     private static final String[] OVERPASS = {
             "https://overpass-api.de/api/interpreter",
             "https://overpass.private.coffee/api/interpreter"};
@@ -188,7 +188,7 @@ final class Places {
         return out;
     }
 
-    private static String request(String url, String postBody, int timeoutMs) throws IOException {
+    static String request(String url, String postBody, int timeoutMs) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         try {
             c.setConnectTimeout(10000);

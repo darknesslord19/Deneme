@@ -15,3 +15,4 @@ Gelistirici secenekleri > Sahte konum uygulamasi > Sahte Konum.
 APK: Releases sekmesinden indirilir.
 
 Imza: signing/ altindaki herkese acik AOSP test anahtari. Yalnizca test icindir.
+Yol tarifi: konumdan hedefe yol (routing.openstreetmap.de), onayla yurutme.

@@ -62,7 +62,12 @@ public class MainActivity extends Activity {
     private ScrollView suggestionScroll;
     private Runnable pendingSuggest;
     private int searchSequence;
-    private boolean settingText, exploring, resumed;
+    private boolean settingText, exploring, resumed, routing;
+    private List<double[]> navPoints;
+    private Router.Result navPreview;
+    private LinearLayout navPanel;
+    private TextView navInfo;
+    private int navSequence;
     private Store store;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<double[]> route = new ArrayList<>();
@@ -220,6 +225,7 @@ public class MainActivity extends Activity {
                 MockService.speedKmh = p + 1;
                 showSpeed();
                 if (routeEditing) drawRoute();
+                if (navInfo != null) showNavigationInfo();
             }
             @Override public void onStartTrackingTouch(SeekBar s) { }
             @Override public void onStopTrackingTouch(SeekBar s) { }
@@ -234,7 +240,18 @@ public class MainActivity extends Activity {
         addCell(normalPanel, new Ui.Tile(this, R.drawable.ic_list, "Kayıtlar", v -> showSaved(Store.PLACES)));
         addCell(normalPanel, new Ui.Tile(this, R.drawable.ic_route, "Rota oluştur", v -> setRouteEditing(true)));
         addCell(normalPanel, new Ui.Tile(this, R.drawable.ic_map, "Rotalarım", v -> showSaved(Store.ROUTES)));
+        addCell(normalPanel, new Ui.Tile(this, R.drawable.ic_directions, "Yol tarifi",
+                v -> directionsTo(selected.clone(), "Seçili nokta")));
         panel.addView(normalPanel);
+
+        // Yol tarifi onizlemesi
+        navPanel = row();
+        navPanel.setGravity(Gravity.CENTER_VERTICAL);
+        navInfo = Ui.text(this, "", 13, Ui.TEXT, true);
+        navPanel.addView(navInfo, new LinearLayout.LayoutParams(0, -2, 1));
+        Ui.Tile cancel = new Ui.Tile(this, R.drawable.ic_close, "Vazgeç", v -> clearNavigation());
+        navPanel.addView(cancel, new LinearLayout.LayoutParams(dp(76), -2));
+        panel.addView(navPanel);
 
         // Rota duzenleme
         routePanel = column();
@@ -269,7 +286,9 @@ public class MainActivity extends Activity {
         primaryLabel.setPadding(dp(8), 0, 0, 0);
         primary.addView(primaryLabel);
         primary.setOnClickListener(v -> {
-            if (routeEditing) startWalk(); else toggleMock();
+            if (routeEditing) startWalk();
+            else if (navPreview != null) startNavigation();
+            else toggleMock();
         });
         bottom.addView(primary, new LinearLayout.LayoutParams(0, dp(52), 1));
         pauseButton = Ui.fab(this, R.drawable.ic_pause, "Duraklat", v -> {
@@ -330,6 +349,7 @@ public class MainActivity extends Activity {
                     js("setLayer('" + layer() + "')");
                     select(selected[0], selected[1], true);
                     drawRoute();
+                    drawNavigation(false);
                 });
             });
         }
@@ -376,6 +396,7 @@ public class MainActivity extends Activity {
     }
 
     private void setRouteEditing(boolean on) {
+        if (on) clearNavigation();
         routeEditing = on;
         drawRoute();
         updateUi();
@@ -430,7 +451,6 @@ public class MainActivity extends Activity {
         js("map.setView([" + selected[0] + "," + selected[1] + "])");
     }
 
-    @SuppressLint("MissingPermission")
     private void showCurrent() {
         MockService s = MockService.instance;
         if (s != null && s.pos != null) {
@@ -439,15 +459,23 @@ public class MainActivity extends Activity {
             toast("Sahte konum gösteriliyor. Gerçek konum için önce DURDUR.");
             return;
         }
+        requestRealLocation(l -> {
+            select(l.getLatitude(), l.getLongitude(), true);
+            js("setLive(" + l.getLatitude() + "," + l.getLongitude() + ",false)");
+            toast(String.format(Locale.US, "Konum bulundu (±%.0f m)", l.getAccuracy()));
+        });
+    }
+
+    /** Sahte yayin kapaliyken telefonun gercek konumunu bir kez okur. */
+    @SuppressLint("MissingPermission")
+    private void requestRealLocation(Consumer<Location> found) {
         if (!hasLocationPermission()) { requestPermissionsIfNeeded(); return; }
         LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
         stopRealUpdates();
         realListener = new LocationListener() {
             @Override public void onLocationChanged(Location l) {
-                select(l.getLatitude(), l.getLongitude(), true);
-                js("setLive(" + l.getLatitude() + "," + l.getLongitude() + ",false)");
-                toast(String.format(Locale.US, "Konum bulundu (±%.0f m)", l.getAccuracy()));
                 stopRealUpdates();
+                found.accept(l);
             }
             @Override public void onStatusChanged(String p, int status, Bundle b) { }
             @Override public void onProviderEnabled(String p) { }
@@ -590,6 +618,8 @@ public class MainActivity extends Activity {
             select(place.lat, place.lng, true);
             teleport();
         }));
+        list.add(new Ui.Item(R.drawable.ic_directions, "Yol tarifi", "Konumunuzdan buraya yol çizer", false,
+                () -> directionsTo(new double[]{place.lat, place.lng}, place.name)));
         list.add(new Ui.Item(R.drawable.ic_route, "Rotaya ekle", null, false, () -> {
             route.add(new double[]{place.lat, place.lng});
             setRouteEditing(true);
@@ -644,6 +674,7 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() {
         if (suggestionScroll.getVisibility() == View.VISIBLE) closeSuggestions();
         else if (routeEditing) setRouteEditing(false);
+        else if (navPreview != null) clearNavigation();
         else super.onBackPressed();
     }
 
@@ -713,6 +744,8 @@ public class MainActivity extends Activity {
                 select(lat, lng, true);
                 teleport();
             }));
+            list.add(new Ui.Item(R.drawable.ic_directions, "Yol tarifi", "Konumunuzdan buraya yol çizer", false,
+                    () -> directionsTo(new double[]{lat, lng}, o.optString("name"))));
             list.add(new Ui.Item(R.drawable.ic_route, "Rotaya ekle", null, false, () -> {
                 route.add(new double[]{lat, lng});
                 setRouteEditing(true);
@@ -743,12 +776,110 @@ public class MainActivity extends Activity {
         Ui.sheet(this, o.optString("name"), list);
     }
 
+    // ---- Yol tarifi ----
+
+    /** Once ulasim turu sorulur; yol hesaplanir, yurutme ancak onayla baslar. */
+    private void directionsTo(double[] target, String name) {
+        MockService s = MockService.instance;
+        if (s == null) toast("Haritada hedefi seçin. Başlangıç: gerçek konumunuz.");
+        String[] titles = {"Yürüyerek", "Bisikletle", "Araçla"};
+        String[] profiles = {"routed-foot", "routed-bike", "routed-car"};
+        int[] icons = {R.drawable.ic_walk, R.drawable.ic_bike, R.drawable.ic_car};
+        int[] speeds = {5, 18, 50};
+        List<Ui.Item> list = Ui.items();
+        for (int i = 0; i < titles.length; i++) {
+            int m = i;
+            list.add(new Ui.Item(icons[i], titles[i], speeds[i] + " km/s", false, () -> {
+                MockService active = MockService.instance;
+                int sequence = ++navSequence;
+                if (active != null && active.pos != null) {
+                    fetchRoute(sequence, profiles[m], speeds[m], active.pos.clone(), target);
+                } else {
+                    requestRealLocation(l -> {
+                        if (sequence == navSequence) fetchRoute(sequence, profiles[m], speeds[m],
+                                new double[]{l.getLatitude(), l.getLongitude()}, target);
+                    });
+                }
+            }));
+        }
+        Ui.sheet(this, "Yol tarifi: " + name, list);
+    }
+
+    private void fetchRoute(int sequence, String profile, int kmh, double[] from, double[] target) {
+        if (Geo.distance(from, target) < 15) {
+            toast("Hedef, bulunduğunuz yerle aynı. Haritadan başka bir nokta seçin.");
+            return;
+        }
+        if (routing) { toast("Önceki yol hâlâ hesaplanıyor"); return; }
+        routing = true;
+        toast("Yol hesaplanıyor...");
+        new Thread(() -> {
+            Router.Result result = null;
+            boolean failed = false;
+            try {
+                result = Router.find(profile, from, target);
+            } catch (IOException | JSONException e) {
+                failed = true;
+            }
+            Router.Result found = result;
+            boolean error = failed;
+            handler.post(() -> {
+                routing = false;
+                if (sequence != navSequence || isDestroyed()) return;
+                if (found == null) {
+                    toast(error ? "Yol alınamadı. İnterneti kontrol edip tekrar deneyin."
+                            : "Bu iki nokta arasında yol bulunamadı");
+                    return;
+                }
+                speed.setProgress(kmh - 1);
+                if (routeEditing) setRouteEditing(false);
+                navPreview = found;
+                navPoints = found.points;
+                follow = false;
+                drawNavigation(true);
+                showNavigationInfo();
+                updateUi();
+            });
+        }).start();
+    }
+
+    private void showNavigationInfo() {
+        if (navPreview == null) return;
+        navInfo.setText(String.format(Locale.US, "Yol hazır\n%.2f km • yaklaşık %.0f dk",
+                navPreview.meters / 1000, navPreview.meters / (MockService.speedKmh / 3.6) / 60));
+    }
+
+    private void drawNavigation(boolean fit) {
+        js("setNav(" + Store.toJson(navPoints == null ? new ArrayList<>() : navPoints) + "," + fit + ")");
+    }
+
+    private void startNavigation() {
+        if (navPreview == null) return;
+        List<double[]> points = navPreview.points;
+        if (MockService.instance == null && !startMock(points.get(0))) return;
+        RouteWalker walker = new RouteWalker(points, RouteWalker.ONCE);
+        walker.navigation = true;
+        navPreview = null; // cizgi haritada kalir
+        follow = true;
+        attachWalker(walker, 20);
+        updateUi();
+    }
+
+    private void clearNavigation() {
+        navSequence++; // bekleyen hesaplama sonucu yok sayilir
+        navPreview = null;
+        navPoints = null;
+        drawNavigation(false);
+        updateUi();
+    }
+
     // ---- Rota ve yuruyus ----
 
     private void startWalk() {
         if (route.size() < 2) { toast("En az 2 noktalı bir rota çizin"); return; }
         if (MockService.instance == null && !startMock(route.get(0))) return;
         setRouteEditing(false);
+        clearNavigation();
         attachWalker(new RouteWalker(route, loopMode), 20);
     }
 
@@ -836,30 +967,33 @@ public class MainActivity extends Activity {
         boolean on = s != null && s.pos != null;
         boolean walking = on && s.walker != null && !s.walker.finished;
 
-        normalPanel.setVisibility(routeEditing ? View.GONE : View.VISIBLE);
+        boolean preview = navPreview != null && !routeEditing;
+        navPanel.setVisibility(preview ? View.VISIBLE : View.GONE);
+        normalPanel.setVisibility(routeEditing || preview ? View.GONE : View.VISIBLE);
         routePanel.setVisibility(routeEditing ? View.VISIBLE : View.GONE);
         joystick.setVisibility(on && !routeEditing ? View.VISIBLE : View.GONE);
         followButton.setImageTintList(ColorStateList.valueOf(follow ? Ui.ACCENT : Ui.MUTED));
 
-        int color = !routeEditing && on ? Ui.DANGER : Ui.ACCENT;
-        int textColor = !routeEditing && on ? Color.WHITE : Ui.ON_ACCENT;
+        boolean stopButton = !routeEditing && !preview && on;
+        int color = stopButton ? Ui.DANGER : Ui.ACCENT;
+        int textColor = stopButton ? Color.WHITE : Ui.ON_ACCENT;
         // Arka plan yalnizca renk degisince yenilenir; aksi halde dokunma efekti kesilir
         if (!Integer.valueOf(color).equals(primary.getTag())) {
             primary.setTag(color);
             primary.setBackground(Ui.ripple(this, color, 18));
         }
-        primaryIcon.setImageResource(!routeEditing && on ? R.drawable.ic_stop : R.drawable.ic_play);
+        primaryIcon.setImageResource(stopButton ? R.drawable.ic_stop : R.drawable.ic_play);
         primaryIcon.setImageTintList(ColorStateList.valueOf(textColor));
         primaryLabel.setTextColor(textColor);
-        primaryLabel.setText(routeEditing ? "YÜRÜMEYE BAŞLA" : on ? "DURDUR" : "SAHTE KONUMU BAŞLAT");
+        primaryLabel.setText(routeEditing ? "YÜRÜMEYE BAŞLA" : preview ? "NAVİGASYONU BAŞLAT" : on ? "DURDUR" : "SAHTE KONUMU BAŞLAT");
 
-        pauseButton.setVisibility(walking && !routeEditing ? View.VISIBLE : View.GONE);
+        pauseButton.setVisibility(walking && !routeEditing && !preview ? View.VISIBLE : View.GONE);
         pauseButton.setImageResource(walking && s.paused ? R.drawable.ic_play : R.drawable.ic_pause);
 
         double[] p = activePosition();
         String state = !on ? "○  Kapalı" : !walking ? "●  Sahte konum aktif"
                 : s.paused ? "●  Duraklatıldı • " + s.walker.progress() : "●  Yürüyor • " + s.walker.progress();
-        if (on && s.walker != null && s.walker.finished) state = "●  Rota tamamlandı";
+        if (on && s.walker != null && s.walker.finished) state = s.walker.navigation ? "●  Hedefe varıldı" : "●  Rota tamamlandı";
         statusTitle.setText(state);
         statusTitle.setTextColor(on ? Ui.ACCENT : Ui.TEXT);
         String hint = !on ? "(kopyalamak için dokunun)" : s.googleReady ? "• Google konum: aktif" : "• Google konum: pasif";

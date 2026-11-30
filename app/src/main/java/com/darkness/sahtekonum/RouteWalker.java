@@ -12,6 +12,8 @@ final class RouteWalker {
     double[] pos;
     float bearing;
     boolean finished;
+    /** Yol tarifiyle olusturulan rota: ilerleme kalan mesafe olarak gosterilir. */
+    boolean navigation;
 
     RouteWalker(List<double[]> route, int mode) {
         this.pts = new ArrayList<>(route);
@@ -43,7 +45,19 @@ final class RouteWalker {
         else finished = true;
     }
 
+    double remainingMeters() {
+        if (finished) return 0;
+        double m = Geo.distance(pos, pts.get(next));
+        for (int i = next + 1; i < pts.size(); i++) m += Geo.distance(pts.get(i - 1), pts.get(i));
+        return m;
+    }
+
     String progress() {
+        if (navigation) {
+            double m = remainingMeters();
+            return m < 1000 ? "kalan " + Math.round(m) + " m"
+                    : "kalan " + (Math.round(m / 100) / 10.0) + " km";
+        }
         return "hedef nokta " + (next + 1) + "/" + pts.size();
     }
 }
