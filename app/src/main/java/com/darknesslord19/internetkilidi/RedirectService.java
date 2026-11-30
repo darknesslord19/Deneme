@@ -12,6 +12,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 
@@ -26,6 +28,10 @@ public class RedirectService extends AccessibilityService {
     /** Geçici açma sırasında girilen uygulama; içinde kalındıkça açık kalır. */
     private String session;
     private String home;
+    /** Ekrandaki son uygulama; yönlendirmenin gerçekleşip gerçekleşmediğini anlamak için. */
+    private String front, expected;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Runnable check;
     private boolean receiverOn;
 
     private final BroadcastReceiver screen = new BroadcastReceiver() {
@@ -38,6 +44,8 @@ public class RedirectService extends AccessibilityService {
             }
         }
     };
+
+    static boolean connected() { return instance != null; }
 
     static void refresh() {
         if (instance != null) instance.showNotification();
@@ -71,8 +79,10 @@ public class RedirectService extends AccessibilityService {
         String pkg = p.toString();
         // Ana ekran olayı etkinlik adı taşımasa da oturumu bitirir
         if (pkg.equals(home)) session = null;
+        if (pkg.equals(expected)) front = pkg;
         // Bildirim, klavye, açılır kutu gibi pencereleri atla: yalnızca gerçek ekranlar
         if (!isActivity(pkg, cls.toString())) return;
+        front = pkg;
 
         String decoy = Lock.target(this, pkg);
         if (decoy == null) {
@@ -82,11 +92,12 @@ public class RedirectService extends AccessibilityService {
         }
         if (pkg.equals(session)) return;
         if (Lock.temporarilyUnlocked()) {
+            Lock.log(this, pkg + ": kilit geçici açık, izin verildi");
             session = pkg;
             return;
         }
         session = null;
-        redirect(decoy);
+        redirect(pkg, decoy);
     }
 
     private boolean isActivity(String pkg, String cls) {
@@ -99,18 +110,31 @@ public class RedirectService extends AccessibilityService {
     }
 
     /** Seçilen uygulama açılamazsa korunan uygulama açık kalmasın diye ana ekrana döner. */
-    private void redirect(String decoy) {
+    private void redirect(String locked, String decoy) {
+        if (check != null) handler.removeCallbacks(check);
+        expected = decoy;
         Intent i = Lock.target(this, decoy) == null
                 ? getPackageManager().getLaunchIntentForPackage(decoy) : null;
         if (i != null) {
             try {
                 startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                         | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+                Lock.log(this, locked + ": algılandı, " + decoy + " açılıyor");
+                // Bazı telefonlar açmayı hata vermeden engeller
+                check = () -> {
+                    if (locked.equals(front)) {
+                        Lock.log(this, locked + ": seçilen uygulama açılamadı, ana ekrana dönüldü. "
+                                + "Arka planda açılır pencere iznini kontrol edin");
+                        performGlobalAction(GLOBAL_ACTION_HOME);
+                    }
+                };
+                handler.postDelayed(check, 1500);
                 return;
             } catch (RuntimeException e) {
                 Log.w("InternetKilidi", "Yönlendirme başarısız", e);
             }
         }
+        Lock.log(this, locked + ": seçilen uygulama başlatılamadı, ana ekrana dönüldü");
         performGlobalAction(GLOBAL_ACTION_HOME);
     }
 
@@ -149,6 +173,7 @@ public class RedirectService extends AccessibilityService {
     }
 
     private void cleanup() {
+        handler.removeCallbacksAndMessages(null);
         if (receiverOn) unregisterReceiver(screen);
         receiverOn = false;
         instance = null;

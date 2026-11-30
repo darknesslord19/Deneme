@@ -47,6 +47,14 @@ final class Lock {
     static boolean temporarilyUnlocked() { return SystemClock.elapsedRealtime() < unlockUntil; }
     static void relock() { unlockUntil = 0; }
 
+    static String lastEvent(Context c) { return sp(c).getString("olay", null); }
+    /** Sorun bulmak için son olay; yalnızca telefonda saklanır. */
+    static void log(Context c, String text) {
+        String time = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT)
+                .format(new java.util.Date());
+        sp(c).edit().putString("olay", time + " " + text).apply();
+    }
+
     static boolean serviceOn(Context c) {
         String list = Settings.Secure.getString(c.getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);

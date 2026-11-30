@@ -258,6 +258,9 @@ public class MainActivity extends Activity {
         list.setOnItemClickListener((parent, view, i, id) -> {
             Lock.put(this, target.pkg, visible.get(i).pkg);
             dialog.dismiss();
+            // Seçim tek başına yetmez: kilidi aç, gerekiyorsa PIN ve izin iste
+            if (!Lock.enabled(this) || !Lock.hasPin(this)) toggleLock(true);
+            else if (!Lock.serviceOn(this)) askService();
         });
         // Vazgeçilirse switch eski durumuna döner
         dialog.setOnDismissListener(d -> filter());
@@ -376,10 +379,15 @@ public class MainActivity extends Activity {
             updating = true;
             master.setChecked(enabled);
             updating = false;
-            status.setText(!enabled ? "Kilit kapalı" : service ? "Kilit açık" : "İzin gerekli");
-            status.setTextColor(getColor(enabled && service ? R.color.accent : R.color.text));
-            summary.setText(enabled && !service ? "Kapatıp açarak erişilebilirlik iznini verin"
-                    : Lock.all(this).size() + " uygulama korunuyor");
+            boolean working = enabled && service && RedirectService.connected();
+            status.setText(!enabled ? "Kilit kapalı" : !service ? "İzin gerekli"
+                    : working ? "Kilit açık" : "Servis çalışmıyor");
+            status.setTextColor(getColor(working ? R.color.accent : R.color.text));
+            String info = enabled && !service ? "Kapatıp açarak erişilebilirlik iznini verin"
+                    : enabled && !working ? "Erişilebilirlik hizmetini kapatıp yeniden açın"
+                    : Lock.all(this).size() + (working ? " uygulama korunuyor" : " uygulama seçili");
+            String event = Lock.lastEvent(this);
+            summary.setText(info + "\nSon olay: " + (event == null ? "henüz algılanmadı" : event));
             return;
         }
         boolean on = BlockerService.running;
