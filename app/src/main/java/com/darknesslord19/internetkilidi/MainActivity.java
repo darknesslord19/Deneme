@@ -103,7 +103,9 @@ public class MainActivity extends Activity {
                 setupPin();
                 return;
             }
-            startActivity(new Intent(this, AuthActivity.class).setAction(AuthActivity.UNLOCK));
+            // Uygulamaya girerken PIN zaten doğrulandı
+            Lock.unlockTemporarily();
+            Toast.makeText(this, "Kilit 1 dakika açık", Toast.LENGTH_SHORT).show();
         });
         findViewById(R.id.lockNow).setOnClickListener(v -> {
             RedirectService.lockNow();
@@ -283,6 +285,8 @@ public class MainActivity extends Activity {
         if (req == REQ_SETUP) {
             if (result == RESULT_OK) {
                 Toast.makeText(this, "PIN kaydedildi", Toast.LENGTH_SHORT).show();
+                // Engelleme bildirimindeki PIN'siz "Durdur" düğmesi kalksın
+                if (BlockerService.running) BlockerService.send(this, BlockerService.ACTION_RELOAD);
                 if (lockMode() && !Lock.enabled(this)) toggleLock(true);
             }
             return;

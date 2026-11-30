@@ -1,5 +1,6 @@
 package com.darknesslord19.internetkilidi;
 
+import android.annotation.TargetApi;
 import android.app.Activity;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -99,6 +100,7 @@ public class AuthActivity extends Activity {
         return m != null && m.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
     }
 
+    @TargetApi(29)
     private void fingerprint() {
         if (Build.VERSION.SDK_INT < 29) return;
         new BiometricPrompt.Builder(this)

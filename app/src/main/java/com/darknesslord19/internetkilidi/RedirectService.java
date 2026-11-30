@@ -11,7 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
-import android.os.SystemClock;
+import android.content.pm.ResolveInfo;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 
@@ -25,8 +25,7 @@ public class RedirectService extends AccessibilityService {
 
     /** Geçici açma sırasında girilen uygulama; içinde kalındıkça açık kalır. */
     private String session;
-    private String lastPkg;
-    private long lastTime;
+    private String home;
     private boolean receiverOn;
 
     private final BroadcastReceiver screen = new BroadcastReceiver() {
@@ -51,6 +50,10 @@ public class RedirectService extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         instance = this;
+        ResolveInfo launcher = getPackageManager().resolveActivity(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                PackageManager.MATCH_DEFAULT_ONLY);
+        home = launcher == null ? null : launcher.activityInfo.packageName;
         if (!receiverOn) {
             IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
             f.addAction(Intent.ACTION_USER_PRESENT);
@@ -66,6 +69,8 @@ public class RedirectService extends AccessibilityService {
         CharSequence cls = event.getClassName();
         if (p == null || cls == null || !Lock.enabled(this)) return;
         String pkg = p.toString();
+        // Ana ekran olayı etkinlik adı taşımasa da oturumu bitirir
+        if (pkg.equals(home)) session = null;
         // Bildirim, klavye, açılır kutu gibi pencereleri atla: yalnızca gerçek ekranlar
         if (!isActivity(pkg, cls.toString())) return;
 
@@ -81,10 +86,6 @@ public class RedirectService extends AccessibilityService {
             return;
         }
         session = null;
-        long now = SystemClock.elapsedRealtime();
-        if (pkg.equals(lastPkg) && now - lastTime < 700) return;
-        lastPkg = pkg;
-        lastTime = now;
         redirect(decoy);
     }
 
