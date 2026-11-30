@@ -9,6 +9,8 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.text.InputType;
+import android.widget.EditText;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -19,6 +21,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /** Ortak tasarim parcalari: renkler, butonlar ve alttan acilan menu. */
 final class Ui {
@@ -114,6 +117,101 @@ final class Ui {
             image.setImageTintList(ColorStateList.valueOf(on ? ON_ACCENT : TEXT));
             label.setTextColor(on ? ON_ACCENT : MUTED);
         }
+    }
+
+    /** Temaya uygun pencere: baslik, mesaj veya metin kutusu, iki buton. */
+    private static Dialog card(Activity a, int iconRes, int tint, String title, View body,
+                               String cancel, String ok, Runnable onOk) {
+        Dialog d = new Dialog(a);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = shape(a, SURFACE, 26);
+        bg.setStroke(dp(a, 1), 0xFF2C3644);
+        box.setBackground(bg);
+        box.setPadding(dp(a, 20), dp(a, 20), dp(a, 20), dp(a, 16));
+
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView img = icon(a, iconRes, tint);
+        img.setPadding(dp(a, 10), dp(a, 10), dp(a, 10), dp(a, 10));
+        img.setBackground(shape(a, CARD, 22));
+        head.addView(img, new LinearLayout.LayoutParams(dp(a, 44), dp(a, 44)));
+        TextView t = text(a, title, 18, TEXT, true);
+        t.setPadding(dp(a, 14), 0, 0, 0);
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        box.addView(head);
+
+        ScrollView scroll = new ScrollView(a);
+        scroll.addView(body);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
+        bp.topMargin = dp(a, 16);
+        box.addView(scroll, bp);
+
+        LinearLayout buttons = new LinearLayout(a);
+        if (cancel != null) {
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(a, 48), 1);
+            cp.rightMargin = dp(a, 10);
+            buttons.addView(button(a, cancel, CARD, TEXT, v -> d.dismiss()), cp);
+        }
+        buttons.addView(button(a, ok, tint, tint == DANGER ? Color.WHITE : ON_ACCENT, v -> {
+            d.dismiss();
+            if (onOk != null) onOk.run();
+        }), new LinearLayout.LayoutParams(0, dp(a, 48), 1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(a, 20);
+        box.addView(buttons, lp);
+
+        d.setContentView(box);
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int width = a.getResources().getDisplayMetrics().widthPixels - dp(a, 40);
+            w.setLayout(Math.min(width, dp(a, 420)), WindowManager.LayoutParams.WRAP_CONTENT);
+            w.setDimAmount(0.7f);
+        }
+        return d;
+    }
+
+    private static TextView button(Activity a, String label, int color, int textColor, View.OnClickListener l) {
+        TextView b = text(a, label, 15, textColor, true);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(ripple(a, color, 16));
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    static void input(Activity a, int iconRes, String title, String initial, Consumer<String> done) {
+        EditText field = new EditText(a);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        field.setText(initial);
+        field.setTextColor(TEXT);
+        field.setTextSize(16);
+        field.setSelectAllOnFocus(true);
+        field.setHighlightColor(0x6600D6A1);
+        GradientDrawable bg = shape(a, CARD, 14);
+        bg.setStroke(dp(a, 1), ACCENT);
+        field.setBackground(bg);
+        field.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
+        Dialog d = card(a, iconRes, ACCENT, title, field, "Vazgeç", "Kaydet", () -> {
+            String value = field.getText().toString().trim();
+            done.accept(value.isEmpty() ? initial : value);
+        });
+        Window w = d.getWindow();
+        if (w != null) w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        d.show();
+        field.requestFocus();
+    }
+
+    static void confirmDelete(Activity a, String message, Runnable action) {
+        card(a, R.drawable.ic_delete, DANGER, "Silinsin mi?", text(a, message, 14, MUTED, false),
+                "Vazgeç", "Sil", action).show();
+    }
+
+    static void message(Activity a, String title, String message) {
+        TextView body = text(a, message, 14, MUTED, false);
+        body.setLineSpacing(dp(a, 3), 1f);
+        card(a, R.drawable.ic_help, ACCENT, title, body, null, "Tamam", null).show();
     }
 
     /** Alttan acilan, ikonlu secim menusu. */

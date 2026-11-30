@@ -3,7 +3,6 @@ package com.darkness.sahtekonum;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -21,7 +20,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -468,12 +466,14 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (isFinishing()) return;
                 if (result == null || result.isEmpty()) { toast("Sonuç bulunamadı"); return; }
-                String[] labels = new String[result.size()];
-                for (int i = 0; i < labels.length; i++) labels[i] = String.valueOf(result.get(i).getAddressLine(0));
-                new AlertDialog.Builder(this).setTitle("Sonuçlar").setItems(labels, (d, i) -> {
-                    follow = false;
-                    select(result.get(i).getLatitude(), result.get(i).getLongitude(), true);
-                }).show();
+                List<Ui.Item> list = Ui.items();
+                for (Address address : result) {
+                    list.add(new Ui.Item(R.drawable.ic_pin, String.valueOf(address.getAddressLine(0)), null, false, () -> {
+                        follow = false;
+                        select(address.getLatitude(), address.getLongitude(), true);
+                    }));
+                }
+                Ui.sheet(this, "Arama sonuçları", list);
             });
         }).start();
     }
@@ -567,9 +567,10 @@ public class MainActivity extends Activity {
                     store.save(key, items);
                 })));
         list.add(new Ui.Item(R.drawable.ic_delete, "Sil", null, false, () ->
-                new AlertDialog.Builder(this).setMessage("\"" + o.optString("name") + "\" silinsin mi?")
-                        .setPositiveButton("Sil", (x, y) -> { items.remove(index); store.save(key, items); })
-                        .setNegativeButton("Vazgeç", null).show()));
+                Ui.confirmDelete(this, "\"" + o.optString("name") + "\" kalıcı olarak silinecek.", () -> {
+                    items.remove(index);
+                    store.save(key, items);
+                })));
         Ui.sheet(this, o.optString("name"), list);
     }
 
@@ -626,11 +627,10 @@ public class MainActivity extends Activity {
         list.add(new Ui.Item(R.drawable.ic_settings, "Geliştirici seçenekleri", "Sahte konum uygulamasını seçin",
                 false, () -> open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))));
         list.add(new Ui.Item(R.drawable.ic_help, "Kurulum yardımı", null, false, () ->
-                new AlertDialog.Builder(this).setTitle("Kurulum")
-                        .setMessage("1) Ayarlar > Telefon hakkında > Yapım numarasına 7 kez dokunun.\n\n"
+                Ui.message(this, "Kurulum",
+                        "1) Ayarlar > Telefon hakkında > Yapım numarasına 7 kez dokunun.\n\n"
                                 + "2) Geliştirici seçenekleri > Sahte konum uygulaması seç > Sahte Konum.\n\n"
-                                + "3) Konum iznini verin, haritadan nokta seçip BAŞLAT'a basın.")
-                        .setPositiveButton("Tamam", null).show()));
+                                + "3) Konum iznini verin, haritadan nokta seçip BAŞLAT'a basın.")));
         Ui.sheet(this, "Ayarlar", list);
     }
 
@@ -700,16 +700,7 @@ public class MainActivity extends Activity {
     // ---- Yardimcilar ----
 
     private void ask(String title, String initial, Consumer<String> done) {
-        EditText input = new EditText(this);
-        input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setText(initial);
-        input.selectAll();
-        new AlertDialog.Builder(this).setTitle(title).setView(input)
-                .setPositiveButton("Tamam", (d, w) -> {
-                    String t = input.getText().toString().trim();
-                    done.accept(t.isEmpty() ? initial : t);
-                })
-                .setNegativeButton("Vazgeç", null).show();
+        Ui.input(this, R.drawable.ic_edit, title, initial, done);
     }
 
     private String asset(String name) {
