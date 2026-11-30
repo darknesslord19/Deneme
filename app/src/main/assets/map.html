@@ -26,6 +26,12 @@ function setSelected(a,b,move){if(!sel)sel=L.marker([a,b],{icon:pinIcon}).addTo(
 function setLive(a,b,follow){if(!live)live=L.circleMarker([a,b],{radius:9,color:'#fff',weight:3,fillColor:'#2979ff',fillOpacity:1}).addTo(map);else live.setLatLng([a,b]);if(follow)map.panTo([a,b]);}
 var navLine=L.polyline([],{color:'#2979ff',weight:6,opacity:.85}).addTo(map);
 function setNav(pts,fit){navLine.setLatLngs(pts);if(fit&&pts.length)map.fitBounds(navLine.getBounds(),{paddingTopLeft:[30,110],paddingBottomRight:[70,30]});}
+var pois=L.layerGroup().addTo(map);
+function setPois(list,fit){pois.clearLayers();var bounds=[];list.forEach(function(p,i){
+ var label=document.createElement('span');label.textContent=p[2];
+ L.circleMarker([p[0],p[1]],{radius:9,color:'#fff',weight:2,fillColor:'#ff7a45',fillOpacity:1,bubblingMouseEvents:false}).bindTooltip(label,{direction:'top'}).on('click',function(){Android.onPoiClick(i);}).addTo(pois);
+ bounds.push([p[0],p[1]]);});
+ if(fit&&bounds.length)map.fitBounds(bounds,{paddingTopLeft:[30,110],paddingBottomRight:[70,30],maxZoom:17});}
 function setRoute(pts){line.setLatLngs(pts);dots.clearLayers();pts.forEach(function(p,i){L.circleMarker(p,{radius:6,color:'#00c896',fillColor:'#fff',fillOpacity:1}).bindTooltip(String(i+1),{permanent:true,direction:'top'}).addTo(dots);});}
 Android.onMapReady();
 </script></body></html>

@@ -31,6 +31,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.*;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.BufferedReader;
@@ -39,6 +40,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -68,6 +70,8 @@ public class MainActivity extends Activity {
     private LinearLayout navPanel;
     private TextView navInfo;
     private int navSequence;
+    private List<Places.Place> pois = new ArrayList<>();
+    private boolean locatingArea;
     private Store store;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<double[]> route = new ArrayList<>();
@@ -157,6 +161,10 @@ public class MainActivity extends Activity {
 
         // Sag taraftaki yuvarlak butonlar
         LinearLayout side = column();
+        ImageView discover = Ui.fab(this, R.drawable.ic_explore, "Keşfet", v -> discover());
+        discover.setImageTintList(ColorStateList.valueOf(Ui.ON_ACCENT));
+        discover.setBackground(Ui.ripple(this, Ui.ACCENT, 24));
+        addFab(side, discover);
         addFab(side, Ui.fab(this, R.drawable.ic_layers, "Harita türü", v -> layerMenu()));
         addFab(side, Ui.fab(this, R.drawable.ic_gps, "Konumum", v -> showCurrent()));
         followButton = Ui.fab(this, R.drawable.ic_follow, "Takip", v -> {
@@ -350,7 +358,19 @@ public class MainActivity extends Activity {
                     select(selected[0], selected[1], true);
                     drawRoute();
                     drawNavigation(false);
+                    drawPois(false);
                 });
+            });
+        }
+
+        @JavascriptInterface public void onPoiClick(int index) {
+            runOnUiThread(() -> {
+                if (index < 0 || index >= pois.size()) return;
+                closeSuggestions();
+                Places.Place p = pois.get(index);
+                select(p.lat, p.lng, false);
+                updateUi();
+                placeMenu(p);
             });
         }
 
@@ -639,13 +659,102 @@ public class MainActivity extends Activity {
                     continue;
                 }
                 list.add(new Ui.Item(category.icon, category.title, category.about, false,
-                        () -> explore(place, category)));
+                        () -> explore(place, category, new double[]{place.lat, place.lng})));
             }
         }
         Ui.sheet(this, place.name, list);
     }
 
-    private void explore(Places.Place area, Places.Category category) {
+    /** Secili noktanin ilcesi, ili veya yakin cevresi icin yer listeleri. */
+    private void discover() {
+        closeSuggestions();
+        hideKeyboard();
+        if (locatingArea) { toast("Bölge hâlâ aranıyor"); return; }
+        locatingArea = true;
+        double[] at = selected.clone();
+        toast("Bölge belirleniyor...");
+        new Thread(() -> {
+            List<Places.Place> found = null;
+            try {
+                found = Places.areasAt(at[0], at[1]);
+            } catch (IOException | JSONException ignored) { }
+            List<Places.Place> areas = found;
+            handler.post(() -> {
+                locatingArea = false;
+                if (isFinishing() || isDestroyed() || !resumed) return;
+                scopeMenu(at, areas);
+            });
+        }).start();
+    }
+
+    private void scopeMenu(double[] at, List<Places.Place> areas) {
+        if (areas == null) toast("İl ve ilçe alınamadı; yakın çevre kullanılabilir");
+        List<Ui.Item> list = Ui.items();
+        if (areas != null) {
+            for (Places.Place area : areas) {
+                boolean district = area.kind.equals("district");
+                list.add(new Ui.Item(R.drawable.ic_map, area.name,
+                        district ? "İlçenin tamamı" : "İlin tamamı (daha yavaş)", false,
+                        () -> categoryMenu(area, at)));
+            }
+        }
+        int[] radii = {2000, 5000};
+        for (int meters : radii) {
+            Places.Place near = new Places.Place();
+            near.name = "Yakınımda " + (meters / 1000) + " km";
+            near.lat = at[0];
+            near.lng = at[1];
+            near.radius = meters;
+            list.add(new Ui.Item(R.drawable.ic_gps, near.name, "Seçili noktanın çevresi", false,
+                    () -> categoryMenu(near, at)));
+        }
+        if (!pois.isEmpty()) {
+            list.add(new Ui.Item(R.drawable.ic_delete, "Haritadaki işaretleri temizle", null, false, () -> {
+                pois = new ArrayList<>();
+                drawPois(false);
+            }));
+        }
+        Ui.sheet(this, "Nerede aransın?", list);
+    }
+
+    private void categoryMenu(Places.Place area, double[] origin) {
+        List<Ui.Item> list = Ui.items();
+        for (Places.Category category : Places.CATEGORIES) {
+            if (category == Places.CATEGORIES[0] && !area.kind.equals("province")) continue;
+            list.add(new Ui.Item(category.icon, category.title, category.about, false,
+                    () -> explore(area, category, origin)));
+        }
+        Ui.sheet(this, area.name + ": ne arıyorsunuz?", list);
+    }
+
+    private void drawPois(boolean fit) {
+        JSONArray a = new JSONArray();
+        try {
+            for (Places.Place p : pois) a.put(new JSONArray().put(p.lat).put(p.lng).put(p.name));
+        } catch (JSONException ignored) { }
+        js("setPois(" + a + "," + fit + ")");
+    }
+
+    private void showPlaceList(String title, int icon, List<Places.Place> places) {
+        PlaceListDialog.show(this, title, icon, places, chosen -> {
+            showOnMap(chosen);
+            placeMenu(chosen);
+        }, visible -> {
+            // Harita yavaslamasin diye en yakin 300 isaret cizilir
+            pois = new ArrayList<>(visible.subList(0, Math.min(visible.size(), 300)));
+            follow = false;
+            drawPois(true);
+            updateUi();
+            toast(pois.size() + " yer işaretlendi. Turuncu noktaya dokunun.");
+        });
+    }
+
+    private static String distanceText(double meters) {
+        return meters < 1000 ? Math.round(meters) + " m"
+                : String.format(Locale.US, "%.1f km", meters / 1000);
+    }
+
+    private void explore(Places.Place area, Places.Category category, double[] origin) {
         if (exploring) { toast("Önceki liste hâlâ yükleniyor"); return; }
         exploring = true;
         toast(category.title + " yükleniyor. Büyük bölgelerde bir dakika sürebilir.");
@@ -660,15 +769,19 @@ public class MainActivity extends Activity {
                 if (isFinishing() || isDestroyed()) return;
                 if (result == null) { toast("Liste alınamadı. Biraz sonra tekrar deneyin."); return; }
                 if (result.isEmpty()) { toast("Haritada bu türde kayıt bulunamadı"); return; }
+                // Secili noktaya en yakindan uzaga
+                Collections.sort(result, (x, y) -> Double.compare(
+                        Geo.distance(origin, new double[]{x.lat, x.lng}),
+                        Geo.distance(origin, new double[]{y.lat, y.lng})));
                 for (Places.Place p : result) {
-                    if (!p.info.contains(area.name)) p.info = area.name + " • " + p.info.substring(p.info.lastIndexOf('•') + 1).trim();
+                    StringBuilder info = new StringBuilder(distanceText(Geo.distance(origin, new double[]{p.lat, p.lng})));
+                    if (!p.owner.isEmpty()) info.append(" • ").append(p.owner);
+                    if (!p.detail.isEmpty()) info.append(" • ").append(p.detail);
+                    p.info = info.toString();
                 }
                 // Uygulama arka plandaysa pencere acilmaz
                 if (!resumed) { toast("Liste hazır. Aynı seçeneğe tekrar dokunun."); return; }
-                PlaceListDialog.show(this, area.name + " • " + category.title, category.icon, result, chosen -> {
-                    showOnMap(chosen);
-                    placeMenu(chosen);
-                });
+                showPlaceList(area.name + " • " + category.title, category.icon, result);
             });
         }).start();
     }

@@ -26,7 +26,8 @@ import java.util.function.Consumer;
 
 /** Uzun yer listeleri icin filtrelenebilir alt pencere. */
 final class PlaceListDialog {
-    static void show(Activity a, String title, int icon, List<Places.Place> all, Consumer<Places.Place> chosen) {
+    static void show(Activity a, String title, int icon, List<Places.Place> all, Consumer<Places.Place> chosen,
+                     Consumer<List<Places.Place>> showAll) {
         Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(a);
@@ -85,6 +86,20 @@ final class PlaceListDialog {
                 return row;
             }
         };
+        TextView onMap = Ui.text(a, "Listedekileri haritada göster", 14, Ui.ON_ACCENT, true);
+        onMap.setGravity(Gravity.CENTER);
+        onMap.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 12));
+        onMap.setBackground(Ui.ripple(a, Ui.ACCENT, 14));
+        onMap.setOnClickListener(v -> {
+            if (shown.isEmpty()) return;
+            d.dismiss();
+            showAll.accept(new ArrayList<>(shown));
+        });
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
+        mp.topMargin = Ui.dp(a, 8);
+        mp.bottomMargin = Ui.dp(a, 4);
+        box.addView(onMap, mp);
+
         ListView list = new ListView(a);
         list.setAdapter(adapter);
         list.setDivider(new ColorDrawable(0xFF252E3A));

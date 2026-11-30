@@ -23,13 +23,17 @@ import java.util.Set;
 
 /** Yer arama (Photon) ve bolge kesfi (Overpass). Ag cagrilari arka planda yapilmali. */
 final class Places {
-    private static final String USER_AGENT = "SahteKonumApp/2.5 (+https://github.com/darknesslord19/Deneme)";
+    private static final String USER_AGENT = "SahteKonumApp/2.6 (+https://github.com/darknesslord19/Deneme)";
     private static final String[] OVERPASS = {
             "https://overpass-api.de/api/interpreter",
             "https://overpass.private.coffee/api/interpreter"};
 
     static final class Place {
         String name = "", info = "", osmType = "", kind = "";
+        /** Kesif sonuclarinda: devlet/ozel bilgisi ve adres. */
+        String owner = "", detail = "";
+        /** 0 degilse bu yaricapta (metre) arama yapilir. */
+        int radius;
         long osmId;
         double lat, lng;
 
@@ -45,6 +49,12 @@ final class Places {
         final String title, about;
         final int icon;
         final String[] filters;
+        String owner;
+
+        Category only(String value) {
+            owner = value;
+            return this;
+        }
 
         Category(String title, String about, int icon, String... filters) {
             this.title = title;
@@ -58,25 +68,43 @@ final class Places {
             new Category("İlçeler", "İlin ilçeleri", R.drawable.ic_map,
                     "relation[\"boundary\"=\"administrative\"][\"admin_level\"=\"6\"]"),
             new Category("Mahalleler ve köyler", "Haritada kayıtlı yerleşimler", R.drawable.ic_home,
-                    "nwr[\"place\"~\"^(suburb|quarter|neighbourhood|village|hamlet)$\"]",
-                    "relation[\"boundary\"=\"administrative\"][\"admin_level\"=\"8\"]"),
+                    "nwr[\"place\"~\"^(suburb|quarter|neighbourhood|village|hamlet)$\"]", "relation[\"boundary\"=\"administrative\"][\"admin_level\"=\"8\"]"),
+            new Category("Tüm hastaneler", "Devlet, özel ve diğerleri", R.drawable.ic_hospital,
+                    "nwr[\"amenity\"~\"^(hospital)$\"]"),
+            new Category("Devlet hastaneleri", "Adından veya kaydından devlet olduğu anlaşılanlar", R.drawable.ic_hospital,
+                    "nwr[\"amenity\"~\"^(hospital)$\"]").only("Devlet"),
+            new Category("Özel hastaneler", "Adından veya kaydından özel olduğu anlaşılanlar", R.drawable.ic_hospital,
+                    "nwr[\"amenity\"~\"^(hospital)$\"]").only("Özel"),
+            new Category("Sağlık merkezi ve klinikler", "Aile sağlığı merkezi, klinik, diş", R.drawable.ic_hospital,
+                    "nwr[\"amenity\"~\"^(clinic|doctors|dentist)$\"]"),
+            new Category("Eczaneler", "Eczaneler", R.drawable.ic_hospital,
+                    "nwr[\"amenity\"~\"^(pharmacy)$\"]"),
+            new Category("Resmi kurumlar", "Belediye, emniyet, jandarma, PTT, adliye", R.drawable.ic_work,
+                    "nwr[\"amenity\"~\"^(townhall|police|post_office|courthouse|fire_station)$\"]", "nwr[\"office\"=\"government\"]"),
+            new Category("Kafeler", "Kafe ve pastane", R.drawable.ic_cafe,
+                    "nwr[\"amenity\"~\"^(cafe)$\"]", "nwr[\"shop\"~\"^(pastry|bakery)$\"]"),
+            new Category("Restoranlar", "Restoran ve hızlı yemek", R.drawable.ic_food,
+                    "nwr[\"amenity\"~\"^(restaurant|fast_food)$\"]"),
+            new Category("Parklar ve meydanlar", "Park, bahçe, meydan", R.drawable.ic_terrain,
+                    "nwr[\"place\"=\"square\"]", "nwr[\"leisure\"~\"^(park|garden|playground)$\"]"),
             new Category("Gezilecek yerler", "Müze, tarihi yer, seyir noktası", R.drawable.ic_star,
-                    "nwr[\"tourism\"~\"^(attraction|museum|viewpoint|zoo|theme_park)$\"]",
-                    "nwr[\"historic\"~\"^(monument|castle|archaeological_site)$\"]"),
-            new Category("Meydanlar ve parklar", "Meydan, park", R.drawable.ic_terrain,
-                    "nwr[\"place\"=\"square\"]", "nwr[\"leisure\"=\"park\"]"),
-            new Category("Alışveriş merkezleri", "AVM ve çarşılar", R.drawable.ic_list,
-                    "nwr[\"shop\"=\"mall\"]", "nwr[\"amenity\"=\"marketplace\"]"),
+                    "nwr[\"tourism\"~\"^(attraction|museum|viewpoint|zoo|theme_park)$\"]", "nwr[\"historic\"~\"^(monument|castle|archaeological_site)$\"]"),
+            new Category("Marketler ve AVM", "Market, AVM, çarşı, pazar", R.drawable.ic_shop,
+                    "nwr[\"shop\"~\"^(mall|supermarket|convenience|department_store)$\"]", "nwr[\"amenity\"~\"^(marketplace)$\"]"),
+            new Category("Benzin istasyonları", "Akaryakıt ve şarj", R.drawable.ic_fuel,
+                    "nwr[\"amenity\"~\"^(fuel|charging_station)$\"]"),
+            new Category("Banka ve ATM", "Banka şubesi ve ATM", R.drawable.ic_bank,
+                    "nwr[\"amenity\"~\"^(bank|atm)$\"]"),
+            new Category("Oteller", "Otel, pansiyon, misafirhane", R.drawable.ic_hotel,
+                    "nwr[\"tourism\"~\"^(hotel|motel|guest_house|hostel)$\"]"),
             new Category("Ulaşım", "Havalimanı, gar, istasyon, otogar", R.drawable.ic_car,
-                    "nwr[\"aeroway\"=\"aerodrome\"]", "nwr[\"railway\"=\"station\"]",
-                    "nwr[\"amenity\"~\"^(bus_station|ferry_terminal)$\"]"),
-            new Category("Hastaneler", "Hastaneler", R.drawable.ic_help, "nwr[\"amenity\"=\"hospital\"]"),
-            new Category("Okul ve üniversiteler", "Üniversite ve okullar", R.drawable.ic_school,
-                    "nwr[\"amenity\"~\"^(university|college|school)$\"]"),
+                    "nwr[\"aeroway\"=\"aerodrome\"]", "nwr[\"railway\"=\"station\"]", "nwr[\"amenity\"~\"^(bus_station|ferry_terminal)$\"]"),
+            new Category("Okul ve üniversiteler", "Üniversite, okul, kütüphane", R.drawable.ic_school,
+                    "nwr[\"amenity\"~\"^(university|college|school|library)$\"]"),
             new Category("Camiler ve ibadet yerleri", "İbadet yerleri", R.drawable.ic_pin,
-                    "nwr[\"amenity\"=\"place_of_worship\"]"),
+                    "nwr[\"amenity\"~\"^(place_of_worship)$\"]"),
             new Category("Stadyum ve spor", "Stadyum, spor merkezi", R.drawable.ic_run,
-                    "nwr[\"leisure\"~\"^(stadium|sports_centre)$\"]")};
+                    "nwr[\"leisure\"~\"^(stadium|sports_centre|fitness_centre)$\"]")};
 
     private static final Map<String, List<Place>> CACHE =
             Collections.synchronizedMap(new LinkedHashMap<String, List<Place>>(16, 0.75f, true) {
@@ -126,12 +154,12 @@ final class Places {
     private static String buildQuery(Place area, Category category) {
         String scope, setup = "";
         // Overpass alan kimligi: iliski ve yol kimliklerine sabit eklenir
-        if (area.osmType.equals("R") || area.osmType.equals("W")) {
+        if (area.radius == 0 && (area.osmType.equals("R") || area.osmType.equals("W"))) {
             long id = (area.osmType.equals("R") ? 3600000000L : 2400000000L) + area.osmId;
             setup = "area(id:" + id + ")->.a;";
             scope = "(area.a)";
         } else {
-            int radius = area.kind.matches("city|state|province") ? 15000
+            int radius = area.radius > 0 ? area.radius : area.kind.matches("city|state|province") ? 15000
                     : area.kind.matches("town|county|district|municipality") ? 7000 : 2000;
             scope = String.format(Locale.US, "(around:%d,%.6f,%.6f)", radius, area.lat, area.lng);
         }
@@ -143,24 +171,8 @@ final class Places {
     static List<Place> explore(Place area, Category category) throws IOException, JSONException {
         String query = buildQuery(area, category);
         List<Place> cached = CACHE.get(query);
-        if (cached != null) return cached;
-        String body = "data=" + URLEncoder.encode(query, "UTF-8");
-        JSONObject json = null;
-        IOException failure = null;
-        for (String server : OVERPASS) {
-            try {
-                json = new JSONObject(request(server, body, 70000));
-                // Zaman asimi gibi hatalar 200 yaniti icinde "remark" olarak gelir
-                if (!json.optString("remark").contains("error")) break;
-                failure = new IOException(json.optString("remark"));
-                json = null;
-            } catch (IOException e) {
-                failure = e;
-            }
-        }
-        if (json == null) throw failure != null ? failure : new IOException("yanit yok");
-
-        JSONArray elements = json.getJSONArray("elements");
+        if (cached != null) return byOwner(cached, category);
+        JSONArray elements = overpass(query).getJSONArray("elements");
         Map<String, Place> unique = new LinkedHashMap<>();
         for (int i = 0; i < elements.length(); i++) {
             JSONObject e = elements.getJSONObject(i);
@@ -176,7 +188,9 @@ final class Places {
             p.osmId = e.getLong("id");
             p.kind = tags.has("place") ? tags.optString("place")
                     : "administrative".equals(tags.optString("boundary")) ? "administrative" : "";
-            p.info = String.format(Locale.US, "%.5f, %.5f", p.lat, p.lng);
+            if ("hospital".equals(tags.optString("amenity"))) p.owner = ownerOf(p.name, tags.optString("operator:type"));
+            String street = tags.optString("addr:street");
+            p.detail = street.isEmpty() ? tags.optString("operator") : street;
             // Ayni yer hem nokta hem sinir olarak gelebilir; sinir olani tercih edilir
             String key = p.name + String.format(Locale.US, "|%.2f|%.2f", p.lat, p.lng);
             if (!unique.containsKey(key) || p.osmType.equals("R")) unique.put(key, p);
@@ -185,7 +199,63 @@ final class Places {
         Collator tr = Collator.getInstance(new Locale("tr", "TR"));
         Collections.sort(out, (a, b) -> tr.compare(a.name, b.name));
         CACHE.put(query, out);
+        return byOwner(out, category);
+    }
+
+    /** Her cagrida yeni liste doner; siralama onbellegi etkilemez. */
+    private static List<Place> byOwner(List<Place> all, Category category) {
+        List<Place> out = new ArrayList<>();
+        for (Place p : all) if (category.owner == null || category.owner.equals(p.owner)) out.add(p);
         return out;
+    }
+
+    /** OpenStreetMap'te bu bilgi eksik olabildigi icin ada da bakilir; belirsizse bos kalir. */
+    private static String ownerOf(String name, String operatorType) {
+        String n = name.toLowerCase(new Locale("tr", "TR"));
+        if (operatorType.startsWith("private") || n.contains("özel")) return "Özel";
+        if (n.contains("üniversite") || n.contains("tıp fakültesi")) return "Üniversite";
+        if (operatorType.equals("government") || operatorType.equals("public") || n.contains("devlet")
+                || n.contains("eğitim ve araştırma") || n.contains("şehir hastanesi")) return "Devlet";
+        return "";
+    }
+
+    /** Verilen noktayi iceren ilce (6) ve il (4) sinirlari; once ilce. */
+    static List<Place> areasAt(double lat, double lng) throws IOException, JSONException {
+        String query = String.format(Locale.US, "[out:json][timeout:25];is_in(%.6f,%.6f)->.a;"
+                + "area.a[\"boundary\"=\"administrative\"][\"admin_level\"~\"^(4|6)$\"];out tags;", lat, lng);
+        JSONArray elements = overpass(query).getJSONArray("elements");
+        List<Place> out = new ArrayList<>();
+        for (int i = 0; i < elements.length(); i++) {
+            JSONObject e = elements.getJSONObject(i);
+            JSONObject tags = e.optJSONObject("tags");
+            long id = e.optLong("id");
+            if (tags == null || id < 3600000000L) continue;
+            Place p = new Place();
+            p.name = tags.optString("name:tr", tags.optString("name"));
+            p.osmType = "R";
+            p.osmId = id - 3600000000L;
+            p.kind = "6".equals(tags.optString("admin_level")) ? "district" : "province";
+            p.lat = lat;
+            p.lng = lng;
+            if (p.kind.equals("district")) out.add(0, p); else out.add(p);
+        }
+        return out;
+    }
+
+    private static JSONObject overpass(String query) throws IOException, JSONException {
+        String body = "data=" + URLEncoder.encode(query, "UTF-8");
+        IOException failure = new IOException("yanit yok");
+        for (String server : OVERPASS) {
+            try {
+                JSONObject json = new JSONObject(request(server, body, 70000));
+                // Zaman asimi gibi hatalar 200 yaniti icinde "remark" olarak gelir
+                if (!json.optString("remark").contains("error")) return json;
+                failure = new IOException(json.optString("remark"));
+            } catch (IOException e) {
+                failure = e;
+            }
+        }
+        throw failure;
     }
 
     static String request(String url, String postBody, int timeoutMs) throws IOException {
