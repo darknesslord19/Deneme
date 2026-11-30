@@ -3,6 +3,7 @@ package com.darknesslord19.internetkilidi;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -104,6 +105,13 @@ public class MainActivity extends Activity {
             renderLock();
         }));
         findViewById(R.id.savePair).setOnClickListener(v -> savePair());
+        findViewById(R.id.popupPermission).setOnClickListener(v -> new Sheet(this, "Seçilen uygulama açılmıyorsa",
+                "Açılan izin ekranında \"Arka planda çalışırken açılır pencere göster\" iznini açın "
+                        + "(adı telefona göre biraz farklı olabilir). Ardından Erişilebilirlik hizmetini kapatıp yeniden açın.")
+                .button("Telefon izinlerini aç", true, this::openPhonePermissions)
+                .button("Erişilebilirlik ayarları", false, () ->
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                .show(false));
         findViewById(R.id.unlockNow).setOnClickListener(v -> {
             if (!Lock.hasPin(this)) {
                 setupPin();
@@ -243,6 +251,20 @@ public class MainActivity extends Activity {
         RedirectService.refresh();
         refreshHeader();
         if (on && !Lock.serviceOn(this)) askService();
+    }
+
+    /** Xiaomi'nin izin ekranını açar; başka telefonlarda uygulama bilgisine gider. */
+    private void openPhonePermissions() {
+        Intent miui = new Intent("miui.intent.action.APP_PERM_EDITOR")
+                .setClassName("com.miui.securitycenter",
+                        "com.miui.permcenter.permissions.PermissionsEditorActivity")
+                .putExtra("extra_pkgname", getPackageName());
+        try {
+            startActivity(miui);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null)));
+        }
     }
 
     private void askService() {
