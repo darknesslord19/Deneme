@@ -6,11 +6,14 @@ android {
         applicationId 'com.darkness.sahtekonum'
         minSdk 24
         targetSdk 34
-        versionCode 5
-        versionName '2.3'
+        versionCode 6
+        versionName '2.4'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+dependencies {
+    implementation 'com.google.android.gms:play-services-location:21.3.0'
 }

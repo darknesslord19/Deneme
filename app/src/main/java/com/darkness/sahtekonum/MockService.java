@@ -1,5 +1,6 @@
 package com.darkness.sahtekonum;
 
+import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -16,11 +17,14 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.Toast;
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationServices;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -48,6 +52,10 @@ public class MockService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Random random = new Random();
     private JoystickView overlay;
+    private FusedLocationProviderClient google;
+    private PowerManager.WakeLock wakeLock;
+    /** Google konum servisi sahte konumu kabul ediyor mu? */
+    boolean googleReady;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -97,12 +105,40 @@ public class MockService extends Service {
                     l.setBearingAccuracyDegrees(5f);
                 }
                 lm.setTestProviderLocation(name, l);
+                if (googleReady && name.equals(LocationManager.GPS_PROVIDER)) sendToGoogle(l);
             }
             return true;
         } catch (SecurityException | IllegalArgumentException e) {
             toast("Sahte konum yayini durdu. Gelistirici seceneklerini kontrol edin.");
             return false;
         }
+    }
+
+    /** Bircok uygulama konumu Google Play hizmetlerinden okur; onun icin ayri resmi API gerekir. */
+    @SuppressLint("MissingPermission")
+    private void startGoogleMock() {
+        if (google != null) return;
+        google = LocationServices.getFusedLocationProviderClient(this);
+        google.setMockMode(true)
+                .addOnSuccessListener(unused -> googleReady = google != null)
+                .addOnFailureListener(e -> {
+                    if (google != null) toast("Google konum servisine sahte konum verilemedi");
+                });
+    }
+
+    @SuppressLint("MissingPermission")
+    private void sendToGoogle(Location source) {
+        Location l = new Location(source);
+        l.setProvider("fused");
+        google.setMockLocation(l).addOnFailureListener(e -> googleReady = false);
+    }
+
+    @SuppressLint("MissingPermission")
+    private void stopGoogleMock() {
+        googleReady = false;
+        if (google == null) return;
+        google.setMockMode(false);
+        google = null;
     }
 
     @SuppressWarnings("deprecation")
@@ -130,6 +166,9 @@ public class MockService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        wakeLock = ((PowerManager) getSystemService(POWER_SERVICE))
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SahteKonum:yayin");
+        wakeLock.setReferenceCounted(false);
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -157,6 +196,9 @@ public class MockService extends Service {
         walker = null;
         paused = false;
         instance = this;
+        // Ekran kapaliyken de hareket surer; DURDUR ile birakilir
+        wakeLock.acquire();
+        startGoogleMock();
         lastTick = SystemClock.elapsedRealtime();
         handler.removeCallbacks(tick);
         handler.post(tick);
@@ -219,6 +261,8 @@ public class MockService extends Service {
 
     @Override public void onDestroy() {
         handler.removeCallbacks(tick);
+        stopGoogleMock();
+        if (wakeLock.isHeld()) wakeLock.release();
         if (overlay != null) toggleOverlay();
         for (String name : providers) {
             try { lm.removeTestProvider(name); } catch (SecurityException | IllegalArgumentException ignored) { }

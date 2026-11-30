@@ -862,7 +862,8 @@ public class MainActivity extends Activity {
         if (on && s.walker != null && s.walker.finished) state = "●  Rota tamamlandı";
         statusTitle.setText(state);
         statusTitle.setTextColor(on ? Ui.ACCENT : Ui.TEXT);
-        statusInfo.setText(String.format(Locale.US, "%.6f, %.6f  (kopyalamak için dokunun)", p[0], p[1]));
+        String hint = !on ? "(kopyalamak için dokunun)" : s.googleReady ? "• Google konum: aktif" : "• Google konum: pasif";
+        statusInfo.setText(String.format(Locale.US, "%.6f, %.6f  %s", p[0], p[1], hint));
         if (on) js("setLive(" + p[0] + "," + p[1] + "," + (follow && !routeEditing) + ")");
     }
 
