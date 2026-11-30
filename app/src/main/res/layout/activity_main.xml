@@ -159,6 +159,11 @@
                 <TextView android:id="@+id/makeShortcut" style="@style/SheetButton" android:layout_marginTop="14dp"
                     android:background="@drawable/btn_primary" android:textColor="@color/bg" android:text="@string/make_shortcut" />
             </LinearLayout>
+
+            <TextView android:id="@+id/shortcutsTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="14dp" android:layout_marginStart="4dp" android:textColor="@color/muted" />
+            <LinearLayout android:id="@+id/shortcuts" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" />
         </LinearLayout>
     </ScrollView>
 

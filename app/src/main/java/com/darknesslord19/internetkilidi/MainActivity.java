@@ -316,6 +316,11 @@ public class MainActivity extends Activity {
             toast("İki + kutusundan da uygulama seçin");
             return;
         }
+        publishShortcut(look, open);
+    }
+
+    /** Yeni kısayol ister; ana ekranda zaten varsa hedefini günceller. */
+    private void publishShortcut(App look, App open) {
         ShortcutManager manager = getSystemService(ShortcutManager.class);
         if (manager == null || !manager.isRequestPinShortcutSupported()) {
             toast("Ana ekran uygulamanız kısayol eklemeyi desteklemiyor");
@@ -328,7 +333,7 @@ public class MainActivity extends Activity {
                 : look.icon.getConstantState().newDrawable().mutate();
         icon.setBounds(0, 0, size, size);
         icon.draw(new Canvas(bitmap));
-        String id = "kisayol_" + look.pkg;
+        String id = Shortcuts.id(look.pkg);
         ShortcutInfo info = new ShortcutInfo.Builder(this, id)
                 .setShortLabel(look.name)
                 .setIcon(Icon.createWithBitmap(bitmap))
@@ -337,9 +342,13 @@ public class MainActivity extends Activity {
                         .putExtra(ShortcutActivity.EXTRA_TARGET, open.pkg))
                 .build();
         try {
+            // Daha önce listeden silinmiş kısayol yeniden kullanılabilsin
+            manager.enableShortcuts(Collections.singletonList(id));
             for (ShortcutInfo old : manager.getPinnedShortcuts()) {
                 if (old.getId().equals(id)) {
                     manager.updateShortcuts(Collections.singletonList(info));
+                    Shortcuts.save(this, look.pkg, open.pkg);
+                    renderLock();
                     showShortcutHelp("Kısayol güncellendi",
                             "Ana ekrandaki " + look.name + " kısayolu artık " + open.name + " uygulamasını açacak.");
                     return;
@@ -349,6 +358,8 @@ public class MainActivity extends Activity {
                 toast("Kısayol oluşturulamadı: ana ekran isteği kabul etmedi");
                 return;
             }
+            Shortcuts.save(this, look.pkg, open.pkg);
+            renderLock();
             showShortcutHelp("Kısayol isteği gönderildi",
                     "Onay penceresi çıkarsa onaylayın. Ana ekranda görünmüyorsa telefon izinlerinden "
                             + "\"Ana ekran kısayolları\" iznini açıp yeniden deneyin.");
@@ -356,6 +367,58 @@ public class MainActivity extends Activity {
             Diag.note(this, "kısayol oluşturulamadı: " + e);
             toast("Kısayol oluşturulamadı");
         }
+    }
+
+    private void renderShortcuts() {
+        Map<String, ShortcutInfo> pinned = Shortcuts.pinned(this);
+        Map<String, String> items = Shortcuts.all(this, pinned);
+        ((TextView) findViewById(R.id.shortcutsTitle)).setText(items.isEmpty()
+                ? "Henüz kısayol yok" : "Kısayollar (" + items.size() + ")");
+        LinearLayout box = findViewById(R.id.shortcuts);
+        box.removeAllViews();
+        for (Map.Entry<String, String> e : items.entrySet()) {
+            String look = e.getKey(), target = e.getValue();
+            View row = getLayoutInflater().inflate(R.layout.row_pair, box, false);
+            bind(R.id.fromIcon, R.id.fromName, row, look, true);
+            bind(R.id.toIcon, R.id.toName, row, target, true);
+            row.findViewById(R.id.from).setOnClickListener(v -> republish(look, target));
+            row.findViewById(R.id.to).setOnClickListener(v ->
+                    pickApp("Kısayol hangi uygulamayı açsın?", decoyOptions(look), a -> {
+                        App source = find(look);
+                        if (source != null) publishShortcut(source, a);
+                    }));
+            View remove = row.findViewById(R.id.remove);
+            remove.setContentDescription("Kısayolu sil");
+            remove.setOnClickListener(v -> new Sheet(this, "Kısayolu sil",
+                    "Kısayol devre dışı bırakılır ve listeden kaldırılır. Android, uygulamanın ana ekrandaki "
+                            + "simgeyi silmesine izin vermez; simge kalırsa elle kaldırın.")
+                    .button("Sil", true, () -> {
+                        ShortcutManager manager = getSystemService(ShortcutManager.class);
+                        if (manager != null) {
+                            manager.disableShortcuts(Collections.singletonList(Shortcuts.id(look)),
+                                    "Bu kısayol silindi");
+                        }
+                        Shortcuts.forget(this, look);
+                        renderLock();
+                    })
+                    .button("Vazgeç", false, null)
+                    .show(false));
+            box.addView(row);
+            if (!pinned.containsKey(look)) {
+                TextView note = new TextView(this);
+                note.setText("Ana ekranda görünmüyor · yeniden eklemek için soldaki ikona dokunun");
+                note.setTextColor(getColor(R.color.muted));
+                note.setTextSize(12);
+                note.setPadding(12, 6, 12, 0);
+                box.addView(note);
+            }
+        }
+    }
+
+    private void republish(String look, String target) {
+        App source = find(look), open = find(target);
+        if (source == null || open == null) toast("Uygulama bulunamadı");
+        else publishShortcut(source, open);
     }
 
     private void showShortcutHelp(String title, String message) {
@@ -583,6 +646,8 @@ public class MainActivity extends Activity {
         bind(R.id.cutSourceIcon, R.id.cutSourceName, root, shortcutSource, true);
         bind(R.id.cutTargetIcon, R.id.cutTargetName, root, shortcutTarget, true);
         findViewById(R.id.makeShortcut).setAlpha(shortcutSource != null && shortcutTarget != null ? 1f : 0.4f);
+
+        renderShortcuts();
 
         Map<String, String> locks = new TreeMap<>(Lock.all(this));
         ((TextView) findViewById(R.id.pairsTitle)).setText(locks.isEmpty()
