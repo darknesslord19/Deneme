@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
     private EditText search;
     private RadioGroup filters;
     private Adapter adapter;
-    private boolean loading;
+    private boolean loading, updating;
 
     private final BroadcastReceiver state = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { refreshHeader(); }
@@ -70,9 +70,10 @@ public class MainActivity extends Activity {
         list.setEmptyView(empty);
         list.setAdapter(adapter);
 
-        // setOnClickListener: yalnızca kullanıcı dokunuşunda çalışır
-        master.setOnClickListener(v -> {
-            if (master.isChecked()) requestStart();
+        // Dokunma ve kaydırmayı yakalar; kodla yapılan güncellemeler "updating" ile atlanır
+        master.setOnCheckedChangeListener((v, checked) -> {
+            if (updating) return;
+            if (checked) requestStart();
             else BlockerService.send(this, BlockerService.ACTION_STOP);
         });
         filters.setOnCheckedChangeListener((g, id) -> filter());
@@ -197,7 +198,9 @@ public class MainActivity extends Activity {
 
     private void refreshHeader() {
         boolean on = BlockerService.running;
+        updating = true;
         master.setChecked(on);
+        updating = false;
         status.setText(on ? "Koruma açık" : "Koruma kapalı");
         status.setTextColor(getColor(on ? R.color.accent : R.color.text));
         int n = blocked.size();
@@ -218,20 +221,21 @@ public class MainActivity extends Activity {
             ((TextView) v.findViewById(R.id.name)).setText(a.name);
             ((TextView) v.findViewById(R.id.pkg)).setText(a.system ? "Sistem · " + a.pkg : a.pkg);
             Switch s = v.findViewById(R.id.toggle);
+            s.setOnCheckedChangeListener(null); // geri dönüştürülen satır
             s.setChecked(blocked.contains(a.pkg));
             s.setContentDescription(a.name + " internetini kes");
-            s.setOnClickListener(x -> set(a, s.isChecked()));
-            v.setOnClickListener(x -> {
-                s.setChecked(!s.isChecked());
-                set(a, s.isChecked());
-            });
+            s.setOnCheckedChangeListener((x, checked) -> set(a, checked));
+            v.setOnClickListener(x -> s.toggle());
             return v;
         }
 
         private void set(App a, boolean block) {
             if (block) blocked.add(a.pkg); else blocked.remove(a.pkg);
             save();
-            if (filters.getCheckedRadioButtonId() == R.id.f_blocked) filter();
+            // Liste, switch olayı bittikten sonra yenilenir
+            if (filters.getCheckedRadioButtonId() == R.id.f_blocked) {
+                findViewById(R.id.list).post(MainActivity.this::filter);
+            }
         }
     }
 }
