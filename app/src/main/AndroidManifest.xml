@@ -19,7 +19,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- VPN uygulamaları systemExempted için uygundur; lint yalnızca alarm izinlerini arar. -->
         <service android:name=".BlockerService" android:exported="false"
+            tools:ignore="ForegroundServicePermission"
             android:foregroundServiceType="systemExempted"
             android:permission="android.permission.BIND_VPN_SERVICE">
             <intent-filter>
