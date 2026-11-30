@@ -3,13 +3,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>html,body,#m{margin:0;height:100%;background:#12161c}</style></head>
+<style>html,body,#m{margin:0;height:100%;background:#12161c}
+.pin{filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}.leaflet-control-attribution{font-size:9px}</style></head>
 <body><div id="m"></div><script>
 var map=L.map('m',{zoomControl:false}).setView([41.0082,28.9784],14);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+var ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
+function tl(u,a,n){return L.tileLayer(u,{maxZoom:20,maxNativeZoom:n||19,attribution:a});}
+var sat=function(){return tl(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}','Tiles &copy; Esri, Maxar, Earthstar Geographics',18);};
+var layers={
+ street:[tl('https://tile.openstreetmap.org/{z}/{x}/{y}.png','&copy; OpenStreetMap')],
+ satellite:[sat()],
+ hybrid:[sat(),tl(ESRI+'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}','',18),tl(ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}','',18)],
+ terrain:[tl('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png','&copy; OpenStreetMap, SRTM | OpenTopoMap (CC-BY-SA)',17)],
+ dark:[tl('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png','&copy; OpenStreetMap &copy; CARTO')]};
+var base=L.layerGroup().addTo(map);
+function setLayer(k){base.clearLayers();(layers[k]||layers.street).forEach(function(l){base.addLayer(l);});}
+var pinIcon=L.divIcon({className:'pin',iconSize:[38,46],iconAnchor:[19,44],html:'<svg width="38" height="46" viewBox="0 0 38 46"><path d="M19 1C9 1 2 8.500 2 18c0 12 17 27 17 27s17-15 17-27C36 8.500 29 1 19 1z" fill="#00d6a1" stroke="#fff" stroke-width="2"/><circle cx="19" cy="18" r="6.500" fill="#fff"/></svg>'});
+window.addEventListener('resize',function(){map.invalidateSize();});
 var sel=null,live=null,line=L.polyline([],{color:'#00c896',weight:5}).addTo(map),dots=L.layerGroup().addTo(map);
 map.on('click',function(e){var p=e.latlng.wrap();Android.onMapClick(p.lat,p.lng);});
-function setSelected(a,b,move){if(!sel)sel=L.marker([a,b]).addTo(map);else sel.setLatLng([a,b]);if(move)map.setView([a,b],Math.max(map.getZoom(),16));}
+function setSelected(a,b,move){if(!sel)sel=L.marker([a,b],{icon:pinIcon}).addTo(map);else sel.setLatLng([a,b]);if(move)map.setView([a,b],Math.max(map.getZoom(),16));}
 function setLive(a,b,follow){if(!live)live=L.circleMarker([a,b],{radius:9,color:'#fff',weight:3,fillColor:'#2979ff',fillOpacity:1}).addTo(map);else live.setLatLng([a,b]);if(follow)map.panTo([a,b]);}
 function setRoute(pts){line.setLatLngs(pts);dots.clearLayers();pts.forEach(function(p,i){L.circleMarker(p,{radius:6,color:'#00c896',fillColor:'#fff',fillOpacity:1}).bindTooltip(String(i+1),{permanent:true,direction:'top'}).addTo(dots);});}
 Android.onMapReady();

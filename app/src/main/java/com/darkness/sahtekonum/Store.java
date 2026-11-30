@@ -34,9 +34,9 @@ final class Store {
         save(key, l);
     }
 
-    static JSONObject place(String name, double lat, double lng) {
+    static JSONObject place(String name, double lat, double lng, String type) {
         JSONObject o = new JSONObject();
-        try { o.put("name", name).put("lat", lat).put("lng", lng); } catch (JSONException ignored) { }
+        try { o.put("name", name).put("lat", lat).put("lng", lng).put("type", type); } catch (JSONException ignored) { }
         return o;
     }
 

@@ -176,7 +176,7 @@ public class MockService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(this, "mock") : new Notification.Builder(this);
         return b.setSmallIcon(R.drawable.ic_pin)
-                .setContentTitle("Sahte konum aktif")
+                .setContentTitle(AppName.current(this) + " aktif")
                 .setContentText("Acmak icin dokunun")
                 .setContentIntent(open)
                 .setOngoing(true)

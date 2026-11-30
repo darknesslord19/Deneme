@@ -7,6 +7,8 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.content.pm.PackageManager;
 import android.location.Address;
 import android.location.Geocoder;
@@ -42,8 +44,17 @@ import java.util.function.Consumer;
 
 public class MainActivity extends Activity {
     private WebView web;
-    private TextView status;
-    private Button startButton, routeButton, walkButton, pauseButton;
+    private TextView statusTitle, statusInfo, speedLabel, primaryLabel, appTitle, routeInfo;
+    private LinearLayout primary, normalPanel, routePanel;
+    private ImageView primaryIcon, followButton, pauseButton;
+    private SeekBar speed;
+    private final Ui.Tile[] presets = new Ui.Tile[4];
+    private static final int[] PRESET_SPEEDS = {5, 10, 18, 50};
+    private static final String[] LAYER_KEYS = {"street", "satellite", "hybrid", "terrain", "dark"};
+    private static final String[] TYPES = {"fav", "home", "work", "school", "road"};
+    private static final String[] TYPE_NAMES = {"Favori", "Ev", "İş", "Okul", "Yol"};
+    private static final int[] TYPE_ICONS = {R.drawable.ic_star, R.drawable.ic_home, R.drawable.ic_work,
+            R.drawable.ic_school, R.drawable.ic_route};
     private JoystickView joystick;
     private Store store;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -66,101 +77,228 @@ public class MainActivity extends Activity {
         store = new Store(this);
 
         LinearLayout root = column();
-        root.setBackgroundColor(0xFF12161C);
+        root.setBackgroundColor(Ui.BG);
         root.setFitsSystemWindows(true);
+        root.addView(buildMapArea(), new LinearLayout.LayoutParams(-1, 0, 1));
+        root.addView(buildPanel(), new LinearLayout.LayoutParams(-1, -2));
+        setContentView(root);
+        updateUi();
+        requestPermissionsIfNeeded();
+    }
 
-        LinearLayout searchRow = row();
-        EditText search = new EditText(this);
-        search.setHint("Adres veya \"enlem, boylam\"");
-        search.setSingleLine(true);
-        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        search.setOnEditorActionListener((v, id, e) -> { search(search.getText().toString()); return true; });
-        searchRow.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
-        Button go = button("ARA", v -> search(search.getText().toString()));
-        searchRow.addView(go, new LinearLayout.LayoutParams(-2, -2));
-        root.addView(searchRow);
+    // ---- Arayuz ----
 
-        FrameLayout mapBox = new FrameLayout(this);
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private View buildMapArea() {
+        FrameLayout box = new FrameLayout(this);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " SahteKonum/1.0");
+        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " SahteKonum/2.0");
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             // Harita disindaki baglantilar uygulama icinde acilmaz
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
         });
         web.loadDataWithBaseURL("https://sahtekonum.app/", asset("map.html"), "text/html", "utf-8", null);
-        mapBox.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        box.addView(web, new FrameLayout.LayoutParams(-1, -1));
+
+        // Ust kart: uygulama adi ve arama
+        LinearLayout top = column();
+        top.setBackground(Ui.shape(this, Ui.SURFACE, 22));
+        top.setElevation(dp(8));
+        top.setPadding(dp(16), dp(10), dp(8), dp(4));
+        appTitle = Ui.text(this, AppName.current(this), 13, Ui.ACCENT, true);
+        top.addView(appTitle);
+        LinearLayout searchRow = row();
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        EditText search = new EditText(this);
+        search.setHint("Adres veya koordinat ara");
+        search.setTextSize(15);
+        search.setTextColor(Ui.TEXT);
+        search.setHintTextColor(Ui.MUTED);
+        search.setBackground(null);
+        search.setPadding(0, dp(8), 0, dp(10));
+        search.setSingleLine(true);
+        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        search.setOnEditorActionListener((v, id, e) -> { search(search.getText().toString()); return true; });
+        searchRow.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView go = Ui.fab(this, R.drawable.ic_search, "Ara", v -> search(search.getText().toString()));
+        go.setElevation(0);
+        searchRow.addView(go, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        top.addView(searchRow);
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        tp.setMargins(dp(12), dp(10), dp(12), 0);
+        box.addView(top, tp);
+
+        // Sag taraftaki yuvarlak butonlar
+        LinearLayout side = column();
+        addFab(side, Ui.fab(this, R.drawable.ic_layers, "Harita türü", v -> layerMenu()));
+        addFab(side, Ui.fab(this, R.drawable.ic_gps, "Konumum", v -> showCurrent()));
+        followButton = Ui.fab(this, R.drawable.ic_follow, "Takip", v -> {
+            follow = !follow;
+            toast(follow ? "Harita konumu takip ediyor" : "Takip kapalı");
+            updateUi();
+        });
+        addFab(side, followButton);
+        addFab(side, Ui.fab(this, R.drawable.ic_settings, "Ayarlar", v -> settingsMenu()));
+        FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL);
+        sp.setMargins(0, dp(40), dp(12), 0);
+        box.addView(side, sp);
 
         joystick = new JoystickView(this);
         joystick.setListener((b, p) -> {
             if (MockService.instance != null) MockService.instance.setJoystick(b, p);
         });
-        int js = dp(120);
-        FrameLayout.LayoutParams jp = new FrameLayout.LayoutParams(js, js, Gravity.BOTTOM | Gravity.START);
-        jp.setMargins(dp(12), 0, 0, dp(24));
-        mapBox.addView(joystick, jp);
-        root.addView(mapBox, new LinearLayout.LayoutParams(-1, 0, 1));
+        FrameLayout.LayoutParams jp = new FrameLayout.LayoutParams(dp(120), dp(120), Gravity.BOTTOM | Gravity.START);
+        jp.setMargins(dp(14), 0, 0, dp(22));
+        box.addView(joystick, jp);
+        return box;
+    }
 
-        status = new TextView(this);
-        status.setTextColor(0xFFFFFFFF);
-        status.setPadding(dp(12), dp(6), dp(12), dp(2));
-        root.addView(status);
+    private View buildPanel() {
+        LinearLayout panel = column();
+        panel.setBackgroundColor(Ui.SURFACE);
+        panel.setPadding(dp(14), dp(10), dp(14), dp(12));
 
-        TextView speedLabel = new TextView(this);
-        speedLabel.setTextColor(0xFF00C896);
-        speedLabel.setPadding(dp(12), 0, dp(12), 0);
-        SeekBar speed = new SeekBar(this);
+        // Durum ve kaydet
+        LinearLayout head = row();
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout texts = column();
+        statusTitle = Ui.text(this, "", 15, Ui.TEXT, true);
+        statusInfo = Ui.text(this, "", 12, Ui.MUTED, false);
+        texts.addView(statusTitle);
+        texts.addView(statusInfo);
+        texts.setOnClickListener(v -> {
+            double[] p = activePosition();
+            copy(p[0] + ", " + p[1]);
+        });
+        head.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+        ImageView save = Ui.fab(this, R.drawable.ic_star, "Konumu kaydet", v -> savePlace());
+        save.setBackground(Ui.ripple(this, Ui.CARD, 22));
+        save.setElevation(0);
+        head.addView(save, new LinearLayout.LayoutParams(dp(44), dp(44)));
+        panel.addView(head);
+
+        // Hiz secimi
+        speedLabel = Ui.text(this, "", 12, Ui.ACCENT, true);
+        speedLabel.setPadding(0, dp(6), 0, dp(4));
+        panel.addView(speedLabel);
+        LinearLayout presetRow = row();
+        int[] icons = {R.drawable.ic_walk, R.drawable.ic_run, R.drawable.ic_bike, R.drawable.ic_car};
+        String[] names = {"Yürüme", "Koşu", "Bisiklet", "Araç"};
+        for (int i = 0; i < names.length; i++) {
+            int value = PRESET_SPEEDS[i];
+            presets[i] = new Ui.Tile(this, icons[i], names[i], v -> speed.setProgress(value - 1));
+            addCell(presetRow, presets[i]);
+        }
+        panel.addView(presetRow);
+        speed = new SeekBar(this);
         speed.setMax(199);
+        speed.setPadding(dp(12), dp(10), dp(12), dp(10));
         speed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean user) {
                 MockService.speedKmh = p + 1;
-                speedLabel.setText("Hız: " + (p + 1) + " km/s");
+                showSpeed();
+                if (routeEditing) drawRoute();
             }
             @Override public void onStartTrackingTouch(SeekBar s) { }
             @Override public void onStopTrackingTouch(SeekBar s) { }
         });
         speed.setProgress((int) MockService.speedKmh - 1);
-        speedLabel.setText("Hız: " + (int) MockService.speedKmh + " km/s");
-        root.addView(speedLabel);
-        root.addView(speed);
+        showSpeed();
+        panel.addView(speed);
 
-        LinearLayout presets = row();
-        String[] names = {"Yürüme 5", "Koşu 10", "Bisiklet 18", "Araç 50"};
-        int[] values = {5, 10, 18, 50};
-        for (int i = 0; i < names.length; i++) {
-            int v = values[i];
-            addCell(presets, button(names[i], x -> speed.setProgress(v - 1)));
-        }
-        root.addView(presets);
+        // Normal islemler
+        normalPanel = row();
+        addCell(normalPanel, new Ui.Tile(this, R.drawable.ic_bolt, "Işınlan", v -> teleport()));
+        addCell(normalPanel, new Ui.Tile(this, R.drawable.ic_list, "Kayıtlar", v -> showSaved(Store.PLACES)));
+        addCell(normalPanel, new Ui.Tile(this, R.drawable.ic_route, "Rota oluştur", v -> setRouteEditing(true)));
+        addCell(normalPanel, new Ui.Tile(this, R.drawable.ic_map, "Rotalarım", v -> showSaved(Store.ROUTES)));
+        panel.addView(normalPanel);
 
-        LinearLayout r1 = row();
-        startButton = button("BAŞLAT", v -> toggleMock());
-        addCell(r1, startButton);
-        addCell(r1, button("BURAYA IŞINLAN", v -> teleport()));
-        addCell(r1, button("KONUMUM", v -> showCurrent()));
-        root.addView(r1);
+        // Rota duzenleme
+        routePanel = column();
+        routeInfo = Ui.text(this, "", 12, Ui.TEXT, false);
+        routeInfo.setPadding(0, 0, 0, dp(6));
+        routePanel.addView(routeInfo);
+        LinearLayout tools = row();
+        addCell(tools, new Ui.Tile(this, R.drawable.ic_undo, "Geri al", v -> {
+            if (!route.isEmpty()) route.remove(route.size() - 1);
+            drawRoute();
+        }));
+        addCell(tools, new Ui.Tile(this, R.drawable.ic_delete, "Temizle", v -> {
+            route.clear();
+            if (MockService.instance != null) MockService.instance.walker = null;
+            drawRoute();
+        }));
+        addCell(tools, new Ui.Tile(this, R.drawable.ic_repeat, "Mod", v -> modeMenu()));
+        addCell(tools, new Ui.Tile(this, R.drawable.ic_save, "Kaydet", v -> saveRoute()));
+        addCell(tools, new Ui.Tile(this, R.drawable.ic_close, "Kapat", v -> setRouteEditing(false)));
+        routePanel.addView(tools);
+        panel.addView(routePanel);
 
-        LinearLayout r2 = row();
-        addCell(r2, button("KAYDET", v -> savePlace()));
-        addCell(r2, button("KAYITLAR", v -> showSaved(Store.PLACES)));
-        routeButton = button("ROTA ÇİZ", v -> toggleRouteEdit());
-        addCell(r2, routeButton);
-        root.addView(r2);
-
-        LinearLayout r3 = row();
-        walkButton = button("YÜRÜ", v -> startWalk());
-        addCell(r3, walkButton);
-        pauseButton = button("DURAKLAT", v -> {
-            if (MockService.instance != null) MockService.instance.paused = !MockService.instance.paused;
+        // Ana buton ve duraklat
+        LinearLayout bottom = row();
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setPadding(0, dp(10), 0, 0);
+        primary = row();
+        primary.setGravity(Gravity.CENTER);
+        primaryIcon = Ui.icon(this, R.drawable.ic_play, Ui.ON_ACCENT);
+        primary.addView(primaryIcon, new LinearLayout.LayoutParams(dp(24), dp(24)));
+        primaryLabel = Ui.text(this, "", 15, Ui.ON_ACCENT, true);
+        primaryLabel.setPadding(dp(8), 0, 0, 0);
+        primary.addView(primaryLabel);
+        primary.setOnClickListener(v -> {
+            if (routeEditing) startWalk(); else toggleMock();
         });
-        addCell(r3, pauseButton);
-        addCell(r3, button("ROTA MENÜ", v -> routeMenu()));
-        addCell(r3, button("AYARLAR", v -> settingsMenu()));
-        root.addView(r3);
+        bottom.addView(primary, new LinearLayout.LayoutParams(0, dp(52), 1));
+        pauseButton = Ui.fab(this, R.drawable.ic_pause, "Duraklat", v -> {
+            if (MockService.instance != null) MockService.instance.paused = !MockService.instance.paused;
+            updateUi();
+        });
+        pauseButton.setBackground(Ui.ripple(this, Ui.CARD, 18));
+        pauseButton.setElevation(0);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(52), dp(52));
+        pp.leftMargin = dp(8);
+        bottom.addView(pauseButton, pp);
+        panel.addView(bottom);
+        return panel;
+    }
 
-        setContentView(root);
-        requestPermissionsIfNeeded();
+    private void addFab(LinearLayout column, View fab) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
+        lp.bottomMargin = dp(10);
+        column.addView(fab, lp);
+    }
+
+    private void showSpeed() {
+        int v = (int) MockService.speedKmh;
+        speedLabel.setText("HIZ  " + v + " km/s");
+        for (int i = 0; i < presets.length; i++) presets[i].setActive(v == PRESET_SPEEDS[i]);
+    }
+
+    private double[] activePosition() {
+        MockService s = MockService.instance;
+        return s != null && s.pos != null ? s.pos : selected;
+    }
+
+    private String layer() { return getSharedPreferences("ui", MODE_PRIVATE).getString("layer", "street"); }
+
+    private void layerMenu() {
+        String[] names = {"Sokak", "Uydu", "Hibrit", "Arazi", "Gece"};
+        String[] about = {"Yollar, sokak adları ve binalar", "Gerçek görüntü: evler, ağaçlar",
+                "Uydu görüntüsü + yol ve yer adları", "Dağlar ve yükseklik", "Koyu renkli harita"};
+        int[] icons = {R.drawable.ic_map, R.drawable.ic_satellite, R.drawable.ic_layers,
+                R.drawable.ic_terrain, R.drawable.ic_moon};
+        List<Ui.Item> list = Ui.items();
+        for (int i = 0; i < names.length; i++) {
+            String key = LAYER_KEYS[i];
+            list.add(new Ui.Item(icons[i], names[i], about[i], key.equals(layer()), () -> {
+                getSharedPreferences("ui", MODE_PRIVATE).edit().putString("layer", key).apply();
+                js("setLayer('" + key + "')");
+            }));
+        }
+        Ui.sheet(this, "Harita türü", list);
     }
 
     private class Bridge {
@@ -169,6 +307,7 @@ public class MainActivity extends Activity {
                 // Betik calisirken cagrilir; fonksiyonlar hazir olduktan sonra ciz
                 web.post(() -> {
                     mapReady = true;
+                    js("setLayer('" + layer() + "')");
                     select(selected[0], selected[1], true);
                     drawRoute();
                 });
@@ -198,7 +337,34 @@ public class MainActivity extends Activity {
         if (mapReady) web.evaluateJavascript(code, null);
     }
 
-    private void drawRoute() { js("setRoute(" + Store.toJson(route) + ")"); }
+    private void drawRoute() {
+        js("setRoute(" + Store.toJson(route) + ")");
+        double meters = routeLength();
+        routeInfo.setText(route.size() < 2
+                ? "Haritaya dokunarak en az 2 nokta ekleyin (" + route.size() + ")"
+                : String.format(Locale.US, "%d nokta • %.2f km • yaklaşık %.0f dk • %s", route.size(),
+                        meters / 1000, meters / (MockService.speedKmh / 3.6) / 60, MODE_NAMES[loopMode]));
+    }
+
+    private static final String[] MODE_NAMES = {"Tek sefer", "Döngü", "Git-gel"};
+
+    private double routeLength() {
+        double m = 0;
+        for (int k = 1; k < route.size(); k++) m += Geo.distance(route.get(k - 1), route.get(k));
+        return m;
+    }
+
+    private void setRouteEditing(boolean on) {
+        routeEditing = on;
+        drawRoute();
+        updateUi();
+    }
+
+    private void copy(String text) {
+        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
+                .setPrimaryClip(ClipData.newPlainText("konum", text));
+        toast("Koordinat kopyalandı");
+    }
 
     private boolean hasLocationPermission() {
         return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
@@ -326,87 +492,93 @@ public class MainActivity extends Activity {
     // ---- Kayitlar ----
 
     private void savePlace() {
-        double[] p = selected.clone();
-        ask("Konumu kaydet", "Konum " + (store.list(Store.PLACES).size() + 1), name -> {
-            store.add(Store.PLACES, Store.place(name, p[0], p[1]));
-            toast("Kaydedildi");
-        });
+        double[] p = activePosition().clone();
+        List<Ui.Item> list = Ui.items();
+        for (int i = 0; i < TYPES.length; i++) {
+            int t = i;
+            list.add(new Ui.Item(TYPE_ICONS[i], TYPE_NAMES[i], null, false, () ->
+                    ask("Konumu kaydet", TYPE_NAMES[t], name -> {
+                        store.add(Store.PLACES, Store.place(name, p[0], p[1], TYPES[t]));
+                        toast("Kaydedildi");
+                    })));
+        }
+        Ui.sheet(this, "Ne olarak kaydedilsin?", list);
+    }
+
+    private static int typeIcon(String type) {
+        for (int i = 0; i < TYPES.length; i++) if (TYPES[i].equals(type)) return TYPE_ICONS[i];
+        return R.drawable.ic_star;
     }
 
     private void showSaved(String key) {
         List<JSONObject> items = store.list(key);
-        if (items.isEmpty()) { toast("Henüz kayıt yok"); return; }
-        boolean places = key.equals(Store.PLACES);
-        String[] labels = new String[items.size()];
-        for (int i = 0; i < labels.length; i++) {
-            JSONObject o = items.get(i);
-            labels[i] = o.optString("name") + "\n" + (places
-                    ? String.format(Locale.US, "%.5f, %.5f", o.optDouble("lat"), o.optDouble("lng"))
-                    : Store.fromJson(o.optJSONArray("pts")).size() + " nokta");
+        if (items.isEmpty()) {
+            toast(key.equals(Store.PLACES) ? "Henüz konum yok. ★ ile kaydedin." : "Henüz kayıtlı rota yok");
+            return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle(places ? "Kayıtlı konumlar" : "Kayıtlı rotalar")
-                .setItems(labels, (d, i) -> itemMenu(key, i))
-                .setNegativeButton("Kapat", null)
-                .show();
+        boolean places = key.equals(Store.PLACES);
+        List<Ui.Item> list = Ui.items();
+        for (int i = 0; i < items.size(); i++) {
+            JSONObject o = items.get(i);
+            int index = i;
+            String info = places
+                    ? String.format(Locale.US, "%.5f, %.5f", o.optDouble("lat"), o.optDouble("lng"))
+                    : Store.fromJson(o.optJSONArray("pts")).size() + " nokta";
+            list.add(new Ui.Item(places ? typeIcon(o.optString("type")) : R.drawable.ic_route,
+                    o.optString("name"), info, false, () -> itemMenu(key, index)));
+        }
+        Ui.sheet(this, places ? "Kayıtlı konumlar" : "Kayıtlı rotalar", list);
     }
 
     private void itemMenu(String key, int index) {
         List<JSONObject> items = store.list(key);
         JSONObject o = items.get(index);
-        boolean places = key.equals(Store.PLACES);
-        String[] actions = places
-                ? new String[]{"Haritada göster", "Buraya ışınlan", "Rotaya ekle", "Koordinatı kopyala", "Yeniden adlandır", "Sil"}
-                : new String[]{"Rotayı yükle", "Yeniden adlandır", "Sil"};
-        new AlertDialog.Builder(this).setTitle(o.optString("name")).setItems(actions, (d, i) -> {
-            String a = actions[i];
-            double lat = o.optDouble("lat"), lng = o.optDouble("lng");
-            if (a.equals("Haritada göster")) {
+        double lat = o.optDouble("lat"), lng = o.optDouble("lng");
+        List<Ui.Item> list = Ui.items();
+        if (key.equals(Store.PLACES)) {
+            list.add(new Ui.Item(R.drawable.ic_map, "Haritada göster", null, false, () -> {
                 follow = false;
                 select(lat, lng, true);
-            } else if (a.equals("Buraya ışınlan")) {
+            }));
+            list.add(new Ui.Item(R.drawable.ic_bolt, "Buraya ışınlan", null, false, () -> {
                 select(lat, lng, true);
                 teleport();
-            } else if (a.equals("Rotaya ekle")) {
+            }));
+            list.add(new Ui.Item(R.drawable.ic_route, "Rotaya ekle", null, false, () -> {
                 route.add(new double[]{lat, lng});
-                drawRoute();
-            } else if (a.equals("Koordinatı kopyala")) {
-                ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
-                        .setPrimaryClip(ClipData.newPlainText("konum", lat + ", " + lng));
-                toast("Kopyalandı");
-            } else if (a.equals("Rotayı yükle")) {
+                setRouteEditing(true);
+            }));
+            list.add(new Ui.Item(R.drawable.ic_copy, "Koordinatı kopyala", null, false,
+                    () -> copy(lat + ", " + lng)));
+        } else {
+            list.add(new Ui.Item(R.drawable.ic_route, "Rotayı yükle", null, false, () -> {
                 route.clear();
                 route.addAll(Store.fromJson(o.optJSONArray("pts")));
-                drawRoute();
+                setRouteEditing(true);
                 if (!route.isEmpty()) {
                     follow = false;
                     select(route.get(0)[0], route.get(0)[1], true);
                 }
-            } else if (a.equals("Yeniden adlandır")) {
+            }));
+        }
+        list.add(new Ui.Item(R.drawable.ic_edit, "Yeniden adlandır", null, false, () ->
                 ask("Yeni ad", o.optString("name"), name -> {
                     try { o.put("name", name); } catch (org.json.JSONException ignored) { }
                     store.save(key, items);
-                });
-            } else {
+                })));
+        list.add(new Ui.Item(R.drawable.ic_delete, "Sil", null, false, () ->
                 new AlertDialog.Builder(this).setMessage("\"" + o.optString("name") + "\" silinsin mi?")
                         .setPositiveButton("Sil", (x, y) -> { items.remove(index); store.save(key, items); })
-                        .setNegativeButton("Vazgeç", null).show();
-            }
-        }).show();
+                        .setNegativeButton("Vazgeç", null).show()));
+        Ui.sheet(this, o.optString("name"), list);
     }
 
     // ---- Rota ve yuruyus ----
 
-    private void toggleRouteEdit() {
-        routeEditing = !routeEditing;
-        routeButton.setText(routeEditing ? "ROTA BİTTİ" : "ROTA ÇİZ");
-        if (routeEditing) toast("Haritaya dokunarak noktaları sırayla ekleyin");
-    }
-
     private void startWalk() {
         if (route.size() < 2) { toast("En az 2 noktalı bir rota çizin"); return; }
-        if (routeEditing) toggleRouteEdit();
         if (MockService.instance == null && !startMock(route.get(0))) return;
+        setRouteEditing(false);
         attachWalker(new RouteWalker(route, loopMode), 20);
     }
 
@@ -423,55 +595,56 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void routeMenu() {
-        String[] modes = {"Tek sefer", "Döngü", "Git-gel"};
-        String[] items = {"Yürüyüş modu: " + modes[loopMode], "Son noktayı sil", "Rotayı temizle",
-                "Rotayı kaydet", "Kayıtlı rotalar", "Rota uzunluğu"};
-        new AlertDialog.Builder(this).setTitle("Rota").setItems(items, (d, i) -> {
-            if (i == 0) {
-                new AlertDialog.Builder(this).setTitle("Mod (YÜRÜ ile uygulanır)")
-                        .setSingleChoiceItems(modes, loopMode, (x, m) -> { loopMode = m; x.dismiss(); }).show();
-            } else if (i == 1) {
-                if (!route.isEmpty()) route.remove(route.size() - 1);
+    private void modeMenu() {
+        String[] about = {"Son noktada durur", "Son noktadan ilk noktaya döner", "Aynı yoldan ileri geri"};
+        List<Ui.Item> list = Ui.items();
+        for (int i = 0; i < MODE_NAMES.length; i++) {
+            int m = i;
+            list.add(new Ui.Item(R.drawable.ic_repeat, MODE_NAMES[i], about[i], loopMode == i, () -> {
+                loopMode = m;
                 drawRoute();
-            } else if (i == 2) {
-                route.clear();
-                if (MockService.instance != null) MockService.instance.walker = null;
-                drawRoute();
-            } else if (i == 3) {
-                if (route.size() < 2) { toast("Rota çok kısa"); return; }
-                List<double[]> copy = new ArrayList<>(route);
-                ask("Rotayı kaydet", "Rota " + (store.list(Store.ROUTES).size() + 1),
-                        name -> store.add(Store.ROUTES, Store.route(name, copy)));
-            } else if (i == 4) {
-                showSaved(Store.ROUTES);
-            } else {
-                double m = 0;
-                for (int k = 1; k < route.size(); k++) m += Geo.distance(route.get(k - 1), route.get(k));
-                toast(String.format(Locale.US, "%.2f km, yaklaşık %.0f dk", m / 1000,
-                        m / (MockService.speedKmh / 3.6) / 60));
-            }
-        }).show();
+            }));
+        }
+        Ui.sheet(this, "Yürüyüş modu", list);
+    }
+
+    private void saveRoute() {
+        if (route.size() < 2) { toast("En az 2 nokta gerekli"); return; }
+        List<double[]> copy = new ArrayList<>(route);
+        ask("Rotayı kaydet", "Rota " + (store.list(Store.ROUTES).size() + 1),
+                name -> store.add(Store.ROUTES, Store.route(name, copy)));
     }
 
     private void settingsMenu() {
-        String[] items = {
-                "Doğal hareket (titreme): " + (MockService.jitter ? "Açık" : "Kapalı"),
-                "Yüzen joystick aç/kapat",
-                "Haritada takip: " + (follow ? "Açık" : "Kapalı"),
-                "Geliştirici seçeneklerini aç",
-                "Kurulum yardımı"};
-        new AlertDialog.Builder(this).setTitle("Ayarlar").setItems(items, (d, i) -> {
-            if (i == 0) MockService.jitter = !MockService.jitter;
-            else if (i == 1) toggleOverlay();
-            else if (i == 2) follow = !follow;
-            else if (i == 3) open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
-            else new AlertDialog.Builder(this).setTitle("Kurulum")
-                    .setMessage("1) Ayarlar > Telefon hakkında > Yapım numarasına 7 kez dokunun.\n\n"
-                            + "2) Geliştirici seçenekleri > Sahte konum uygulaması seç > Sahte Konum.\n\n"
-                            + "3) Konum iznini verin, haritadan nokta seçip BAŞLAT'a basın.")
-                    .setPositiveButton("Tamam", null).show();
-        }).show();
+        List<Ui.Item> list = Ui.items();
+        list.add(new Ui.Item(R.drawable.ic_wave, "Doğal hareket",
+                MockService.jitter ? "Açık: hız değişimi ve hafif titreme" : "Kapalı", MockService.jitter,
+                () -> MockService.jitter = !MockService.jitter));
+        list.add(new Ui.Item(R.drawable.ic_joystick, "Yüzen joystick", "Diğer uygulamaların üstünde aç/kapat",
+                MockService.instance != null && MockService.instance.overlayShown(), this::toggleOverlay));
+        list.add(new Ui.Item(R.drawable.ic_label, "Uygulama adı", AppName.current(this), false, this::nameMenu));
+        list.add(new Ui.Item(R.drawable.ic_settings, "Geliştirici seçenekleri", "Sahte konum uygulamasını seçin",
+                false, () -> open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))));
+        list.add(new Ui.Item(R.drawable.ic_help, "Kurulum yardımı", null, false, () ->
+                new AlertDialog.Builder(this).setTitle("Kurulum")
+                        .setMessage("1) Ayarlar > Telefon hakkında > Yapım numarasına 7 kez dokunun.\n\n"
+                                + "2) Geliştirici seçenekleri > Sahte konum uygulaması seç > Sahte Konum.\n\n"
+                                + "3) Konum iznini verin, haritadan nokta seçip BAŞLAT'a basın.")
+                        .setPositiveButton("Tamam", null).show()));
+        Ui.sheet(this, "Ayarlar", list);
+    }
+
+    private void nameMenu() {
+        List<Ui.Item> list = Ui.items();
+        for (int i = 0; i < AppName.NAMES.length; i++) {
+            int n = i;
+            list.add(new Ui.Item(R.drawable.ic_label, AppName.NAMES[i], null, AppName.index(this) == i, () -> {
+                AppName.set(this, n);
+                appTitle.setText(AppName.current(this));
+                toast("Ad değişti. Ana ekranda görünmesi biraz sürebilir.");
+            }));
+        }
+        Ui.sheet(this, "Uygulama adı", list);
     }
 
     private void toggleOverlay() {
@@ -492,19 +665,36 @@ public class MainActivity extends Activity {
     private void updateUi() {
         MockService s = MockService.instance;
         boolean on = s != null && s.pos != null;
-        startButton.setText(on ? "DURDUR" : "BAŞLAT");
-        joystick.setVisibility(on ? View.VISIBLE : View.GONE);
         boolean walking = on && s.walker != null && !s.walker.finished;
-        pauseButton.setEnabled(walking);
-        pauseButton.setText(walking && s.paused ? "DEVAM" : "DURAKLAT");
-        if (on) {
-            String extra = s.walker == null ? "" : s.walker.finished ? " • rota tamamlandı"
-                    : " • " + s.walker.progress();
-            status.setText(String.format(Locale.US, "● SAHTE KONUM AKTİF  %.6f, %.6f%s", s.pos[0], s.pos[1], extra));
-            js("setLive(" + s.pos[0] + "," + s.pos[1] + "," + (follow && !routeEditing) + ")");
-        } else {
-            status.setText(String.format(Locale.US, "○ Kapalı • Seçili: %.6f, %.6f", selected[0], selected[1]));
+
+        normalPanel.setVisibility(routeEditing ? View.GONE : View.VISIBLE);
+        routePanel.setVisibility(routeEditing ? View.VISIBLE : View.GONE);
+        joystick.setVisibility(on && !routeEditing ? View.VISIBLE : View.GONE);
+        followButton.setImageTintList(ColorStateList.valueOf(follow ? Ui.ACCENT : Ui.MUTED));
+
+        int color = !routeEditing && on ? Ui.DANGER : Ui.ACCENT;
+        int textColor = !routeEditing && on ? Color.WHITE : Ui.ON_ACCENT;
+        // Arka plan yalnizca renk degisince yenilenir; aksi halde dokunma efekti kesilir
+        if (!Integer.valueOf(color).equals(primary.getTag())) {
+            primary.setTag(color);
+            primary.setBackground(Ui.ripple(this, color, 18));
         }
+        primaryIcon.setImageResource(!routeEditing && on ? R.drawable.ic_stop : R.drawable.ic_play);
+        primaryIcon.setImageTintList(ColorStateList.valueOf(textColor));
+        primaryLabel.setTextColor(textColor);
+        primaryLabel.setText(routeEditing ? "YÜRÜMEYE BAŞLA" : on ? "DURDUR" : "SAHTE KONUMU BAŞLAT");
+
+        pauseButton.setVisibility(walking && !routeEditing ? View.VISIBLE : View.GONE);
+        pauseButton.setImageResource(walking && s.paused ? R.drawable.ic_play : R.drawable.ic_pause);
+
+        double[] p = activePosition();
+        String state = !on ? "○  Kapalı" : !walking ? "●  Sahte konum aktif"
+                : s.paused ? "●  Duraklatıldı • " + s.walker.progress() : "●  Yürüyor • " + s.walker.progress();
+        if (on && s.walker != null && s.walker.finished) state = "●  Rota tamamlandı";
+        statusTitle.setText(state);
+        statusTitle.setTextColor(on ? Ui.ACCENT : Ui.TEXT);
+        statusInfo.setText(String.format(Locale.US, "%.6f, %.6f  (kopyalamak için dokunun)", p[0], p[1]));
+        if (on) js("setLive(" + p[0] + "," + p[1] + "," + (follow && !routeEditing) + ")");
     }
 
     // ---- Yardimcilar ----
@@ -542,16 +732,10 @@ public class MainActivity extends Activity {
 
     private LinearLayout row() { return new LinearLayout(this); }
 
-    private Button button(String text, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setTextSize(11);
-        b.setOnClickListener(l);
-        return b;
-    }
-
     private void addCell(LinearLayout row, View v) {
-        row.addView(v, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        if (row.getChildCount() > 0) lp.leftMargin = dp(8);
+        row.addView(v, lp);
     }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
