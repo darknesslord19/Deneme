@@ -20,10 +20,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Yer arama (Photon) ve bolge kesfi (Overpass). Ag cagrilari arka planda yapilmali. */
 final class Places {
-    private static final String USER_AGENT = "SahteKonumApp/2.6 (+https://github.com/darknesslord19/Deneme)";
+    private static final String USER_AGENT = "SahteKonumApp/2.7 (+https://github.com/darknesslord19/Deneme)";
     private static final String[] OVERPASS = {
             "https://overpass-api.de/api/interpreter",
             "https://overpass.private.coffee/api/interpreter"};
@@ -34,6 +36,7 @@ final class Places {
         String owner = "", detail = "";
         /** 0 degilse bu yaricapta (metre) arama yapilir. */
         int radius;
+        boolean named = true;
         long osmId;
         double lat, lng;
 
@@ -117,6 +120,10 @@ final class Places {
         String url = "https://photon.komoot.io/api/?limit=10&q=" + URLEncoder.encode(query, "UTF-8")
                 + String.format(Locale.US, "&lat=%.4f&lon=%.4f", lat, lng);
         JSONArray features = new JSONObject(request(url, null, 10000)).getJSONArray("features");
+        return parsePhoton(features);
+    }
+
+    private static List<Place> parsePhoton(JSONArray features) throws JSONException {
         List<Place> out = new ArrayList<>();
         for (int i = 0; i < features.length(); i++) {
             JSONObject f = features.getJSONObject(i);
@@ -125,6 +132,7 @@ final class Places {
             Place place = new Place();
             place.lng = c.getDouble(0);
             place.lat = c.getDouble(1);
+            place.named = !p.optString("name").isEmpty();
             place.name = p.optString("name", p.optString("street"));
             if (place.name.isEmpty()) continue;
             place.osmType = p.optString("osm_type");
@@ -163,16 +171,55 @@ final class Places {
                     : area.kind.matches("town|county|district|municipality") ? 7000 : 2000;
             scope = String.format(Locale.US, "(around:%d,%.6f,%.6f)", radius, area.lat, area.lng);
         }
-        StringBuilder q = new StringBuilder("[out:json][timeout:60];").append(setup).append('(');
+        StringBuilder q = new StringBuilder("[out:json][timeout:40];").append(setup).append('(');
         for (String f : category.filters) q.append(f).append("[\"name\"]").append(scope).append(';');
         return q.append(");out tags center 3000;").toString();
     }
 
+    /** Overpass filtrelerinden Photon etiketleri: nwr["amenity"~"^(a|b)$"] -> amenity:a, amenity:b */
+    private static List<String> photonTags(Category category) {
+        Pattern single = Pattern.compile("^\\w+\\[\"(\\w+)\"(?:=\"(\\w+)\"|~\"\\^\\(([\\w|]+)\\)\\$\")\\]$");
+        List<String> tags = new ArrayList<>();
+        for (String filter : category.filters) {
+            Matcher m = single.matcher(filter);
+            if (!m.matches()) continue; // iki kosullu filtreler yalnizca Overpass ile aranir
+            String values = m.group(2) != null ? m.group(2) : m.group(3);
+            for (String value : values.split("\\|")) tags.add(m.group(1) + ":" + value);
+        }
+        return tags;
+    }
+
+    /** Noktanin cevresindeki en yakin yerler (Photon reverse). */
+    private static List<Place> nearby(Place area, Category category) throws IOException, JSONException {
+        List<String> tags = photonTags(category);
+        if (tags.isEmpty()) return new ArrayList<>();
+        StringBuilder url = new StringBuilder(String.format(Locale.US,
+                "https://photon.komoot.io/reverse?lat=%.6f&lon=%.6f&radius=%d&limit=50",
+                area.lat, area.lng, area.radius / 1000));
+        for (String tag : tags) url.append("&osm_tag=").append(URLEncoder.encode(tag, "UTF-8"));
+        List<Place> out = new ArrayList<>();
+        for (Place p : parsePhoton(new JSONObject(request(url.toString(), null, 12000)).getJSONArray("features"))) {
+            if (!p.named) continue;
+            if (category.filters[0].contains("\"hospital\"")) p.owner = ownerOf(p.name, "");
+            p.detail = p.info;
+            out.add(p);
+        }
+        return out;
+    }
+
     static List<Place> explore(Place area, Category category) throws IOException, JSONException {
+        if (area.radius > 0) {
+            try {
+                List<Place> quick = byOwner(nearby(area, category), category);
+                if (!quick.isEmpty()) return quick;
+            } catch (IOException | JSONException ignored) {
+                // Overpass ile tekrar denenir
+            }
+        }
         String query = buildQuery(area, category);
         List<Place> cached = CACHE.get(query);
         if (cached != null) return byOwner(cached, category);
-        JSONArray elements = overpass(query).getJSONArray("elements");
+        JSONArray elements = overpass(query, 45000).getJSONArray("elements");
         Map<String, Place> unique = new LinkedHashMap<>();
         for (int i = 0; i < elements.length(); i++) {
             JSONObject e = elements.getJSONObject(i);
@@ -223,7 +270,7 @@ final class Places {
     static List<Place> areasAt(double lat, double lng) throws IOException, JSONException {
         String query = String.format(Locale.US, "[out:json][timeout:25];is_in(%.6f,%.6f)->.a;"
                 + "area.a[\"boundary\"=\"administrative\"][\"admin_level\"~\"^(4|6)$\"];out tags;", lat, lng);
-        JSONArray elements = overpass(query).getJSONArray("elements");
+        JSONArray elements = overpass(query, 20000).getJSONArray("elements");
         List<Place> out = new ArrayList<>();
         for (int i = 0; i < elements.length(); i++) {
             JSONObject e = elements.getJSONObject(i);
@@ -242,12 +289,12 @@ final class Places {
         return out;
     }
 
-    private static JSONObject overpass(String query) throws IOException, JSONException {
+    private static JSONObject overpass(String query, int timeoutMs) throws IOException, JSONException {
         String body = "data=" + URLEncoder.encode(query, "UTF-8");
         IOException failure = new IOException("yanit yok");
         for (String server : OVERPASS) {
             try {
-                JSONObject json = new JSONObject(request(server, body, 70000));
+                JSONObject json = new JSONObject(request(server, body, timeoutMs));
                 // Zaman asimi gibi hatalar 200 yaniti icinde "remark" olarak gelir
                 if (!json.optString("remark").contains("error")) return json;
                 failure = new IOException(json.optString("remark"));

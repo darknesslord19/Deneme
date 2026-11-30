@@ -2,6 +2,7 @@ package com.darkness.sahtekonum;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -25,14 +26,43 @@ import java.util.function.Consumer;
 
 /** Ortak tasarim parcalari: renkler, butonlar ve alttan acilan menu. */
 final class Ui {
-    static final int BG = 0xFF0E1218, SURFACE = 0xFF161C24, CARD = 0xFF202833, ACCENT = 0xFF00D6A1,
-            TEXT = 0xFFF2F5F8, MUTED = 0xFF8D99A8, DANGER = 0xFFFF5470, ON_ACCENT = 0xFF06231B;
+    static final int BG = 0xFF0E1218, SURFACE = 0xFF161C24, CARD = 0xFF202833,
+            TEXT = 0xFFF2F5F8, MUTED = 0xFF8D99A8, DANGER = 0xFFFF5470;
+    /** Secilen vurgu rengi ve ustunde okunacak yazi rengi. */
+    static int ACCENT = 0xFF00D6A1, ON_ACCENT = 0xFF06231B;
+
+    static final String[] COLOR_NAMES = {"Yeşil (varsayılan)", "Zümrüt", "Çimen", "Limon", "Sarı", "Kehribar",
+            "Turuncu", "Mercan", "Kırmızı", "Gül", "Pembe", "Macenta", "Mor", "Eflatun", "Lacivert", "Mavi",
+            "Gök mavisi", "Turkuaz", "Gümüş", "Altın"};
+    static final int[] COLORS = {0xFF00D6A1, 0xFF10B981, 0xFF4CAF50, 0xFFC6E03A, 0xFFFFD60A, 0xFFFFB300,
+            0xFFFF8A00, 0xFFFF6F59, 0xFFE53935, 0xFFE91E63, 0xFFFF6FB5, 0xFFD946EF, 0xFF8E44EC, 0xFFB39DFF,
+            0xFF4F5DDB, 0xFF2979FF, 0xFF38BDF8, 0xFF14C8D4, 0xFFB8C4D4, 0xFFD4AF37};
+
+    static int colorIndex(Context c) {
+        int i = c.getSharedPreferences("ui", Context.MODE_PRIVATE).getInt("color", 0);
+        return i >= 0 && i < COLORS.length ? i : 0;
+    }
+
+    static void loadColor(Context c) {
+        int i = colorIndex(c);
+        ACCENT = COLORS[i];
+        double light = 0.299 * Color.red(ACCENT) + 0.587 * Color.green(ACCENT) + 0.114 * Color.blue(ACCENT);
+        ON_ACCENT = i == 0 ? 0xFF06231B : light > 140 ? 0xFF10151C : Color.WHITE;
+    }
+
+    /** Vurgu renginin koyu zemine karismis hali (secili satir). */
+    static int accentShade() {
+        return Color.rgb((Color.red(ACCENT) + Color.red(CARD) * 4) / 5,
+                (Color.green(ACCENT) + Color.green(CARD) * 4) / 5,
+                (Color.blue(ACCENT) + Color.blue(CARD) * 4) / 5);
+    }
 
     static final class Item {
         final int icon;
         final String title, subtitle;
         final boolean selected;
         final Runnable action;
+        int iconColor;
 
         Item(int icon, String title, String subtitle, boolean selected, Runnable action) {
             this.icon = icon;
@@ -188,7 +218,7 @@ final class Ui {
         field.setTextColor(TEXT);
         field.setTextSize(16);
         field.setSelectAllOnFocus(true);
-        field.setHighlightColor(0x6600D6A1);
+        field.setHighlightColor((ACCENT & 0x00FFFFFF) | 0x66000000);
         GradientDrawable bg = shape(a, CARD, 14);
         bg.setStroke(dp(a, 1), ACCENT);
         field.setBackground(bg);
@@ -242,8 +272,8 @@ final class Ui {
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(a, 12), dp(a, 11), dp(a, 12), dp(a, 11));
-            row.setBackground(ripple(a, item.selected ? 0xFF12372F : CARD, 16));
-            ImageView img = icon(a, item.icon, ACCENT);
+            row.setBackground(ripple(a, item.selected ? accentShade() : CARD, 16));
+            ImageView img = icon(a, item.icon, item.iconColor != 0 ? item.iconColor : ACCENT);
             row.addView(img, new LinearLayout.LayoutParams(dp(a, 24), dp(a, 24)));
             LinearLayout texts = new LinearLayout(a);
             texts.setOrientation(LinearLayout.VERTICAL);

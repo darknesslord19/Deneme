@@ -64,14 +64,16 @@ public class MainActivity extends Activity {
     private ScrollView suggestionScroll;
     private Runnable pendingSuggest;
     private int searchSequence;
-    private boolean settingText, exploring, resumed, routing;
+    private boolean settingText, resumed, routing;
     private List<double[]> navPoints;
     private Router.Result navPreview;
     private LinearLayout navPanel;
     private TextView navInfo;
     private int navSequence;
     private List<Places.Place> pois = new ArrayList<>();
-    private boolean locatingArea;
+    private int exploreSequence;
+    /** Renk degisince ekran yeniden kurulurken harita durumu korunur. */
+    private static Object[] carry;
     private Store store;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<double[]> route = new ArrayList<>();
@@ -91,6 +93,8 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         store = new Store(this);
+        Ui.loadColor(this);
+        restoreCarry();
 
         LinearLayout root = column();
         root.setBackgroundColor(Ui.BG);
@@ -99,6 +103,8 @@ public class MainActivity extends Activity {
         root.addView(buildPanel(), new LinearLayout.LayoutParams(-1, -2));
         setContentView(root);
         updateUi();
+        if (routeEditing) drawRoute();
+        showNavigationInfo();
         requestPermissionsIfNeeded();
     }
 
@@ -228,6 +234,8 @@ public class MainActivity extends Activity {
         speed = new SeekBar(this);
         speed.setMax(199);
         speed.setPadding(dp(12), dp(10), dp(12), dp(10));
+        speed.setThumbTintList(ColorStateList.valueOf(Ui.ACCENT));
+        speed.setProgressTintList(ColorStateList.valueOf(Ui.ACCENT));
         speed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int p, boolean user) {
                 MockService.speedKmh = p + 1;
@@ -354,6 +362,7 @@ public class MainActivity extends Activity {
                 // Betik calisirken cagrilir; fonksiyonlar hazir olduktan sonra ciz
                 web.post(() -> {
                     mapReady = true;
+                    js("setAccent('" + String.format(Locale.US, "#%06x", Ui.ACCENT & 0xFFFFFF) + "')");
                     js("setLayer('" + layer() + "')");
                     select(selected[0], selected[1], true);
                     drawRoute();
@@ -665,14 +674,42 @@ public class MainActivity extends Activity {
         Ui.sheet(this, place.name, list);
     }
 
-    /** Secili noktanin ilcesi, ili veya yakin cevresi icin yer listeleri. */
+    /** Menu hemen acilir; arama varsayilan olarak secili noktanin cevresinde yapilir. */
     private void discover() {
         closeSuggestions();
         hideKeyboard();
-        if (locatingArea) { toast("Bölge hâlâ aranıyor"); return; }
-        locatingArea = true;
         double[] at = selected.clone();
-        toast("Bölge belirleniyor...");
+        categoryMenu(nearbyArea(at, getSharedPreferences("ui", MODE_PRIVATE).getInt("radius", 5000)), at);
+    }
+
+    private Places.Place nearbyArea(double[] at, int meters) {
+        Places.Place near = new Places.Place();
+        near.name = "Çevre " + (meters / 1000) + " km";
+        near.lat = at[0];
+        near.lng = at[1];
+        near.radius = meters;
+        return near;
+    }
+
+    private void scopeMenu(double[] at) {
+        List<Ui.Item> list = Ui.items();
+        int[] radii = {2000, 5000, 10000};
+        for (int meters : radii) {
+            list.add(new Ui.Item(R.drawable.ic_gps, "Çevre " + (meters / 1000) + " km", "Hızlı arama", false, () -> {
+                getSharedPreferences("ui", MODE_PRIVATE).edit().putInt("radius", meters).apply();
+                categoryMenu(nearbyArea(at, meters), at);
+            }));
+        }
+        list.add(new Ui.Item(R.drawable.ic_map, "İlçenin tamamı", "Daha yavaş", false,
+                () -> lookupArea(at, "district")));
+        list.add(new Ui.Item(R.drawable.ic_map, "İlin tamamı", "En yavaş", false,
+                () -> lookupArea(at, "province")));
+        Ui.sheet(this, "Arama alanı", list);
+    }
+
+    private void lookupArea(double[] at, String kind) {
+        int sequence = ++exploreSequence;
+        toast("Bölge sınırı alınıyor. Gelmezse çevre aramasını kullanın.");
         new Thread(() -> {
             List<Places.Place> found = null;
             try {
@@ -680,51 +717,34 @@ public class MainActivity extends Activity {
             } catch (IOException | JSONException ignored) { }
             List<Places.Place> areas = found;
             handler.post(() -> {
-                locatingArea = false;
-                if (isFinishing() || isDestroyed() || !resumed) return;
-                scopeMenu(at, areas);
+                if (sequence != exploreSequence || isDestroyed() || !resumed) return;
+                if (areas != null) {
+                    for (Places.Place area : areas) {
+                        if (area.kind.equals(kind)) { categoryMenu(area, at); return; }
+                    }
+                }
+                toast("Bölge sınırı alınamadı. Çevre aramasını seçin.");
+                scopeMenu(at);
             });
         }).start();
     }
 
-    private void scopeMenu(double[] at, List<Places.Place> areas) {
-        if (areas == null) toast("İl ve ilçe alınamadı; yakın çevre kullanılabilir");
+    private void categoryMenu(Places.Place area, double[] origin) {
         List<Ui.Item> list = Ui.items();
-        if (areas != null) {
-            for (Places.Place area : areas) {
-                boolean district = area.kind.equals("district");
-                list.add(new Ui.Item(R.drawable.ic_map, area.name,
-                        district ? "İlçenin tamamı" : "İlin tamamı (daha yavaş)", false,
-                        () -> categoryMenu(area, at)));
-            }
-        }
-        int[] radii = {2000, 5000};
-        for (int meters : radii) {
-            Places.Place near = new Places.Place();
-            near.name = "Yakınımda " + (meters / 1000) + " km";
-            near.lat = at[0];
-            near.lng = at[1];
-            near.radius = meters;
-            list.add(new Ui.Item(R.drawable.ic_gps, near.name, "Seçili noktanın çevresi", false,
-                    () -> categoryMenu(near, at)));
-        }
+        list.add(new Ui.Item(R.drawable.ic_gps, "Arama alanı: " + area.name, "Değiştirmek için dokunun", true,
+                () -> scopeMenu(origin)));
         if (!pois.isEmpty()) {
             list.add(new Ui.Item(R.drawable.ic_delete, "Haritadaki işaretleri temizle", null, false, () -> {
                 pois = new ArrayList<>();
                 drawPois(false);
             }));
         }
-        Ui.sheet(this, "Nerede aransın?", list);
-    }
-
-    private void categoryMenu(Places.Place area, double[] origin) {
-        List<Ui.Item> list = Ui.items();
         for (Places.Category category : Places.CATEGORIES) {
             if (category == Places.CATEGORIES[0] && !area.kind.equals("province")) continue;
             list.add(new Ui.Item(category.icon, category.title, category.about, false,
                     () -> explore(area, category, origin)));
         }
-        Ui.sheet(this, area.name + ": ne arıyorsunuz?", list);
+        Ui.sheet(this, "Ne arıyorsunuz?", list);
     }
 
     private void drawPois(boolean fit) {
@@ -755,19 +775,22 @@ public class MainActivity extends Activity {
     }
 
     private void explore(Places.Place area, Places.Category category, double[] origin) {
-        if (exploring) { toast("Önceki liste hâlâ yükleniyor"); return; }
-        exploring = true;
-        toast(category.title + " yükleniyor. Büyük bölgelerde bir dakika sürebilir.");
+        // Yeni secim oncekinin yerine gecer; eski yanit yok sayilir
+        int sequence = ++exploreSequence;
+        toast(category.title + " aranıyor...");
         new Thread(() -> {
             List<Places.Place> found = null;
+            String reason = "";
             try {
                 found = Places.explore(area, category);
-            } catch (IOException | JSONException ignored) { }
+            } catch (IOException | JSONException e) {
+                reason = String.valueOf(e.getMessage());
+            }
             List<Places.Place> result = found;
+            String error = reason.length() > 80 ? reason.substring(0, 80) : reason;
             handler.post(() -> {
-                exploring = false;
-                if (isFinishing() || isDestroyed()) return;
-                if (result == null) { toast("Liste alınamadı. Biraz sonra tekrar deneyin."); return; }
+                if (sequence != exploreSequence || isFinishing() || isDestroyed()) return;
+                if (result == null) { toast("Liste alınamadı: " + error); return; }
                 if (result.isEmpty()) { toast("Haritada bu türde kayıt bulunamadı"); return; }
                 // Secili noktaya en yakindan uzaga
                 Collections.sort(result, (x, y) -> Double.compare(
@@ -1040,6 +1063,8 @@ public class MainActivity extends Activity {
                 () -> MockService.jitter = !MockService.jitter));
         list.add(new Ui.Item(R.drawable.ic_joystick, "Yüzen joystick", "Diğer uygulamaların üstünde aç/kapat",
                 MockService.instance != null && MockService.instance.overlayShown(), this::toggleOverlay));
+        list.add(new Ui.Item(R.drawable.ic_palette, "Tema rengi", Ui.COLOR_NAMES[Ui.colorIndex(this)], false,
+                this::colorMenu));
         list.add(new Ui.Item(R.drawable.ic_label, "Uygulama adı", AppName.current(this), false, this::nameMenu));
         list.add(new Ui.Item(R.drawable.ic_settings, "Geliştirici seçenekleri", "Sahte konum uygulamasını seçin",
                 false, () -> open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))));
@@ -1049,6 +1074,36 @@ public class MainActivity extends Activity {
                                 + "2) Geliştirici seçenekleri > Sahte konum uygulaması seç > Sahte Konum.\n\n"
                                 + "3) Konum iznini verin, haritadan nokta seçip BAŞLAT'a basın.")));
         Ui.sheet(this, "Ayarlar", list);
+    }
+
+    private void colorMenu() {
+        List<Ui.Item> list = Ui.items();
+        for (int i = 0; i < Ui.COLORS.length; i++) {
+            int index = i;
+            Ui.Item item = new Ui.Item(R.drawable.ic_dot, Ui.COLOR_NAMES[i], null, Ui.colorIndex(this) == i, () -> {
+                getSharedPreferences("ui", MODE_PRIVATE).edit().putInt("color", index).apply();
+                carry = new Object[]{selected, new ArrayList<>(route), routeEditing, navPoints, navPreview, pois,
+                        loopMode, follow};
+                recreate();
+            });
+            item.iconColor = Ui.COLORS[i];
+            list.add(item);
+        }
+        Ui.sheet(this, "Tema rengi", list);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void restoreCarry() {
+        if (carry == null) return;
+        selected = (double[]) carry[0];
+        route.addAll((List<double[]>) carry[1]);
+        routeEditing = (Boolean) carry[2];
+        navPoints = (List<double[]>) carry[3];
+        navPreview = (Router.Result) carry[4];
+        pois = (List<Places.Place>) carry[5];
+        loopMode = (Integer) carry[6];
+        follow = (Boolean) carry[7];
+        carry = null;
     }
 
     private void nameMenu() {

@@ -165,6 +165,7 @@ public class MockService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        Ui.loadColor(this);
         lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
         wakeLock = ((PowerManager) getSystemService(POWER_SERVICE))
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SahteKonum:yayin");

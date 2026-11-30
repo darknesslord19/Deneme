@@ -22,7 +22,7 @@ public class JoystickView extends View {
         float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(cx, cy);
         paint.setColor(0x99000000);
         c.drawCircle(cx, cy, r, paint);
-        paint.setColor(0xFF00C896);
+        paint.setColor(Ui.ACCENT);
         c.drawCircle(cx + dx * r * 0.6f, cy + dy * r * 0.6f, r * 0.35f, paint);
         paint.setColor(0xFFFFFFFF);
         paint.setTextSize(r * 0.2f);

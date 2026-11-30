@@ -17,3 +17,4 @@ APK: Releases sekmesinden indirilir.
 Imza: signing/ altindaki herkese acik AOSP test anahtari. Yalnizca test icindir.
 Yol tarifi: konumdan hedefe yol (routing.openstreetmap.de), onayla yurutme.
 Kesfet butonu: ilce, il veya yakin cevrede yer turleri; mesafeye gore liste ve haritada isaretler.
+20 tema rengi (Ayarlar). Yakin cevre aramasi once Photon reverse, sonra Overpass.
