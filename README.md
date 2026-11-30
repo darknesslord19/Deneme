@@ -7,6 +7,7 @@ Harita, adres/koordinat arama, mevcut konum, isinlanma, konum ve rota kaydetme, 
 
 Harita turleri: sokak, uydu, hibrit, arazi, gece. Kayit turleri: favori, ev, is, okul, yol.
 Uygulama adi Ayarlar menusunden degistirilebilir.
+Yazarken yer onerisi (Photon) ve il/ilce icinde mahalle ve onemli yer listeleri (Overpass). Veri: OpenStreetMap.
 
 ## Kurulum
 Gelistirici secenekleri > Sahte konum uygulamasi > Sahte Konum.

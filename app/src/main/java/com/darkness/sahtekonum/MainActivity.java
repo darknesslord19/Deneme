@@ -9,8 +9,6 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.content.pm.PackageManager;
-import android.location.Address;
-import android.location.Geocoder;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -20,6 +18,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.Editable;
+import android.text.TextUtils;
+import android.text.TextWatcher;
+import android.view.inputmethod.InputMethodManager;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,6 +31,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.*;
+import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -54,6 +57,12 @@ public class MainActivity extends Activity {
     private static final int[] TYPE_ICONS = {R.drawable.ic_star, R.drawable.ic_home, R.drawable.ic_work,
             R.drawable.ic_school, R.drawable.ic_route};
     private JoystickView joystick;
+    private EditText searchField;
+    private LinearLayout suggestionList;
+    private ScrollView suggestionScroll;
+    private Runnable pendingSuggest;
+    private int searchSequence;
+    private boolean settingText, exploring, resumed;
     private Store store;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final List<double[]> route = new ArrayList<>();
@@ -91,7 +100,7 @@ public class MainActivity extends Activity {
         FrameLayout box = new FrameLayout(this);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " SahteKonum/2.0");
+        web.getSettings().setUserAgentString(web.getSettings().getUserAgentString() + " SahteKonum/2.2");
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             // Harita disindaki baglantilar uygulama icinde acilmaz
@@ -110,7 +119,8 @@ public class MainActivity extends Activity {
         LinearLayout searchRow = row();
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
         EditText search = new EditText(this);
-        search.setHint("Adres veya koordinat ara");
+        searchField = search;
+        search.setHint("Şehir, ilçe, mahalle, yer ara");
         search.setTextSize(15);
         search.setTextColor(Ui.TEXT);
         search.setHintTextColor(Ui.MUTED);
@@ -124,6 +134,18 @@ public class MainActivity extends Activity {
         go.setElevation(0);
         searchRow.addView(go, new LinearLayout.LayoutParams(dp(44), dp(44)));
         top.addView(searchRow);
+        suggestionList = column();
+        suggestionScroll = new ScrollView(this);
+        suggestionScroll.addView(suggestionList);
+        suggestionScroll.setVisibility(View.GONE);
+        top.addView(suggestionScroll, new LinearLayout.LayoutParams(-1, -2));
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence t, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence t, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable e) {
+                if (!settingText) scheduleSuggest(e.toString().trim());
+            }
+        });
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
         tp.setMargins(dp(12), dp(10), dp(12), 0);
         box.addView(top, tp);
@@ -314,6 +336,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void onMapClick(double lat, double lng) {
             runOnUiThread(() -> {
+                closeSuggestions();
                 if (routeEditing) {
                     route.add(new double[]{lat, lng});
                     drawRoute();
@@ -450,32 +473,178 @@ public class MainActivity extends Activity {
         realListener = null;
     }
 
-    @SuppressWarnings("deprecation")
+    // ---- Arama ve bolge kesfi ----
+
+    /** Yazma durduktan kisa sure sonra oneri ister; her tusta istek gonderilmez. */
+    private void scheduleSuggest(String q) {
+        closeSuggestions();
+        if (q.length() < 3 || parseCoords(q) != null) return;
+        pendingSuggest = () -> fetchSuggestions(q, false);
+        handler.postDelayed(pendingSuggest, 600);
+    }
+
+    private void closeSuggestions() {
+        searchSequence++; // yoldaki eski yanitlar yok sayilir
+        if (pendingSuggest != null) handler.removeCallbacks(pendingSuggest);
+        pendingSuggest = null;
+        suggestionList.removeAllViews();
+        suggestionScroll.setVisibility(View.GONE);
+    }
+
     private void search(String q) {
         q = q.trim();
         if (q.isEmpty()) return;
+        closeSuggestions();
         double[] c = parseCoords(q);
-        if (c != null) { follow = false; select(c[0], c[1], true); return; }
-        final String query = q;
+        if (c != null) {
+            hideKeyboard();
+            follow = false;
+            select(c[0], c[1], true);
+            return;
+        }
+        fetchSuggestions(q, true);
+    }
+
+    private void fetchSuggestions(String q, boolean reportEmpty) {
+        int sequence = ++searchSequence;
+        double lat = selected[0], lng = selected[1];
+        showSuggestionMessage("Aranıyor...");
         new Thread(() -> {
-            List<Address> found = null;
+            List<Places.Place> found = null;
             try {
-                found = new Geocoder(this, new Locale("tr", "TR")).getFromLocationName(query, 5);
-            } catch (IOException | IllegalArgumentException ignored) { }
-            final List<Address> result = found;
-            runOnUiThread(() -> {
-                if (isFinishing()) return;
-                if (result == null || result.isEmpty()) { toast("Sonuç bulunamadı"); return; }
-                List<Ui.Item> list = Ui.items();
-                for (Address address : result) {
-                    list.add(new Ui.Item(R.drawable.ic_pin, String.valueOf(address.getAddressLine(0)), null, false, () -> {
-                        follow = false;
-                        select(address.getLatitude(), address.getLongitude(), true);
-                    }));
-                }
-                Ui.sheet(this, "Arama sonuçları", list);
+                found = Places.suggest(q, lat, lng);
+            } catch (IOException | JSONException ignored) { }
+            List<Places.Place> result = found;
+            handler.post(() -> {
+                if (sequence != searchSequence || isDestroyed()) return;
+                if (result == null) showSuggestionMessage("Arama yapılamadı. İnternetinizi kontrol edin.");
+                else if (result.isEmpty()) showSuggestionMessage("Sonuç bulunamadı");
+                else showSuggestions(result);
+                if (reportEmpty) hideKeyboard();
             });
         }).start();
+    }
+
+    private void showSuggestionMessage(String text) {
+        suggestionList.removeAllViews();
+        TextView t = Ui.text(this, text, 13, Ui.MUTED, false);
+        t.setPadding(0, dp(8), 0, dp(10));
+        suggestionList.addView(t);
+        sizeSuggestions(-2);
+    }
+
+    private void sizeSuggestions(int height) {
+        suggestionScroll.getLayoutParams().height = height;
+        suggestionScroll.setVisibility(View.VISIBLE);
+        suggestionScroll.requestLayout();
+    }
+
+    private void showSuggestions(List<Places.Place> places) {
+        suggestionList.removeAllViews();
+        for (Places.Place place : places) {
+            LinearLayout line = row();
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.setPadding(0, dp(8), dp(8), dp(8));
+            line.setBackground(Ui.ripple(this, Ui.SURFACE, 12));
+            line.addView(Ui.icon(this, place.explorable() ? R.drawable.ic_map : R.drawable.ic_pin, Ui.ACCENT),
+                    new LinearLayout.LayoutParams(dp(22), dp(22)));
+            LinearLayout texts = column();
+            texts.setPadding(dp(12), 0, 0, 0);
+            texts.addView(Ui.text(this, place.name, 14, Ui.TEXT, true));
+            TextView info = Ui.text(this, place.info, 12, Ui.MUTED, false);
+            info.setSingleLine(true);
+            info.setEllipsize(TextUtils.TruncateAt.END);
+            texts.addView(info);
+            line.addView(texts, new LinearLayout.LayoutParams(0, -2, 1));
+            line.setOnClickListener(v -> {
+                closeSuggestions();
+                hideKeyboard();
+                settingText = true;
+                searchField.setText(place.name);
+                settingText = false;
+                showOnMap(place);
+                if (place.explorable()) placeMenu(place);
+            });
+            suggestionList.addView(line);
+        }
+        sizeSuggestions(places.size() > 4 ? dp(232) : -2);
+    }
+
+    private void hideKeyboard() {
+        searchField.clearFocus();
+        ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+                .hideSoftInputFromWindow(searchField.getWindowToken(), 0);
+    }
+
+    private void showOnMap(Places.Place p) {
+        follow = false;
+        select(p.lat, p.lng, true);
+        updateUi();
+    }
+
+    /** Secilen yer icin islemler ve bolge listeleri. */
+    private void placeMenu(Places.Place place) {
+        List<Ui.Item> list = Ui.items();
+        list.add(new Ui.Item(R.drawable.ic_map, "Haritada göster", null, false, () -> showOnMap(place)));
+        list.add(new Ui.Item(R.drawable.ic_bolt, "Buraya ışınlan", "Sahte konumu buraya taşır", false, () -> {
+            select(place.lat, place.lng, true);
+            teleport();
+        }));
+        list.add(new Ui.Item(R.drawable.ic_route, "Rotaya ekle", null, false, () -> {
+            route.add(new double[]{place.lat, place.lng});
+            setRouteEditing(true);
+        }));
+        list.add(new Ui.Item(R.drawable.ic_star, "Kaydet", null, false, () ->
+                ask("Konumu kaydet", place.name, name -> {
+                    store.add(Store.PLACES, Store.place(name, place.lat, place.lng, "fav"));
+                    toast("Kaydedildi");
+                })));
+        if (place.explorable()) {
+            for (Places.Category category : Places.CATEGORIES) {
+                // Ilce listesi yalnizca il duzeyinde anlamli
+                if (category == Places.CATEGORIES[0] && !place.kind.matches("city|state|province|administrative")) {
+                    continue;
+                }
+                list.add(new Ui.Item(category.icon, category.title, category.about, false,
+                        () -> explore(place, category)));
+            }
+        }
+        Ui.sheet(this, place.name, list);
+    }
+
+    private void explore(Places.Place area, Places.Category category) {
+        if (exploring) { toast("Önceki liste hâlâ yükleniyor"); return; }
+        exploring = true;
+        toast(category.title + " yükleniyor. Büyük bölgelerde bir dakika sürebilir.");
+        new Thread(() -> {
+            List<Places.Place> found = null;
+            try {
+                found = Places.explore(area, category);
+            } catch (IOException | JSONException ignored) { }
+            List<Places.Place> result = found;
+            handler.post(() -> {
+                exploring = false;
+                if (isFinishing() || isDestroyed()) return;
+                if (result == null) { toast("Liste alınamadı. Biraz sonra tekrar deneyin."); return; }
+                if (result.isEmpty()) { toast("Haritada bu türde kayıt bulunamadı"); return; }
+                for (Places.Place p : result) {
+                    if (!p.info.contains(area.name)) p.info = area.name + " • " + p.info.substring(p.info.lastIndexOf('•') + 1).trim();
+                }
+                // Uygulama arka plandaysa pencere acilmaz
+                if (!resumed) { toast("Liste hazır. Aynı seçeneğe tekrar dokunun."); return; }
+                PlaceListDialog.show(this, area.name + " • " + category.title, category.icon, result, chosen -> {
+                    showOnMap(chosen);
+                    placeMenu(chosen);
+                });
+            });
+        }).start();
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() {
+        if (suggestionScroll.getVisibility() == View.VISIBLE) closeSuggestions();
+        else if (routeEditing) setRouteEditing(false);
+        else super.onBackPressed();
     }
 
     private static double[] parseCoords(String s) {
@@ -735,10 +904,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        resumed = true;
         handler.post(refresh);
     }
 
     @Override protected void onPause() {
+        resumed = false;
         handler.removeCallbacks(refresh);
         if (MockService.instance != null && !MockService.instance.overlayShown()) {
             MockService.instance.setJoystick(0, 0);
