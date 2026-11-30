@@ -18,3 +18,7 @@ telefon ayarlarından hizmet kapatılabilir veya uygulama kaldırılabilir.
 - "VPN olmadan bağlantıları engelle" ayarı kapalı olmalıdır.
 
 APK, GitHub Actions ile derlenir (Releases bölümü).
+
+## İmza
+`signing/` altındaki anahtar, herkese açık AOSP test anahtarıdır. Güncellemelerin üst üste kurulabilmesi için kullanılır;
+APK'nın kimden geldiğini kanıtlamaz. APK'yı yalnızca bu deponun Releases bölümünden indirin.

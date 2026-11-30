@@ -23,8 +23,12 @@ jobs:
         run: gradle --no-daemon :app:lintRelease :app:assembleRelease
       - name: APK hazırla
         run: |
-          cp app/build/outputs/apk/release/app-release.apk InternetKilidi.apk
-          "$ANDROID_HOME"/build-tools/34.0.0/apksigner verify --verbose InternetKilidi.apk
+          T="$ANDROID_HOME"/build-tools/34.0.0
+          # Sabit imza: herkese açık AOSP test anahtarı (gizli değildir)
+          "$T"/apksigner sign --key signing/testkey.pk8 --cert signing/testkey.x509.pem \
+            --out InternetKilidi.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$T"/zipalign -c 4 InternetKilidi.apk
+          "$T"/apksigner verify --verbose --print-certs InternetKilidi.apk
           sha256sum InternetKilidi.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -34,7 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "internetkilidi-v2.0.${{ github.run_number }}" InternetKilidi.apk \
+          gh release create "internetkilidi-v2.1.${{ github.run_number }}" InternetKilidi.apk \
             --target "$GITHUB_SHA" --latest=false \
-            --title "İnternet Kilidi 2.0 (derleme ${{ github.run_number }})" \
+            --title "İnternet Kilidi 2.1 (derleme ${{ github.run_number }})" \
             --notes "Root gerektirmeyen internet engelleyici ve yönlendirmeli uygulama kilidi. Android 8.0+."
