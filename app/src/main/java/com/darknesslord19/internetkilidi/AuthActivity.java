@@ -2,6 +2,7 @@ package com.darknesslord19.internetkilidi;
 
 import android.annotation.TargetApi;
 import android.app.Activity;
+import android.content.Intent;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.os.Build;
@@ -17,6 +18,9 @@ public class AuthActivity extends Activity {
     static final String SETUP = "kilit.SETUP";
     static final String GATE = "kilit.GATE";
     static final String UNLOCK = "kilit.UNLOCK";
+    /** Uyarı ekranından gizli giriş: yalnızca istenen uygulama açılır. */
+    static final String OPEN = "kilit.OPEN";
+    static final String EXTRA_PACKAGE = "paket";
 
     private String mode, first;
     private TextView title, info, dots, ok;
@@ -108,7 +112,10 @@ public class AuthActivity extends Activity {
     }
 
     private void success() {
-        if (UNLOCK.equals(mode)) {
+        if (OPEN.equals(mode)) {
+            // İnternet Kilidi'nin kendi ayarlarına giriş izni VERİLMEZ
+            openTarget(getIntent().getStringExtra(EXTRA_PACKAGE));
+        } else if (UNLOCK.equals(mode)) {
             Lock.unlockTemporarily();
             Toast.makeText(this, "Kilit 1 dakika açık", Toast.LENGTH_SHORT).show();
         } else {
@@ -116,6 +123,17 @@ public class AuthActivity extends Activity {
         }
         setResult(RESULT_OK);
         finish();
+    }
+
+    private void openTarget(String pkg) {
+        Intent open = pkg == null ? null : getPackageManager().getLaunchIntentForPackage(pkg);
+        if (open == null) {
+            Toast.makeText(this, "Uygulama açılamadı", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        RedirectService.grant(pkg);
+        startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
     }
 
     @SuppressWarnings("deprecation")

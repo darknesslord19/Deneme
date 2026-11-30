@@ -49,6 +49,23 @@ final class Lock {
     static boolean temporarilyUnlocked() { return SystemClock.elapsedRealtime() < unlockUntil; }
     static void relock() { unlockUntil = 0; }
 
+    static final String DEFAULT_TITLE = "{uygulama} sürekli duruyor";
+    static final String DEFAULT_BUTTON = "Uygulamayı kapat";
+
+    static String crashTitle(Context c) { return sp(c).getString("cokme_baslik", DEFAULT_TITLE); }
+    static String crashMessage(Context c) { return sp(c).getString("cokme_mesaj", ""); }
+    static String crashButton(Context c) { return sp(c).getString("cokme_dugme", DEFAULT_BUTTON); }
+    static int holdSeconds(Context c) { return sp(c).getInt("basili_sn", 3); }
+
+    static void setCrashScreen(Context c, String title, String message, String button, int seconds) {
+        sp(c).edit()
+                .putString("cokme_baslik", title.trim().isEmpty() ? DEFAULT_TITLE : title.trim())
+                .putString("cokme_mesaj", message.trim())
+                .putString("cokme_dugme", button.trim().isEmpty() ? DEFAULT_BUTTON : button.trim())
+                .putInt("basili_sn", Math.max(1, Math.min(seconds, 10)))
+                .apply();
+    }
+
     static String lastEvent(Context c) { return sp(c).getString("olay", null); }
     /** Sorun bulmak için son olay; yalnızca telefonda saklanır. */
     static void log(Context c, String text) {

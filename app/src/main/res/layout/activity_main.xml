@@ -107,6 +107,10 @@
                     android:layout_weight="1" android:text="@string/lock_now" />
             </LinearLayout>
 
+            <TextView android:id="@+id/editCrash" style="@style/SheetButton" android:layout_marginTop="6dp"
+                android:background="@drawable/btn_secondary" android:textColor="@color/text"
+                android:text="@string/edit_crash" android:focusable="true" />
+
             <TextView android:id="@+id/popupPermission" style="@style/SheetButton" android:layout_marginTop="6dp"
                 android:background="@drawable/btn_secondary" android:textColor="@color/accent"
                 android:text="@string/popup_permission" android:focusable="true" />

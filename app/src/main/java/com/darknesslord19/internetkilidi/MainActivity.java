@@ -25,6 +25,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,6 +35,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.RadioGroup;
+import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -114,6 +116,7 @@ public class MainActivity extends Activity {
             renderLock();
         }));
         findViewById(R.id.savePair).setOnClickListener(v -> savePair());
+        findViewById(R.id.editCrash).setOnClickListener(v -> crashEditor());
         findViewById(R.id.cutSource).setOnClickListener(v ->
                 pickApp("Kısayol hangi uygulama gibi görünsün?", launchableExcept(shortcutTarget), a -> {
                     shortcutSource = a.pkg;
@@ -360,6 +363,69 @@ public class MainActivity extends Activity {
                 .button("Tamam", true, null)
                 .button("Telefon izinlerini aç", false, this::openPhonePermissions)
                 .show(false);
+    }
+
+    private EditText field(Sheet sheet, String label, String value, int maxLength) {
+        TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextColor(getColor(R.color.muted));
+        name.setPadding(sheet.dp(4), sheet.dp(10), 0, sheet.dp(4));
+        sheet.body.addView(name);
+        EditText input = new EditText(this);
+        input.setText(value);
+        input.setTextColor(getColor(R.color.text));
+        input.setTextSize(15);
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(maxLength)});
+        input.setBackgroundResource(R.drawable.field_bg);
+        input.setPadding(sheet.dp(14), sheet.dp(12), sheet.dp(14), sheet.dp(12));
+        sheet.body.addView(input);
+        return input;
+    }
+
+    private void crashEditor() {
+        Sheet sheet = new Sheet(this, "Çökme ekranı",
+                "{uygulama} yazdığınız yere korunan uygulamanın adı gelir. Mesaj boş kalabilir. "
+                        + "Düğmeye belirlediğiniz süre kadar basılı tutunca PIN ekranı açılır.");
+        EditText title = field(sheet, "Başlık", Lock.crashTitle(this), 80);
+        EditText message = field(sheet, "Mesaj (isteğe bağlı)", Lock.crashMessage(this), 160);
+        EditText button = field(sheet, "Düğme yazısı", Lock.crashButton(this), 40);
+        final int[] seconds = {Lock.holdSeconds(this)};
+        TextView holdLabel = new TextView(this);
+        holdLabel.setTextColor(getColor(R.color.text));
+        holdLabel.setPadding(sheet.dp(4), sheet.dp(14), 0, 0);
+        holdLabel.setText("Basılı tutma süresi: " + seconds[0] + " saniye");
+        sheet.body.addView(holdLabel);
+        SeekBar bar = new SeekBar(this);
+        bar.setMin(1);
+        bar.setMax(10);
+        bar.setProgress(seconds[0]);
+        bar.setMinimumHeight(sheet.dp(48));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int value, boolean fromUser) {
+                seconds[0] = value;
+                holdLabel.setText("Basılı tutma süresi: " + value + " saniye");
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) {}
+            @Override public void onStopTrackingTouch(SeekBar s) {}
+        });
+        sheet.body.addView(bar);
+        Runnable store = () -> Lock.setCrashScreen(this, title.getText().toString(),
+                message.getText().toString(), button.getText().toString(), seconds[0]);
+        sheet.button("Kaydet", true, () -> {
+            store.run();
+            if (!Lock.hasPin(this)) setupPin();
+            else toast("Kaydedildi");
+        });
+        sheet.button("Kaydet ve önizle", false, () -> {
+            store.run();
+            if (RedirectService.connected()) RedirectService.preview();
+            else toast("Önizleme için önce uygulama kilidi servisini açın");
+        });
+        sheet.button("Varsayılana dön", false, () -> {
+            Lock.setCrashScreen(this, "", "", "", 3);
+            toast("Varsayılan yazılar geri yüklendi");
+        });
+        sheet.show(false);
     }
 
     private void askService() {
