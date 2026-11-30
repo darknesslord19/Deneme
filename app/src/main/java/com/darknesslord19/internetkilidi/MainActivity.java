@@ -1,6 +1,7 @@
 package com.darknesslord19.internetkilidi;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
@@ -98,6 +99,8 @@ public class MainActivity extends Activity {
         }
     }
 
+    // 33 altında bayrak yok; alıcı yalnızca başlığı yeniler
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override protected void onResume() {
         super.onResume();
         IntentFilter f = new IntentFilter(BlockerService.ACTION_STATE);
