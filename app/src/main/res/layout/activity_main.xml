@@ -111,6 +111,10 @@
                 android:background="@drawable/btn_secondary" android:textColor="@color/accent"
                 android:text="@string/popup_permission" android:focusable="true" />
 
+            <TextView android:id="@+id/diag" style="@style/SheetButton"
+                android:background="@drawable/btn_secondary" android:textColor="@color/text"
+                android:text="@string/diag" android:focusable="true" />
+
             <TextView android:id="@+id/pairsTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginTop="14dp" android:layout_marginStart="4dp" android:textColor="@color/muted" />
             <LinearLayout android:id="@+id/pairs" android:layout_width="match_parent" android:layout_height="wrap_content"

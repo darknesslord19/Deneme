@@ -58,6 +58,7 @@ public class RedirectService extends AccessibilityService {
 
     @Override protected void onServiceConnected() {
         instance = this;
+        Diag.note(this, "servis bağlandı");
         ResolveInfo launcher = getPackageManager().resolveActivity(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
                 PackageManager.MATCH_DEFAULT_ONLY);
@@ -160,14 +161,16 @@ public class RedirectService extends AccessibilityService {
                 .build());
     }
 
-    @Override public void onInterrupt() {}
+    @Override public void onInterrupt() { Diag.note(this, "servis kesildi"); }
 
     @Override public boolean onUnbind(Intent intent) {
+        Diag.note(this, "sistem servisin bağlantısını kesti");
         cleanup();
         return super.onUnbind(intent);
     }
 
     @Override public void onDestroy() {
+        Diag.note(this, "servis kapatıldı");
         cleanup();
         super.onDestroy();
     }

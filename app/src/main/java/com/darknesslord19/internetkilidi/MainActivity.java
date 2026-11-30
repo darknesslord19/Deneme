@@ -5,6 +5,8 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -105,6 +107,7 @@ public class MainActivity extends Activity {
             renderLock();
         }));
         findViewById(R.id.savePair).setOnClickListener(v -> savePair());
+        findViewById(R.id.diag).setOnClickListener(v -> diagSheet());
         findViewById(R.id.popupPermission).setOnClickListener(v -> new Sheet(this, "Seçilen uygulama açılmıyorsa",
                 "Açılan izin ekranında \"Arka planda çalışırken açılır pencere göster\" iznini açın "
                         + "(adı telefona göre biraz farklı olabilir). Ardından Erişilebilirlik hizmetini kapatıp yeniden açın.")
@@ -265,6 +268,18 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.fromParts("package", getPackageName(), null)));
         }
+    }
+
+    private void diagSheet() {
+        String report = Diag.report(this);
+        new Sheet(this, "Tanı raporu", report)
+                .button("Raporu kopyala", true, () -> {
+                    getSystemService(ClipboardManager.class)
+                            .setPrimaryClip(ClipData.newPlainText("Tanı raporu", report));
+                    toast("Rapor kopyalandı");
+                })
+                .button("Kapat", false, null)
+                .show(false);
     }
 
     private void askService() {

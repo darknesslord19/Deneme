@@ -23,4 +23,5 @@
     <string name="finger">Parmak izi ile aç</string>
     <string name="erase">Sil</string>
     <string name="popup_permission">Açılmıyor mu? Telefon iznini ver</string>
+    <string name="diag">Tanı raporu</string>
 </resources>
