@@ -24,4 +24,9 @@
     <string name="erase">Sil</string>
     <string name="popup_permission">Açılmıyor mu? Telefon iznini ver</string>
     <string name="diag">Tanı raporu</string>
+    <string name="new_shortcut">Ana ekran kısayolu</string>
+    <string name="shortcut_hint">Soldaki gibi görünür, sağdaki uygulamayı açar.</string>
+    <string name="cut_source">Görünecek ikon</string>
+    <string name="cut_target">Açılacak uygulama</string>
+    <string name="make_shortcut">Kısayol oluştur</string>
 </resources>

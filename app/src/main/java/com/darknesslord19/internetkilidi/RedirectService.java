@@ -144,6 +144,8 @@ public class RedirectService extends AccessibilityService {
                         Lock.log(this, locked + ": seçilen uygulama açılamadı, ana ekrana dönüldü. "
                                 + "Arka planda açılır pencere iznini kontrol edin");
                         performGlobalAction(GLOBAL_ACTION_HOME);
+                        Diag.error(this, "Seçilen uygulama açılamadı", decoy
+                                + " ekrana gelmedi. Arka planda açılır pencere iznini kontrol edin.");
                     }
                 };
                 handler.postDelayed(check, 1500);
@@ -153,6 +155,8 @@ public class RedirectService extends AccessibilityService {
             }
         }
         Lock.log(this, locked + ": seçilen uygulama başlatılamadı, ana ekrana dönüldü");
+        Diag.error(this, "Seçilen uygulama başlatılamadı", decoy
+                + " kaldırılmış, devre dışı veya korunan listede olabilir.");
         performGlobalAction(GLOBAL_ACTION_HOME);
         hideCover();
     }

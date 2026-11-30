@@ -10,6 +10,11 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Icon;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -34,6 +39,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import java.text.Collator;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -60,6 +66,9 @@ public class MainActivity extends Activity {
     private boolean loading, updating, gating;
     private boolean lockTab;
     private String draftSource, draftDecoy;
+    private String shortcutSource, shortcutTarget;
+    private Sheet errorSheet;
+    private final Runnable healthCheck = this::showProblems;
     private Runnable afterVerify;
 
     private final BroadcastReceiver state = new BroadcastReceiver() {
@@ -107,6 +116,17 @@ public class MainActivity extends Activity {
             renderLock();
         }));
         findViewById(R.id.savePair).setOnClickListener(v -> savePair());
+        findViewById(R.id.cutSource).setOnClickListener(v ->
+                pickApp("Kısayol hangi uygulama gibi görünsün?", launchableExcept(shortcutTarget), a -> {
+                    shortcutSource = a.pkg;
+                    renderLock();
+                }));
+        findViewById(R.id.cutTarget).setOnClickListener(v ->
+                pickApp("Kısayol hangi uygulamayı açsın?", decoyOptions(shortcutSource), a -> {
+                    shortcutTarget = a.pkg;
+                    renderLock();
+                }));
+        findViewById(R.id.makeShortcut).setOnClickListener(v -> makeShortcut());
         findViewById(R.id.diag).setOnClickListener(v -> diagSheet());
         findViewById(R.id.popupPermission).setOnClickListener(v -> new Sheet(this, "Seçilen uygulama açılmıyorsa",
                 "Açılan izin ekranında \"Arka planda çalışırken açılır pencere göster\" iznini açın "
@@ -162,6 +182,8 @@ public class MainActivity extends Activity {
         }
         refreshHeader();
         load();
+        // Servisin yeniden bağlanmasına zaman tanı
+        findViewById(R.id.root).postDelayed(healthCheck, 2500);
     }
 
     @Override protected void onStart() {
@@ -280,6 +302,94 @@ public class MainActivity extends Activity {
                 })
                 .button("Kapat", false, null)
                 .show(false);
+    }
+
+    private List<App> launchableExcept(String other) {
+        List<App> out = new ArrayList<>();
+        for (App a : all) if (a.launchable && !a.pkg.equals(other)) out.add(a);
+        return out;
+    }
+
+    private void makeShortcut() {
+        App look = shortcutSource == null ? null : find(shortcutSource);
+        App open = shortcutTarget == null ? null : find(shortcutTarget);
+        if (look == null || open == null) {
+            toast("İki + kutusundan da uygulama seçin");
+            return;
+        }
+        ShortcutManager manager = getSystemService(ShortcutManager.class);
+        if (manager == null || !manager.isRequestPinShortcutSupported()) {
+            showError("Kısayol desteklenmiyor", "Ana ekran uygulamanız kısayol eklemeye izin vermiyor.");
+            return;
+        }
+        int size = Math.max(manager.getIconMaxWidth(), 144);
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        // Listedeki ikonun boyutunu bozmamak için kopyası çizilir
+        Drawable icon = look.icon.getConstantState() == null ? look.icon
+                : look.icon.getConstantState().newDrawable().mutate();
+        icon.setBounds(0, 0, size, size);
+        icon.draw(new Canvas(bitmap));
+        String id = "kisayol_" + look.pkg;
+        ShortcutInfo info = new ShortcutInfo.Builder(this, id)
+                .setShortLabel(look.name)
+                .setIcon(Icon.createWithBitmap(bitmap))
+                .setIntent(new Intent(this, ShortcutActivity.class)
+                        .setAction(Intent.ACTION_VIEW)
+                        .putExtra(ShortcutActivity.EXTRA_TARGET, open.pkg))
+                .build();
+        try {
+            for (ShortcutInfo old : manager.getPinnedShortcuts()) {
+                if (old.getId().equals(id)) {
+                    manager.updateShortcuts(Collections.singletonList(info));
+                    showShortcutHelp("Kısayol güncellendi",
+                            "Ana ekrandaki " + look.name + " kısayolu artık " + open.name + " uygulamasını açacak.");
+                    return;
+                }
+            }
+            if (!manager.requestPinShortcut(info, null)) {
+                showError("Kısayol oluşturulamadı", "Ana ekran isteği kabul etmedi.");
+                return;
+            }
+            showShortcutHelp("Kısayol isteği gönderildi",
+                    "Onay penceresi çıkarsa onaylayın. Ana ekranda görünmüyorsa telefon izinlerinden "
+                            + "\"Ana ekran kısayolları\" iznini açıp yeniden deneyin.");
+        } catch (RuntimeException e) {
+            showError("Kısayol oluşturulamadı", e.toString());
+        }
+    }
+
+    private void showShortcutHelp(String title, String message) {
+        new Sheet(this, title, message)
+                .button("Tamam", true, null)
+                .button("Telefon izinlerini aç", false, this::openPhonePermissions)
+                .show(false);
+    }
+
+    private void showError(String title, String detail) {
+        if (errorSheet != null && errorSheet.dialog.isShowing()) return;
+        String report = title + "\n" + detail + "\n\n" + Diag.report(this);
+        errorSheet = new Sheet(this, "⚠ " + title, detail)
+                .button("Raporu kopyala", true, () -> {
+                    getSystemService(ClipboardManager.class)
+                            .setPrimaryClip(ClipData.newPlainText("Hata raporu", report));
+                    toast("Rapor kopyalandı");
+                })
+                .button("Kapat", false, null)
+                .show(false);
+    }
+
+    /** Bekleyen hata/çökme ya da duran kilit servisi varsa pencere gösterir. */
+    private void showProblems() {
+        if (Lock.gate(this) && !Lock.appAuthed) return;
+        String[] error = Diag.takeError(this);
+        if (error != null) {
+            showError(error[0], error[1]);
+        } else if (Lock.enabled(this) && Lock.serviceOn(this) && !RedirectService.connected()) {
+            showError("Kilit servisi çalışmıyor",
+                    "Erişilebilirlik ayarında hizmeti kapatıp yeniden açın. Xiaomi'de otomatik başlatmayı "
+                            + "açın ve pil kısıtlamasını kaldırın.");
+        }
+        refreshHeader();
     }
 
     private void askService() {
@@ -419,6 +529,9 @@ public class MainActivity extends Activity {
         bind(R.id.slotSourceIcon, R.id.slotSourceName, root, draftSource, true);
         bind(R.id.slotDecoyIcon, R.id.slotDecoyName, root, draftDecoy, true);
         findViewById(R.id.savePair).setAlpha(draftSource != null && draftDecoy != null ? 1f : 0.4f);
+        bind(R.id.cutSourceIcon, R.id.cutSourceName, root, shortcutSource, true);
+        bind(R.id.cutTargetIcon, R.id.cutTargetName, root, shortcutTarget, true);
+        findViewById(R.id.makeShortcut).setAlpha(shortcutSource != null && shortcutTarget != null ? 1f : 0.4f);
 
         Map<String, String> locks = new TreeMap<>(Lock.all(this));
         ((TextView) findViewById(R.id.pairsTitle)).setText(locks.isEmpty()
@@ -459,6 +572,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
+        findViewById(R.id.root).removeCallbacks(healthCheck);
         unregisterReceiver(state);
         super.onPause();
     }
