@@ -67,8 +67,6 @@ public class MainActivity extends Activity {
     private boolean lockTab;
     private String draftSource, draftDecoy;
     private String shortcutSource, shortcutTarget;
-    private Sheet errorSheet;
-    private final Runnable healthCheck = this::showProblems;
     private Runnable afterVerify;
 
     private final BroadcastReceiver state = new BroadcastReceiver() {
@@ -111,7 +109,7 @@ public class MainActivity extends Activity {
             if (a.pkg.equals(draftDecoy)) draftDecoy = null;
             renderLock();
         }));
-        findViewById(R.id.slotDecoy).setOnClickListener(v -> pickApp("Yerine ne açılsın?", decoyOptions(draftSource), a -> {
+        findViewById(R.id.slotDecoy).setOnClickListener(v -> pickApp("Yerine ne açılsın?", pairOptions(draftSource), a -> {
             draftDecoy = a.pkg;
             renderLock();
         }));
@@ -182,8 +180,6 @@ public class MainActivity extends Activity {
         }
         refreshHeader();
         load();
-        // Servisin yeniden bağlanmasına zaman tanı
-        findViewById(R.id.root).postDelayed(healthCheck, 2500);
     }
 
     @Override protected void onStart() {
@@ -319,7 +315,7 @@ public class MainActivity extends Activity {
         }
         ShortcutManager manager = getSystemService(ShortcutManager.class);
         if (manager == null || !manager.isRequestPinShortcutSupported()) {
-            showError("Kısayol desteklenmiyor", "Ana ekran uygulamanız kısayol eklemeye izin vermiyor.");
+            toast("Ana ekran uygulamanız kısayol eklemeyi desteklemiyor");
             return;
         }
         int size = Math.max(manager.getIconMaxWidth(), 144);
@@ -347,14 +343,15 @@ public class MainActivity extends Activity {
                 }
             }
             if (!manager.requestPinShortcut(info, null)) {
-                showError("Kısayol oluşturulamadı", "Ana ekran isteği kabul etmedi.");
+                toast("Kısayol oluşturulamadı: ana ekran isteği kabul etmedi");
                 return;
             }
             showShortcutHelp("Kısayol isteği gönderildi",
                     "Onay penceresi çıkarsa onaylayın. Ana ekranda görünmüyorsa telefon izinlerinden "
                             + "\"Ana ekran kısayolları\" iznini açıp yeniden deneyin.");
         } catch (RuntimeException e) {
-            showError("Kısayol oluşturulamadı", e.toString());
+            Diag.note(this, "kısayol oluşturulamadı: " + e);
+            toast("Kısayol oluşturulamadı");
         }
     }
 
@@ -363,33 +360,6 @@ public class MainActivity extends Activity {
                 .button("Tamam", true, null)
                 .button("Telefon izinlerini aç", false, this::openPhonePermissions)
                 .show(false);
-    }
-
-    private void showError(String title, String detail) {
-        if (errorSheet != null && errorSheet.dialog.isShowing()) return;
-        String report = title + "\n" + detail + "\n\n" + Diag.report(this);
-        errorSheet = new Sheet(this, "⚠ " + title, detail)
-                .button("Raporu kopyala", true, () -> {
-                    getSystemService(ClipboardManager.class)
-                            .setPrimaryClip(ClipData.newPlainText("Hata raporu", report));
-                    toast("Rapor kopyalandı");
-                })
-                .button("Kapat", false, null)
-                .show(false);
-    }
-
-    /** Bekleyen hata/çökme ya da duran kilit servisi varsa pencere gösterir. */
-    private void showProblems() {
-        if (Lock.gate(this) && !Lock.appAuthed) return;
-        String[] error = Diag.takeError(this);
-        if (error != null) {
-            showError(error[0], error[1]);
-        } else if (Lock.enabled(this) && Lock.serviceOn(this) && !RedirectService.connected()) {
-            showError("Kilit servisi çalışmıyor",
-                    "Erişilebilirlik ayarında hizmeti kapatıp yeniden açın. Xiaomi'de otomatik başlatmayı "
-                            + "açın ve pil kısıtlamasını kaldırın.");
-        }
-        refreshHeader();
     }
 
     private void askService() {
@@ -407,7 +377,22 @@ public class MainActivity extends Activity {
                 .show(false);
     }
 
+    private App fakeCrash() {
+        App a = new App();
+        a.pkg = Lock.FAKE_CRASH;
+        a.name = "Sahte çökme uyarısı";
+        a.icon = getDrawable(R.drawable.ic_crash);
+        return a;
+    }
+
+    private List<App> pairOptions(String source) {
+        List<App> out = decoyOptions(source);
+        out.add(0, fakeCrash());
+        return out;
+    }
+
     private App find(String pkg) {
+        if (Lock.FAKE_CRASH.equals(pkg)) return fakeCrash();
         for (App a : all) if (a.pkg.equals(pkg)) return a;
         return null;
     }
@@ -554,7 +539,7 @@ public class MainActivity extends Activity {
                         renderLock();
                     }));
             row.findViewById(R.id.to).setOnClickListener(v ->
-                    pickApp("Yerine ne açılsın?", decoyOptions(source), a -> {
+                    pickApp("Yerine ne açılsın?", pairOptions(source), a -> {
                         Lock.put(this, source, a.pkg);
                         renderLock();
                     }));
@@ -572,7 +557,6 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onPause() {
-        findViewById(R.id.root).removeCallbacks(healthCheck);
         unregisterReceiver(state);
         super.onPause();
     }

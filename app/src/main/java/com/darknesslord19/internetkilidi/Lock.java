@@ -17,6 +17,8 @@ import javax.crypto.spec.PBEKeySpec;
 /** Uygulama kilidi ayarları: korunan paket -> yerine açılacak paket, PIN ve geçici açma. */
 final class Lock {
     static final long UNLOCK_MS = 60_000;
+    /** "Yerine açılacak" seçeneği; gerçek bir paket adı olamaz. */
+    static final String FAKE_CRASH = "@cokme";
     private static volatile long unlockUntil;
     /** İnternet Kilidi ekranına girmek için PIN doğrulandı mı. */
     static volatile boolean appAuthed;

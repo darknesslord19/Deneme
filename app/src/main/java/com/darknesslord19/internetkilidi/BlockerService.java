@@ -65,7 +65,6 @@ public class BlockerService extends VpnService {
             foreground(Prefs.blocked(this).size());
         } catch (RuntimeException e) {
             Log.e(TAG, "Ön plan servisi başlatılamadı", e);
-            Diag.error(this, "İnternet kilidi başlatılamadı", Log.getStackTraceString(e));
             shutdown();
             return START_NOT_STICKY;
         }
@@ -112,11 +111,8 @@ public class BlockerService extends VpnService {
                 next = b.establish();
             } catch (RuntimeException e) {
                 Log.e(TAG, "VPN kurulamadı", e);
-                Diag.note(this, "VPN hatası: " + e);
             }
             if (next == null) {
-                Diag.error(this, "İnternet kilidi kurulamadı",
-                        "VPN açılamadı. VPN iznini ve başka bir VPN'in açık olup olmadığını kontrol edin.");
                 shutdown();
                 return;
             }

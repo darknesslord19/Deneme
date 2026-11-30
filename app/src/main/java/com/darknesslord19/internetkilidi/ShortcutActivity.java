@@ -27,7 +27,7 @@ public class ShortcutActivity extends Activity {
     }
 
     private void fail(String detail) {
-        Diag.error(this, "Kısayol açılamadı", detail);
+        Diag.note(this, "kısayol: " + detail);
         Toast.makeText(this, "Kısayol açılamadı", Toast.LENGTH_LONG).show();
     }
 }

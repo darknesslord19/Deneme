@@ -13,6 +13,7 @@ import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -22,6 +23,8 @@ import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 /**
  * Yalnızca "hangi uygulama ekrana geldi" olayını izler; ekran içeriğini okumaz.
@@ -41,6 +44,8 @@ public class RedirectService extends AccessibilityService {
     /** Korunan uygulamanın içeriği, seçilen uygulama gelene kadar bunun arkasında kalır. */
     private View cover;
     private final Runnable uncover = this::hideCover;
+    private View crash;
+    private final Runnable dismissCrash = this::hideCrash;
     private boolean receiverOn;
 
     private final BroadcastReceiver screen = new BroadcastReceiver() {
@@ -48,6 +53,7 @@ public class RedirectService extends AccessibilityService {
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
                 session = null;
                 Lock.relock();
+                hideCrash();
             } else {
                 showNotification();
             }
@@ -128,6 +134,13 @@ public class RedirectService extends AccessibilityService {
     /** Seçilen uygulama açılamazsa korunan uygulama açık kalmasın diye ana ekrana döner. */
     private void redirect(String locked, String decoy) {
         if (check != null) handler.removeCallbacks(check);
+        if (Lock.FAKE_CRASH.equals(decoy)) {
+            expected = null;
+            hideCover();
+            Lock.log(this, locked + ": algılandı, sahte çökme uyarısı gösteriliyor");
+            showCrash(locked);
+            return;
+        }
         expected = decoy;
         showCover(decoy);
         Intent i = Lock.target(this, decoy) == null
@@ -144,8 +157,6 @@ public class RedirectService extends AccessibilityService {
                         Lock.log(this, locked + ": seçilen uygulama açılamadı, ana ekrana dönüldü. "
                                 + "Arka planda açılır pencere iznini kontrol edin");
                         performGlobalAction(GLOBAL_ACTION_HOME);
-                        Diag.error(this, "Seçilen uygulama açılamadı", decoy
-                                + " ekrana gelmedi. Arka planda açılır pencere iznini kontrol edin.");
                     }
                 };
                 handler.postDelayed(check, 1500);
@@ -155,10 +166,84 @@ public class RedirectService extends AccessibilityService {
             }
         }
         Lock.log(this, locked + ": seçilen uygulama başlatılamadı, ana ekrana dönüldü");
-        Diag.error(this, "Seçilen uygulama başlatılamadı", decoy
-                + " kaldırılmış, devre dışı veya korunan listede olabilir.");
         performGlobalAction(GLOBAL_ACTION_HOME);
         hideCover();
+    }
+
+    /** Uygulama çökmüş gibi görünür: arka plana atılır ve uyarı penceresi gösterilir. */
+    private void showCrash(String locked) {
+        if (crash != null) return;
+        String name = locked;
+        try {
+            PackageManager pm = getPackageManager();
+            name = pm.getApplicationLabel(pm.getApplicationInfo(locked, 0)).toString();
+        } catch (PackageManager.NameNotFoundException e) {
+            Diag.note(this, "sahte çökme: uygulama adı bulunamadı");
+        }
+        float dp = getResources().getDisplayMetrics().density;
+        FrameLayout dim = new FrameLayout(this);
+        dim.setBackgroundColor(0x99000000);
+        dim.setOnClickListener(v -> closeCrash());
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setClickable(true);
+        box.setPadding((int) (24 * dp), (int) (22 * dp), (int) (24 * dp), (int) (10 * dp));
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(0xFF2B2B2E);
+        shape.setCornerRadius(28 * dp);
+        box.setBackground(shape);
+
+        TextView title = new TextView(this);
+        title.setText(name + " sürekli duruyor");
+        title.setTextColor(0xFFF1F1F1);
+        title.setTextSize(19);
+        box.addView(title);
+
+        TextView close = new TextView(this);
+        close.setText("✕   Uygulamayı kapat");
+        close.setTextColor(0xFFF1F1F1);
+        close.setTextSize(16);
+        close.setGravity(Gravity.CENTER_VERTICAL);
+        close.setMinHeight((int) (56 * dp));
+        close.setOnClickListener(v -> closeCrash());
+        LinearLayout.LayoutParams row = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        row.topMargin = (int) (12 * dp);
+        box.addView(close, row);
+
+        FrameLayout.LayoutParams center = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+        center.leftMargin = center.rightMargin = (int) (24 * dp);
+        dim.addView(box, center);
+
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                PixelFormat.TRANSLUCENT);
+        try {
+            getSystemService(WindowManager.class).addView(dim, p);
+            crash = dim;
+            // Pencere takılı kalmasın
+            handler.postDelayed(dismissCrash, 15_000);
+        } catch (RuntimeException e) {
+            Diag.note(this, "sahte çökme penceresi gösterilemedi: " + e.getClass().getSimpleName());
+        }
+        performGlobalAction(GLOBAL_ACTION_HOME);
+    }
+
+    private void closeCrash() {
+        hideCrash();
+        performGlobalAction(GLOBAL_ACTION_HOME);
+    }
+
+    private void hideCrash() {
+        handler.removeCallbacks(dismissCrash);
+        if (crash == null) return;
+        getSystemService(WindowManager.class).removeView(crash);
+        crash = null;
     }
 
     /** Seçilen uygulamanın açılış ekranı gibi görünür; en çok 1,2 saniye kalır. */
@@ -236,6 +321,7 @@ public class RedirectService extends AccessibilityService {
     private void cleanup() {
         handler.removeCallbacksAndMessages(null);
         hideCover();
+        hideCrash();
         if (receiverOn) unregisterReceiver(screen);
         receiverOn = false;
         instance = null;
