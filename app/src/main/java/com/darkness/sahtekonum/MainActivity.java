@@ -439,11 +439,14 @@ public class MainActivity extends Activity {
     }
 
     private void toggleMock() {
-        if (MockService.instance != null) stopService(new Intent(this, MockService.class));
-        else startMock(selected);
+        if (MockService.instance != null) {
+            clearNavigation();
+            stopService(new Intent(this, MockService.class));
+        } else startMock(selected);
     }
 
     private void teleport() {
+        clearNavigation();
         MockService s = MockService.instance;
         if (s == null) { startMock(selected); return; }
         s.walker = null;
@@ -793,6 +796,7 @@ public class MainActivity extends Activity {
                 MockService active = MockService.instance;
                 int sequence = ++navSequence;
                 if (active != null && active.pos != null) {
+                    active.walker = null;
                     fetchRoute(sequence, profiles[m], speeds[m], active.pos.clone(), target);
                 } else {
                     requestRealLocation(l -> {
