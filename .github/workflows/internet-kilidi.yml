@@ -34,7 +34,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "internetkilidi-v1.0.${{ github.run_number }}" InternetKilidi.apk \
+          gh release create "internetkilidi-v1.1.${{ github.run_number }}" InternetKilidi.apk \
             --target "$GITHUB_SHA" --latest=false \
-            --title "İnternet Kilidi 1.0 (derleme ${{ github.run_number }})" \
+            --title "İnternet Kilidi 1.1 (derleme ${{ github.run_number }})" \
             --notes "Root gerektirmeyen uygulama bazlı internet engelleyici. Android 8.0+."
