@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>html,body,#m{margin:0;height:100%;background:#12161c}</style></head>
+<body><div id="m"></div><script>
+var map=L.map('m',{zoomControl:false}).setView([41.0082,28.9784],14);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+var sel=null,live=null,line=L.polyline([],{color:'#00c896',weight:5}).addTo(map),dots=L.layerGroup().addTo(map);
+map.on('click',function(e){var p=e.latlng.wrap();Android.onMapClick(p.lat,p.lng);});
+function setSelected(a,b,move){if(!sel)sel=L.marker([a,b]).addTo(map);else sel.setLatLng([a,b]);if(move)map.setView([a,b],Math.max(map.getZoom(),16));}
+function setLive(a,b,follow){if(!live)live=L.circleMarker([a,b],{radius:9,color:'#fff',weight:3,fillColor:'#2979ff',fillOpacity:1}).addTo(map);else live.setLatLng([a,b]);if(follow)map.panTo([a,b]);}
+function setRoute(pts){line.setLatLngs(pts);dots.clearLayers();pts.forEach(function(p,i){L.circleMarker(p,{radius:6,color:'#00c896',fillColor:'#fff',fillOpacity:1}).bindTooltip(String(i+1),{permanent:true,direction:'top'}).addTo(dots);});}
+Android.onMapReady();
+</script></body></html>
