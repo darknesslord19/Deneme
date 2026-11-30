@@ -66,6 +66,10 @@ final class Lock {
         return false;
     }
 
+    /** Açılışta şifre: PIN varsa varsayılan açık, kullanıcı kapatabilir. */
+    static boolean gate(Context c) { return hasPin(c) && sp(c).getBoolean("acilis", true); }
+    static void setGate(Context c, boolean v) { sp(c).edit().putBoolean("acilis", v).apply(); }
+
     static boolean hasPin(Context c) { return sp(c).contains("hash"); }
 
     static void setPin(Context c, String pin) {

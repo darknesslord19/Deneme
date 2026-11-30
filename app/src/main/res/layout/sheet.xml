@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:paddingHorizontal="20dp" android:paddingBottom="20dp" android:background="@drawable/sheet_bg">
+    <View android:layout_width="40dp" android:layout_height="5dp" android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp" android:layout_marginBottom="16dp" android:background="@drawable/handle" />
+    <TextView android:id="@+id/sheetTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:textColor="@color/text" android:textSize="20sp" android:textStyle="bold" />
+    <TextView android:id="@+id/sheetMessage" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" android:lineSpacingExtra="3dp" android:textColor="@color/muted"
+        android:textSize="14sp" android:visibility="gone" />
+    <LinearLayout android:id="@+id/sheetBody" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:orientation="vertical" />
+</LinearLayout>

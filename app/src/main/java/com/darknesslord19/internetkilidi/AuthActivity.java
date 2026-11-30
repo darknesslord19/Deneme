@@ -9,8 +9,6 @@ import android.os.Bundle;
 import android.os.CancellationSignal;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
-import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -21,8 +19,8 @@ public class AuthActivity extends Activity {
     static final String UNLOCK = "kilit.UNLOCK";
 
     private String mode, first;
-    private TextView title, info;
-    private EditText pin;
+    private TextView title, info, dots, ok;
+    private final StringBuilder pin = new StringBuilder();
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -31,7 +29,26 @@ public class AuthActivity extends Activity {
         mode = getIntent().getAction();
         title = findViewById(R.id.title);
         info = findViewById(R.id.info);
-        pin = findViewById(R.id.pin);
+        dots = findViewById(R.id.dots);
+        ok = findViewById(R.id.ok);
+        int[] digits = {R.id.k0, R.id.k1, R.id.k2, R.id.k3, R.id.k4, R.id.k5, R.id.k6, R.id.k7, R.id.k8, R.id.k9};
+        for (int i = 0; i < digits.length; i++) {
+            final int digit = i;
+            findViewById(digits[i]).setOnClickListener(v -> {
+                if (pin.length() < 8) pin.append(digit);
+                showDots();
+            });
+        }
+        View erase = findViewById(R.id.erase);
+        erase.setOnClickListener(v -> {
+            if (pin.length() > 0) pin.setLength(pin.length() - 1);
+            showDots();
+        });
+        erase.setOnLongClickListener(v -> {
+            pin.setLength(0);
+            showDots();
+            return true;
+        });
         if (!SETUP.equals(mode) && !Lock.hasPin(this)) {
             finish();
             return;
@@ -43,25 +60,33 @@ public class AuthActivity extends Activity {
             title.setText("PIN girin");
             info.setText(UNLOCK.equals(mode) ? "Korunan uygulamalar 1 dakika açılabilir" : "İnternet Kilidi");
         }
-        findViewById(R.id.ok).setOnClickListener(v -> submit());
-        pin.setOnEditorActionListener((v, a, e) -> {
-            submit();
-            return true;
-        });
-        Button finger = findViewById(R.id.finger);
+        ok.setOnClickListener(v -> submit());
+        showDots();
+        View finger = findViewById(R.id.finger);
         if (!SETUP.equals(mode) && biometricReady()) {
             finger.setVisibility(View.VISIBLE);
             finger.setOnClickListener(v -> fingerprint());
         }
     }
 
+    private void showDots() {
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; i < Math.max(4, pin.length()); i++) s.append(i < pin.length() ? '●' : '○');
+        dots.setText(s);
+        dots.setContentDescription(pin.length() + " rakam girildi");
+        ok.setAlpha(pin.length() >= 4 ? 1f : 0.4f);
+    }
+
     private void submit() {
-        String value = pin.getText().toString();
-        pin.setText("");
+        if (pin.length() < 4) {
+            info.setText("PIN en az 4 rakam olmalı");
+            return;
+        }
+        String value = pin.toString();
+        pin.setLength(0);
+        showDots();
         if (SETUP.equals(mode)) {
-            if (value.length() < 4) {
-                info.setText("PIN en az 4 rakam olmalı");
-            } else if (first == null) {
+            if (first == null) {
                 first = value;
                 title.setText("PIN'i tekrar girin");
             } else if (first.equals(value)) {

@@ -9,9 +9,17 @@
     <string name="clear">Tüm engelleri kaldır</string>
     <string name="service_label">İnternet Kilidi – Uygulama Kilidi</string>
     <string name="service_description">Korunan bir uygulama açıldığında seçtiğiniz uygulamayı öne getirir. Yalnızca hangi uygulama ekranının açıldığını izler; ekran içeriğini okumaz.</string>
-    <string name="tab_net">İnternet Engelle</string>
+    <string name="tab_net">İnternet Kilidi</string>
     <string name="tab_lock">Uygulama Kilidi</string>
     <string name="unlock_now">1 dk aç</string>
     <string name="lock_now">Şimdi kilitle</string>
-    <string name="change_pin">PIN değiştir</string>
+    <string name="security">Güvenlik ayarları</string>
+    <string name="new_pair">Yeni eşleşme</string>
+    <string name="slot_source">Korunacak uygulama</string>
+    <string name="slot_decoy">Yerine açılacak</string>
+    <string name="save_pair">Eşleşmeyi kaydet</string>
+    <string name="remove_pair">Eşleşmeyi sil</string>
+    <string name="confirm">Onayla</string>
+    <string name="finger">Parmak izi ile aç</string>
+    <string name="erase">Sil</string>
 </resources>

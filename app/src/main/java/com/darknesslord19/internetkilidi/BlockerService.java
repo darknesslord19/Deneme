@@ -138,7 +138,7 @@ public class BlockerService extends VpnService {
                 .setContentText(count + " uygulamanın interneti kesik")
                 .setContentIntent(openApp())
                 .setOngoing(true);
-        if (!Lock.hasPin(this)) {
+        if (!Lock.gate(this)) {
             n.addAction(new Notification.Action.Builder(null, "Durdur", stop).build());
         }
         return n.build();

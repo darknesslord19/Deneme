@@ -30,7 +30,7 @@
             </intent-filter>
         </service>
         <activity android:name=".AuthActivity" android:exported="false" android:taskAffinity=""
-            android:excludeFromRecents="true" android:windowSoftInputMode="stateVisible|adjustResize" />
+            android:excludeFromRecents="true" />
         <service android:name=".RedirectService" android:exported="false"
             android:label="@string/service_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">

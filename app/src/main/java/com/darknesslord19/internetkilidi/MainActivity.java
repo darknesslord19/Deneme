@@ -3,7 +3,6 @@ package com.darknesslord19.internetkilidi;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -19,7 +18,6 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -37,9 +35,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 public class MainActivity extends Activity {
-    private static final int REQ_VPN = 10, REQ_GATE = 20, REQ_SETUP = 21;
+    private static final int REQ_VPN = 10, REQ_GATE = 20, REQ_SETUP = 21, REQ_VERIFY = 22;
 
     private static final class App {
         String name, pkg;
@@ -56,7 +55,9 @@ public class MainActivity extends Activity {
     private RadioGroup filters;
     private Adapter adapter;
     private boolean loading, updating, gating;
-    private RadioGroup tabs;
+    private boolean lockTab;
+    private String draftSource, draftDecoy;
+    private Runnable afterVerify;
 
     private final BroadcastReceiver state = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { refreshHeader(); }
@@ -72,7 +73,6 @@ public class MainActivity extends Activity {
         empty = findViewById(R.id.empty);
         search = findViewById(R.id.search);
         filters = findViewById(R.id.filters);
-        tabs = findViewById(R.id.tabs);
         ListView list = findViewById(R.id.list);
         adapter = new Adapter();
         list.setEmptyView(empty);
@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
         // Dokunma ve kaydırmayı yakalar; kodla yapılan güncellemeler "updating" ile atlanır
         master.setOnCheckedChangeListener((v, checked) -> {
             if (updating) return;
-            if (lockMode()) toggleLock(checked);
+            if (lockTab) toggleLock(checked);
             else if (checked) requestStart();
             else BlockerService.send(this, BlockerService.ACTION_STOP);
         });
@@ -91,41 +91,45 @@ public class MainActivity extends Activity {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) { filter(); }
             @Override public void afterTextChanged(Editable s) {}
         });
-        tabs.setOnCheckedChangeListener((g, id) -> {
-            boolean lock = lockMode();
-            findViewById(R.id.lockActions).setVisibility(lock ? View.VISIBLE : View.GONE);
-            ((TextView) findViewById(R.id.clear)).setText(lock ? "Tüm kilitleri kaldır" : "Tüm engelleri kaldır");
-            ((TextView) findViewById(R.id.f_blocked)).setText(lock ? "Korunan" : "Engelli");
-            filter();
-        });
+        findViewById(R.id.navNet).setOnClickListener(v -> showTab(false));
+        findViewById(R.id.navLock).setOnClickListener(v -> showTab(true));
+        findViewById(R.id.settings).setOnClickListener(v -> securitySheet());
+        findViewById(R.id.slotSource).setOnClickListener(v -> pickApp("Korunacak uygulama", sourceOptions(null), a -> {
+            draftSource = a.pkg;
+            if (a.pkg.equals(draftDecoy)) draftDecoy = null;
+            renderLock();
+        }));
+        findViewById(R.id.slotDecoy).setOnClickListener(v -> pickApp("Yerine ne açılsın?", decoyOptions(draftSource), a -> {
+            draftDecoy = a.pkg;
+            renderLock();
+        }));
+        findViewById(R.id.savePair).setOnClickListener(v -> savePair());
         findViewById(R.id.unlockNow).setOnClickListener(v -> {
             if (!Lock.hasPin(this)) {
                 setupPin();
-                return;
+            } else if (Lock.gate(this)) {
+                // Uygulamaya girerken PIN zaten doğrulandı
+                Lock.unlockTemporarily();
+                toast("Kilit 1 dakika açık");
+            } else {
+                startActivity(new Intent(this, AuthActivity.class).setAction(AuthActivity.UNLOCK));
             }
-            // Uygulamaya girerken PIN zaten doğrulandı
-            Lock.unlockTemporarily();
-            Toast.makeText(this, "Kilit 1 dakika açık", Toast.LENGTH_SHORT).show();
         });
         findViewById(R.id.lockNow).setOnClickListener(v -> {
             RedirectService.lockNow();
-            Toast.makeText(this, "Kilitlendi", Toast.LENGTH_SHORT).show();
+            toast("Kilitlendi");
         });
-        findViewById(R.id.changePin).setOnClickListener(v -> setupPin());
-        findViewById(R.id.clear).setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setMessage(lockMode() ? "Tüm uygulama kilitleri kaldırılsın mı?"
-                        : "Tüm uygulamaların engeli kaldırılsın mı?")
-                .setPositiveButton("Kaldır", (d, w) -> {
-                    if (lockMode()) {
-                        Lock.clear(this);
-                    } else {
-                        blocked.clear();
-                        save();
-                    }
+        findViewById(R.id.clear).setOnClickListener(v -> new Sheet(this, "Engelleri kaldır",
+                "Tüm uygulamaların internet engeli kaldırılsın mı?")
+                .button("Kaldır", true, () -> {
+                    blocked.clear();
+                    save();
                     filter();
                 })
-                .setNegativeButton("Vazgeç", null)
-                .show());
+                .button("Vazgeç", false, null)
+                .show(false));
+        if (saved != null) lockTab = saved.getBoolean("lockTab");
+        showTab(lockTab);
 
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -152,7 +156,7 @@ public class MainActivity extends Activity {
     @Override protected void onStart() {
         super.onStart();
         // PIN varsa içerik doğrulanana kadar gizli kalır
-        boolean locked = Lock.hasPin(this) && !Lock.appAuthed;
+        boolean locked = Lock.gate(this) && !Lock.appAuthed;
         findViewById(R.id.root).setVisibility(locked ? View.INVISIBLE : View.VISIBLE);
         if (locked && !gating) {
             gating = true;
@@ -165,10 +169,67 @@ public class MainActivity extends Activity {
         if (!isChangingConfigurations()) Lock.appAuthed = false;
     }
 
-    private boolean lockMode() { return tabs.getCheckedRadioButtonId() == R.id.tab_lock; }
+    @Override protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("lockTab", lockTab);
+    }
+
+    private void toast(String text) { Toast.makeText(this, text, Toast.LENGTH_SHORT).show(); }
+
+    private void showTab(boolean lock) {
+        lockTab = lock;
+        findViewById(R.id.netPage).setVisibility(lock ? View.GONE : View.VISIBLE);
+        findViewById(R.id.lockPage).setVisibility(lock ? View.VISIBLE : View.GONE);
+        findViewById(R.id.navNet).setSelected(!lock);
+        findViewById(R.id.navLock).setSelected(lock);
+        ((TextView) findViewById(R.id.pageTitle)).setText(lock ? R.string.tab_lock : R.string.app_name);
+        refreshHeader();
+        renderLock();
+    }
 
     private void setupPin() {
         startActivityForResult(new Intent(this, AuthActivity.class).setAction(AuthActivity.SETUP), REQ_SETUP);
+    }
+
+    /** Açılış şifresi kapalıyken güvenlik ayarı değiştirmek için eski PIN istenir. */
+    private void verified(Runnable action) {
+        if (!Lock.hasPin(this) || Lock.gate(this)) {
+            action.run();
+            return;
+        }
+        afterVerify = action;
+        startActivityForResult(new Intent(this, AuthActivity.class).setAction(AuthActivity.GATE), REQ_VERIFY);
+    }
+
+    private void securitySheet() {
+        boolean gate = Lock.gate(this);
+        Sheet sheet = new Sheet(this, "Güvenlik", !Lock.hasPin(this)
+                ? "Henüz PIN yok. Açılış şifresi ve uygulama kilidi için PIN belirleyin."
+                : gate ? "Uygulama açılışında şifre isteniyor."
+                : "Açılışta şifre istenmiyor. Telefonu kullanan herkes ayarları değiştirebilir.");
+        Switch s = new Switch(this);
+        s.setText("Açılışta şifre iste");
+        s.setTextSize(16);
+        s.setTextColor(getColor(R.color.text));
+        s.setMinHeight(sheet.dp(56));
+        s.setChecked(gate);
+        s.setOnCheckedChangeListener((v, on) -> {
+            sheet.dialog.dismiss();
+            if (on && !Lock.hasPin(this)) {
+                Lock.setGate(this, true);
+                setupPin();
+                return;
+            }
+            verified(() -> {
+                Lock.setGate(this, on);
+                Lock.appAuthed = true;
+                if (BlockerService.running) BlockerService.send(this, BlockerService.ACTION_RELOAD);
+                toast(on ? "Açılış şifresi açık" : "Açılış şifresi kapalı");
+            });
+        });
+        sheet.body.addView(s);
+        sheet.button(Lock.hasPin(this) ? "PIN değiştir" : "PIN belirle", true, () -> verified(this::setupPin));
+        sheet.show(false);
     }
 
     private void toggleLock(boolean on) {
@@ -185,19 +246,18 @@ public class MainActivity extends Activity {
     }
 
     private void askService() {
-        new AlertDialog.Builder(this)
-                .setTitle("Erişilebilirlik izni gerekli")
-                .setMessage("Korunan uygulamanın açıldığını anlamak için bu izin gerekir. Ekran içeriği okunmaz.\n\n"
-                        + "1) Açılan listede \"İnternet Kilidi – Uygulama Kilidi\" hizmetini açın.\n\n"
+        new Sheet(this, "Erişilebilirlik izni gerekli",
+                "Korunan uygulamanın açıldığını anlamak için gereklidir. Ekran içeriği okunmaz.\n\n"
+                        + "1) Listede \"İnternet Kilidi – Uygulama Kilidi\" hizmetini açın.\n\n"
                         + "2) \"Kısıtlanmış ayar\" uyarısı çıkarsa: Uygulama bilgisi > sağ üst menü > Kısıtlanmış ayarlara izin ver.\n\n"
-                        + "3) Xiaomi telefonlarda uygulama izinlerinden \"Arka planda açılır pencere göster\" ve \"Otomatik başlatma\" izinlerini de açın; pil kısıtlamasını kaldırın.")
-                .setPositiveButton("Ayarları aç", (d, w) ->
+                        + "3) Xiaomi telefonlarda \"Arka planda açılır pencere göster\" ve \"Otomatik başlatma\" izinlerini açın; pil kısıtlamasını kaldırın.")
+                .button("Erişilebilirlik ayarları", true, () ->
                         startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                .setNeutralButton("Uygulama bilgisi", (d, w) ->
+                .button("Uygulama bilgisi", false, () ->
                         startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                 Uri.fromParts("package", getPackageName(), null))))
-                .setNegativeButton("Sonra", null)
-                .show();
+                .button("Sonra", false, null)
+                .show(false);
     }
 
     private App find(String pkg) {
@@ -205,47 +265,64 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    /** Korunan uygulama yerine açılacak uygulamayı ikonlu listeden seçtirir. */
-    private void pickDecoy(App target) {
+    /** Korunabilecekler: başka bir eşleşmede kullanılmayan uygulamalar. */
+    private List<App> sourceOptions(String current) {
         Map<String, String> locks = Lock.all(this);
-        if (locks.containsValue(target.pkg)) {
-            Toast.makeText(this, target.name + " başka bir kilitte açılan uygulama olarak seçili",
-                    Toast.LENGTH_LONG).show();
-            adapter.notifyDataSetChanged();
+        List<App> out = new ArrayList<>();
+        for (App a : all) {
+            if (a.launchable && !locks.containsValue(a.pkg)
+                    && (!locks.containsKey(a.pkg) || a.pkg.equals(current))) out.add(a);
+        }
+        return out;
+    }
+
+    /** Açılabilecekler: korunan uygulamalar hariç (döngü olmasın). */
+    private List<App> decoyOptions(String source) {
+        Map<String, String> locks = Lock.all(this);
+        List<App> out = new ArrayList<>();
+        for (App a : all) {
+            if (a.launchable && !locks.containsKey(a.pkg) && !a.pkg.equals(source)) out.add(a);
+        }
+        return out;
+    }
+
+    private interface Picked { void accept(App a); }
+
+    /** İkonlu ve aramalı uygulama seçme penceresi. */
+    private void pickApp(String title, List<App> options, Picked picked) {
+        if (all.isEmpty()) {
+            toast("Uygulamalar yükleniyor, biraz bekleyin");
             return;
         }
         Locale tr = new Locale("tr", "TR");
-        List<App> options = new ArrayList<>();
-        for (App a : all) {
-            if (a.launchable && !a.pkg.equals(target.pkg) && !locks.containsKey(a.pkg)) options.add(a);
-        }
         List<App> visible = new ArrayList<>(options);
         BaseAdapter picks = new BaseAdapter() {
             @Override public int getCount() { return visible.size(); }
             @Override public Object getItem(int i) { return visible.get(i); }
             @Override public long getItemId(int i) { return i; }
             @Override public View getView(int i, View v, ViewGroup parent) {
-                if (v == null) v = LayoutInflater.from(parent.getContext()).inflate(R.layout.row_pick, parent, false);
+                if (v == null) v = getLayoutInflater().inflate(R.layout.row_pick, parent, false);
                 ((ImageView) v.findViewById(R.id.icon)).setImageDrawable(visible.get(i).icon);
                 ((TextView) v.findViewById(R.id.name)).setText(visible.get(i).name);
                 return v;
             }
         };
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        EditText find = new EditText(this);
-        find.setHint(R.string.search);
-        find.setSingleLine(true);
+        Sheet sheet = new Sheet(this, title, null);
+        EditText query = new EditText(this);
+        query.setHint(R.string.search);
+        query.setSingleLine(true);
+        query.setBackgroundResource(R.drawable.slot_bg);
+        query.setPadding(sheet.dp(16), 0, sheet.dp(16), 0);
+        query.setTextColor(getColor(R.color.text));
+        query.setHintTextColor(getColor(R.color.muted));
         ListView list = new ListView(this);
+        list.setDivider(null);
         list.setAdapter(picks);
-        box.addView(find);
-        box.addView(list);
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(target.name + " yerine ne açılsın?")
-                .setView(box)
-                .setNegativeButton("Vazgeç", null)
-                .create();
-        find.addTextChangedListener(new TextWatcher() {
+        sheet.body.addView(query, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, sheet.dp(48)));
+        sheet.body.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1);
+        sheet.body.setLayoutParams(fill);
+        query.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable s) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
@@ -256,15 +333,92 @@ public class MainActivity extends Activity {
             }
         });
         list.setOnItemClickListener((parent, view, i, id) -> {
-            Lock.put(this, target.pkg, visible.get(i).pkg);
-            dialog.dismiss();
-            // Seçim tek başına yetmez: kilidi aç, gerekiyorsa PIN ve izin iste
-            if (!Lock.enabled(this) || !Lock.hasPin(this)) toggleLock(true);
-            else if (!Lock.serviceOn(this)) askService();
+            App chosen = visible.get(i);
+            sheet.dialog.dismiss();
+            picked.accept(chosen);
         });
-        // Vazgeçilirse switch eski durumuna döner
-        dialog.setOnDismissListener(d -> filter());
-        dialog.show();
+        sheet.show(true);
+    }
+
+    private void savePair() {
+        if (draftSource == null || draftDecoy == null) {
+            toast("İki + kutusundan da uygulama seçin");
+            return;
+        }
+        Map<String, String> locks = Lock.all(this);
+        if (locks.containsKey(draftDecoy) || locks.containsValue(draftSource)) {
+            toast("Bu seçim mevcut bir eşleşmeyle çakışıyor");
+            return;
+        }
+        Lock.put(this, draftSource, draftDecoy);
+        draftSource = draftDecoy = null;
+        renderLock();
+        // Eşleşme tek başına yetmez: kilidi aç, gerekiyorsa PIN ve izin iste
+        if (!Lock.enabled(this) || !Lock.hasPin(this)) {
+            toggleLock(true);
+        } else {
+            refreshHeader();
+            if (!Lock.serviceOn(this)) askService();
+        }
+    }
+
+    private void bind(int iconId, int nameId, View root, String pkg, boolean plus) {
+        ImageView icon = root.findViewById(iconId);
+        TextView name = root.findViewById(nameId);
+        App a = pkg == null ? null : find(pkg);
+        if (a != null) {
+            icon.setImageTintList(null);
+            icon.setImageDrawable(a.icon);
+            name.setText(a.name);
+        } else {
+            icon.setImageResource(R.drawable.ic_plus);
+            icon.setImageTintList(plus ? getColorStateList(R.color.accent) : null);
+            name.setText(pkg == null ? "" : loading ? "…" : "Bulunamadı");
+        }
+    }
+
+    private void renderLock() {
+        View root = findViewById(R.id.root);
+        bind(R.id.slotSourceIcon, R.id.slotSourceName, root, draftSource, true);
+        bind(R.id.slotDecoyIcon, R.id.slotDecoyName, root, draftDecoy, true);
+        findViewById(R.id.savePair).setAlpha(draftSource != null && draftDecoy != null ? 1f : 0.4f);
+
+        Map<String, String> locks = new TreeMap<>(Lock.all(this));
+        ((TextView) findViewById(R.id.pairsTitle)).setText(locks.isEmpty()
+                ? "Henüz eşleşme yok. + kutularına dokunun." : "Eşleşmeler (" + locks.size() + ")");
+        LinearLayout box = findViewById(R.id.pairs);
+        box.removeAllViews();
+        for (Map.Entry<String, String> e : locks.entrySet()) {
+            String source = e.getKey(), decoy = e.getValue();
+            View row = getLayoutInflater().inflate(R.layout.row_pair, box, false);
+            bind(R.id.fromIcon, R.id.fromName, row, source, true);
+            bind(R.id.toIcon, R.id.toName, row, decoy, true);
+            row.findViewById(R.id.from).setOnClickListener(v ->
+                    pickApp("Korunacak uygulama", sourceOptions(source), a -> {
+                        if (a.pkg.equals(decoy)) {
+                            toast("İki uygulama aynı olamaz");
+                            return;
+                        }
+                        Lock.remove(this, source);
+                        Lock.put(this, a.pkg, decoy);
+                        renderLock();
+                    }));
+            row.findViewById(R.id.to).setOnClickListener(v ->
+                    pickApp("Yerine ne açılsın?", decoyOptions(source), a -> {
+                        Lock.put(this, source, a.pkg);
+                        renderLock();
+                    }));
+            row.findViewById(R.id.remove).setOnClickListener(v -> new Sheet(this, "Eşleşmeyi sil",
+                    "Bu uygulama artık korunmayacak.")
+                    .button("Sil", true, () -> {
+                        Lock.remove(this, source);
+                        renderLock();
+                        refreshHeader();
+                    })
+                    .button("Vazgeç", false, null)
+                    .show(false));
+            box.addView(row);
+        }
     }
 
     @Override protected void onPause() {
@@ -280,6 +434,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int req, int result, Intent data) {
         super.onActivityResult(req, result, data);
+        if (req == REQ_VERIFY) {
+            Runnable next = afterVerify;
+            afterVerify = null;
+            if (result == RESULT_OK && next != null) next.run();
+            return;
+        }
         if (req == REQ_GATE) {
             gating = false;
             if (result != RESULT_OK) finish();
@@ -290,7 +450,8 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "PIN kaydedildi", Toast.LENGTH_SHORT).show();
                 // Engelleme bildirimindeki PIN'siz "Durdur" düğmesi kalksın
                 if (BlockerService.running) BlockerService.send(this, BlockerService.ACTION_RELOAD);
-                if (lockMode() && !Lock.enabled(this)) toggleLock(true);
+                if (lockTab && !Lock.enabled(this)) toggleLock(true);
+                refreshHeader();
             }
             return;
         }
@@ -337,6 +498,7 @@ public class MainActivity extends Activity {
                 all.addAll(result);
                 empty.setText("Eşleşen uygulama yok");
                 filter();
+                renderLock();
             });
         }).start();
     }
@@ -352,14 +514,11 @@ public class MainActivity extends Activity {
         String q = search.getText().toString().trim().toLowerCase(tr);
         int mode = filters.getCheckedRadioButtonId();
         shown.clear();
-        boolean lock = lockMode();
-        Map<String, String> locks = Lock.all(this);
         for (App a : all) {
-            if (lock ? !a.launchable : !a.internet) continue;
+            if (!a.internet) continue;
             if (mode == R.id.f_user && a.system) continue;
             if (mode == R.id.f_system && !a.system) continue;
-            if (mode == R.id.f_blocked
-                    && !(lock ? locks.containsKey(a.pkg) : blocked.contains(a.pkg))) continue;
+            if (mode == R.id.f_blocked && !blocked.contains(a.pkg)) continue;
             if (!q.isEmpty() && !a.name.toLowerCase(tr).contains(q) && !a.pkg.contains(q)) continue;
             shown.add(a);
         }
@@ -374,7 +533,7 @@ public class MainActivity extends Activity {
     }
 
     private void refreshHeader() {
-        if (lockMode()) {
+        if (lockTab) {
             boolean enabled = Lock.enabled(this), service = Lock.serviceOn(this);
             updating = true;
             master.setChecked(enabled);
@@ -415,29 +574,9 @@ public class MainActivity extends Activity {
             ((TextView) v.findViewById(R.id.pkg)).setText(a.system ? "Sistem · " + a.pkg : a.pkg);
             Switch s = v.findViewById(R.id.toggle);
             s.setOnCheckedChangeListener(null); // geri dönüştürülen satır
-            boolean lock = lockMode();
-            String decoyPkg = lock ? Lock.target(MainActivity.this, a.pkg) : null;
-            View chip = v.findViewById(R.id.decoy);
-            chip.setVisibility(decoyPkg != null ? View.VISIBLE : View.GONE);
-            chip.setOnClickListener(x -> pickDecoy(a));
-            if (decoyPkg != null) {
-                App d = find(decoyPkg);
-                ((ImageView) v.findViewById(R.id.decoyIcon)).setImageDrawable(d == null ? null : d.icon);
-                ((TextView) v.findViewById(R.id.decoyName)).setText(
-                        d == null ? "Bulunamadı · değiştir" : "Açılan: " + d.name);
-            }
-            s.setChecked(lock ? decoyPkg != null : blocked.contains(a.pkg));
-            s.setContentDescription(a.name + (lock ? " uygulamasını koru" : " internetini kes"));
-            s.setOnCheckedChangeListener((x, checked) -> {
-                if (!lock) {
-                    set(a, checked);
-                } else if (checked) {
-                    pickDecoy(a);
-                } else {
-                    Lock.remove(MainActivity.this, a.pkg);
-                    findViewById(R.id.list).post(MainActivity.this::filter);
-                }
-            });
+            s.setChecked(blocked.contains(a.pkg));
+            s.setContentDescription(a.name + " internetini kes");
+            s.setOnCheckedChangeListener((x, checked) -> set(a, checked));
             v.setOnClickListener(x -> s.toggle());
             return v;
         }

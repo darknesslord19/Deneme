@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+    android:padding="10dp" android:gravity="center_vertical" android:background="@drawable/card">
+    <LinearLayout android:id="@+id/from" android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="6dp"
+        android:focusable="true" android:background="?android:attr/selectableItemBackground">
+        <ImageView android:id="@+id/fromIcon" android:layout_width="46dp" android:layout_height="46dp"
+            android:importantForAccessibility="no" />
+        <TextView android:id="@+id/fromName" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:maxLines="1" android:ellipsize="end"
+            android:textColor="@color/text" android:textSize="13sp" />
+    </LinearLayout>
+    <ImageView android:layout_width="24dp" android:layout_height="24dp" android:src="@drawable/ic_arrow"
+        android:tint="@color/accent" android:importantForAccessibility="no" />
+    <LinearLayout android:id="@+id/to" android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="6dp"
+        android:focusable="true" android:background="?android:attr/selectableItemBackground">
+        <ImageView android:id="@+id/toIcon" android:layout_width="46dp" android:layout_height="46dp"
+            android:importantForAccessibility="no" />
+        <TextView android:id="@+id/toName" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:maxLines="1" android:ellipsize="end"
+            android:textColor="@color/text" android:textSize="13sp" />
+    </LinearLayout>
+    <ImageView android:id="@+id/remove" android:layout_width="44dp" android:layout_height="44dp" android:padding="12dp"
+        android:src="@drawable/ic_close" android:tint="@color/muted" android:focusable="true"
+        android:background="?android:attr/selectableItemBackgroundBorderless" android:contentDescription="@string/remove_pair" />
+</LinearLayout>
