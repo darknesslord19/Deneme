@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 
 /** Yer arama (Photon) ve bolge kesfi (Overpass). Ag cagrilari arka planda yapilmali. */
 final class Places {
-    private static final String USER_AGENT = "SahteKonumApp/2.8 (+https://github.com/darknesslord19/Deneme)";
+    private static final String USER_AGENT = "SahteKonumApp/3.0 (+https://github.com/darknesslord19/Deneme)";
     private static final String[] OVERPASS = {
             "https://overpass-api.de/api/interpreter",
             "https://overpass.private.coffee/api/interpreter"};
@@ -298,7 +298,7 @@ final class Places {
         return out;
     }
 
-    private static JSONObject overpass(String query, int timeoutMs) throws IOException, JSONException {
+    static JSONObject overpass(String query, int timeoutMs) throws IOException, JSONException {
         String body = "data=" + URLEncoder.encode(query, "UTF-8");
         IOException failure = new IOException("yanit yok");
         for (String server : OVERPASS) {

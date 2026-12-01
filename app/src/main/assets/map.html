@@ -4,12 +4,37 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>html,body,#m{margin:0;height:100%;background:#12161c}
-.pin{filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}.leaflet-control-attribution{font-size:9px}</style></head>
+.pin{filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}.leaflet-control-attribution{font-size:9px}
+.light{font-size:16px;line-height:20px;text-align:center}
+.camera{font-size:18px;line-height:24px;text-align:center;background:#fff;border:2px solid #e53935;border-radius:50%}</style></head>
 <body><div id="m"></div><script>
 var map=L.map('m',{zoomControl:false}).setView([41.0082,28.9784],14);
 var ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
 function tl(u,a,n){return L.tileLayer(u,{maxZoom:20,maxNativeZoom:n||19,attribution:a});}
-var sat=function(){return tl(ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}','Tiles &copy; Esri, Maxar, Earthstar Geographics',18);};
+// Keskin uydu: her karo bir ust seviyeden 4 parca (512 px) olarak cizilir.
+// Parca o bolgede yoksa (404) alt seviyeden ilgili bolum kesilip kullanilir.
+var SharpImagery=L.GridLayer.extend({createTile:function(c,done){
+ var tile=document.createElement('canvas');tile.width=tile.height=512;
+ var g=tile.getContext('2d'),left=4,drawn=0;g.imageSmoothingQuality='high';
+ var z=Math.min(c.z+1,19),n=Math.pow(2,Math.max(0,z-c.z)),size=512/n;
+ var shrink=Math.pow(2,Math.max(0,c.z-z));
+ left=n*n;
+ function finish(){if(--left===0)done(drawn?null:new Error('tile'),tile);}
+ function part(dx,dy){
+  var x=Math.floor((c.x*n+dx)/shrink),y=Math.floor((c.y*n+dy)/shrink);
+  function attempt(up){
+   var f=Math.pow(2,up),img=new Image();
+   img.onload=function(){var k=f*shrink,w=256/k;
+    var ox=(((c.x*n+dx)%k)+k)%k*w,oy=(((c.y*n+dy)%k)+k)%k*w;
+    g.drawImage(img,ox,oy,w,w,dx*size,dy*size,size,size);drawn++;finish();};
+   img.onerror=function(){if(up<5&&z-up>0)attempt(up+1);else finish();};
+   img.src=ESRI+'World_Imagery/MapServer/tile/'+(z-up)+'/'+Math.floor(y/f)+'/'+Math.floor(x/f)+'?blankTile=false';
+  }
+  attempt(0);
+ }
+ for(var i=0;i<n;i++)for(var j=0;j<n;j++)part(i,j);
+ return tile;}});
+var sat=function(){return new SharpImagery({maxZoom:20,attribution:'Tiles &copy; Esri, Maxar, Earthstar Geographics'});};
 var layers={
  street:[tl('https://tile.openstreetmap.org/{z}/{x}/{y}.png','&copy; OpenStreetMap')],
  satellite:[sat()],
@@ -35,6 +60,14 @@ function setPois(list,fit){pois.clearLayers();var bounds=[];list.forEach(functio
 var accent='#00d6a1';
 function setAccent(c){accent=c;pinIcon.options.html=pinIcon.options.html.replace(/fill="#[0-9a-fA-F]{6}" stroke/,'fill="'+c+'" stroke');
  if(sel)sel.setIcon(pinIcon);line.setStyle({color:c});dots.eachLayer(function(d){d.setStyle({color:c});});}
+var road=L.layerGroup().addTo(map);
+function setRoadItems(list){road.clearLayers();list.forEach(function(p){
+ var light=p[2]===0;
+ var icon=L.divIcon({className:light?'light':'camera',iconSize:light?[20,20]:[28,28],html:light?'\uD83D\uDEA6':'\uD83D\uDCF7'});
+ var m=L.marker([p[0],p[1]],{icon:icon,interactive:!light,zIndexOffset:-500}).addTo(road);
+ if(!light){var t=document.createElement('span');t.textContent=p[3];m.bindPopup(t);}});}
+function reportView(){var b=map.getBounds();Android.onViewChanged(b.getSouth(),b.getWest(),b.getNorth(),b.getEast(),Math.round(map.getZoom()));}
+map.on('moveend',reportView);
 function setRoute(pts){line.setLatLngs(pts);dots.clearLayers();pts.forEach(function(p,i){L.circleMarker(p,{radius:6,color:accent,fillColor:'#fff',fillOpacity:1}).bindTooltip(String(i+1),{permanent:true,direction:'top'}).addTo(dots);});}
 Android.onMapReady();
 </script></body></html>

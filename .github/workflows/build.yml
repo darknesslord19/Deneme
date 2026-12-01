@@ -24,4 +24,4 @@ jobs:
         with: { name: SahteKonum, path: SahteKonum.apk }
       - name: Release yayinla
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "v2.9-${{ github.run_number }}" SahteKonum.apk --title "Sahte Konum v2.9 (${{ github.run_number }})" --notes "Otomatik derleme" --target "${{ github.sha }}"
+        run: gh release create "v3.0-${{ github.run_number }}" SahteKonum.apk --title "Sahte Konum v3.0 (${{ github.run_number }})" --notes "Otomatik derleme" --target "${{ github.sha }}"

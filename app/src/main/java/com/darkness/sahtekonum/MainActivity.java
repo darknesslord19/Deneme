@@ -85,6 +85,7 @@ public class MainActivity extends Activity {
     private int loopMode = RouteWalker.ONCE;
     private static final int REQUEST_LOCATE = 2;
     private RealLocation realSearch;
+    private RoadLayer roads;
     private Consumer<Location> pendingLocation;
     private ImageView locateButton;
 
@@ -99,6 +100,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         store = new Store(this);
+        roads = new RoadLayer(this::js, this::toast);
         Ui.loadColor(this);
         restoreCarry();
 
@@ -345,6 +347,15 @@ public class MainActivity extends Activity {
         return s != null && s.pos != null ? s.pos : selected;
     }
 
+    private boolean roadOn(String key) {
+        return getSharedPreferences("ui", MODE_PRIVATE).getBoolean(key, false);
+    }
+
+    private void toggleRoad(String key) {
+        getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean(key, !roadOn(key)).apply();
+        roads.setEnabled(roadOn("lights"), roadOn("cameras"), true);
+    }
+
     private String layer() { return getSharedPreferences("ui", MODE_PRIVATE).getString("layer", "street"); }
 
     private void layerMenu() {
@@ -361,7 +372,13 @@ public class MainActivity extends Activity {
                 js("setLayer('" + key + "')");
             }));
         }
-        Ui.sheet(this, "Harita türü", list);
+        list.add(new Ui.Item(R.drawable.ic_traffic, "Trafik lambaları",
+                roadOn("lights") ? "Açık • yakınlaştırınca görünür" : "Kapalı", roadOn("lights"),
+                () -> toggleRoad("lights")));
+        list.add(new Ui.Item(R.drawable.ic_camera, "Hız kameraları",
+                roadOn("cameras") ? "Açık • yalnızca haritaya kayıtlı sabit kameralar" : "Kapalı", roadOn("cameras"),
+                () -> toggleRoad("cameras")));
+        Ui.sheet(this, "Harita görünümü", list);
     }
 
     private class Bridge {
@@ -376,7 +393,15 @@ public class MainActivity extends Activity {
                     drawRoute();
                     drawNavigation(false);
                     drawPois(false);
+                    roads.setEnabled(roadOn("lights"), roadOn("cameras"), false);
+                    js("reportView()");
                 });
+            });
+        }
+
+        @JavascriptInterface public void onViewChanged(double s, double w, double n, double e, int zoom) {
+            runOnUiThread(() -> {
+                if (!isDestroyed()) roads.onView(s, w, n, e, zoom);
             });
         }
 
@@ -1357,6 +1382,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         stopRealUpdates();
+        roads.close();
         handler.removeCallbacksAndMessages(null);
         web.destroy();
         super.onDestroy();
