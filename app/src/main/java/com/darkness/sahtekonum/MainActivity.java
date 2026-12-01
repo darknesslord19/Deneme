@@ -5,6 +5,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
+import android.location.Address;
+import android.location.Geocoder;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -71,7 +74,7 @@ public class MainActivity extends Activity {
     private TextView navInfo;
     private int navSequence;
     private List<Places.Place> pois = new ArrayList<>();
-    private int exploreSequence;
+    private int exploreSequence, addressSequence;
     /** Renk degisince ekran yeniden kurulurken harita durumu korunur. */
     private static Object[] carry;
     private Store store;
@@ -173,6 +176,7 @@ public class MainActivity extends Activity {
         addFab(side, discover);
         addFab(side, Ui.fab(this, R.drawable.ic_layers, "Harita türü", v -> layerMenu()));
         addFab(side, Ui.fab(this, R.drawable.ic_gps, "Konumum", v -> showCurrent()));
+        addFab(side, Ui.fab(this, R.drawable.ic_address, "Adres", v -> showAddress()));
         followButton = Ui.fab(this, R.drawable.ic_follow, "Takip", v -> {
             follow = !follow;
             toast(follow ? "Harita konumu takip ediyor" : "Takip kapalı");
@@ -321,8 +325,8 @@ public class MainActivity extends Activity {
     }
 
     private void addFab(LinearLayout column, View fab) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(48), dp(48));
-        lp.bottomMargin = dp(10);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(46), dp(46));
+        lp.bottomMargin = dp(8);
         column.addView(fab, lp);
     }
 
@@ -431,10 +435,12 @@ public class MainActivity extends Activity {
         updateUi();
     }
 
-    private void copy(String text) {
+    private void copy(String text) { copy(text, "Koordinat kopyalandı"); }
+
+    private void copy(String text, String message) {
         ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE))
                 .setPrimaryClip(ClipData.newPlainText("konum", text));
-        toast("Koordinat kopyalandı");
+        toast(message);
     }
 
     private boolean hasLocationPermission() {
@@ -913,6 +919,59 @@ public class MainActivity extends Activity {
                     store.save(key, items);
                 })));
         Ui.sheet(this, o.optString("name"), list);
+    }
+
+    // ---- Adres ----
+
+    /** Sahte yayin aciksa onun, kapaliysa haritada secili noktanin adresi. */
+    private void showAddress() {
+        closeSuggestions();
+        hideKeyboard();
+        double[] at = activePosition().clone();
+        boolean mock = MockService.instance != null && MockService.instance.pos != null;
+        int sequence = ++addressSequence;
+        toast("Adres alınıyor...");
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            String found = null;
+            try {
+                List<Address> result = new Geocoder(app, new Locale("tr", "TR")).getFromLocation(at[0], at[1], 1);
+                if (result != null && !result.isEmpty()) found = result.get(0).getAddressLine(0);
+            } catch (IOException | IllegalArgumentException ignored) { }
+            if (found == null) {
+                try {
+                    found = Places.addressAt(at[0], at[1]);
+                } catch (IOException | JSONException ignored) { }
+            }
+            String address = found;
+            handler.post(() -> {
+                if (sequence != addressSequence || isFinishing() || isDestroyed() || !resumed) return;
+                addressMenu(address, at, mock ? "Sahte konumun adresi" : "Seçili noktanın adresi");
+            });
+        }).start();
+    }
+
+    private void addressMenu(String address, double[] at, String title) {
+        String coords = String.format(Locale.US, "%.6f, %.6f", at[0], at[1]);
+        String link = String.format(Locale.US, "https://maps.google.com/?q=%.6f,%.6f", at[0], at[1]);
+        String full = (address == null ? "" : address + "\n") + coords + "\n" + link;
+        List<Ui.Item> list = Ui.items();
+        if (address != null) {
+            list.add(new Ui.Item(R.drawable.ic_address, address, "Adresi kopyalamak için dokunun", true,
+                    () -> copy(address, "Adres kopyalandı")));
+        } else {
+            toast("Açık adres alınamadı; koordinatı kullanabilirsiniz");
+        }
+        list.add(new Ui.Item(R.drawable.ic_share, "Paylaş", "Adres, koordinat ve harita bağlantısı", false, () -> {
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, full);
+            open(Intent.createChooser(send, "Konumu paylaş"));
+        }));
+        list.add(new Ui.Item(R.drawable.ic_copy, "Tümünü kopyala", null, false,
+                () -> copy(full, "Konum bilgisi kopyalandı")));
+        list.add(new Ui.Item(R.drawable.ic_gps, "Koordinatı kopyala", coords, false, () -> copy(coords)));
+        list.add(new Ui.Item(R.drawable.ic_map, "Harita bağlantısını kopyala", null, false,
+                () -> copy(link, "Bağlantı kopyalandı")));
+        Ui.sheet(this, title, list);
     }
 
     // ---- Yol tarifi ----

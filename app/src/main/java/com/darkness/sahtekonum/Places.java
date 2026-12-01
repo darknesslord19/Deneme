@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 
 /** Yer arama (Photon) ve bolge kesfi (Overpass). Ag cagrilari arka planda yapilmali. */
 final class Places {
-    private static final String USER_AGENT = "SahteKonumApp/2.7 (+https://github.com/darknesslord19/Deneme)";
+    private static final String USER_AGENT = "SahteKonumApp/2.8 (+https://github.com/darknesslord19/Deneme)";
     private static final String[] OVERPASS = {
             "https://overpass-api.de/api/interpreter",
             "https://overpass.private.coffee/api/interpreter"};
@@ -121,6 +121,15 @@ final class Places {
                 + String.format(Locale.US, "&lat=%.4f&lon=%.4f", lat, lng);
         JSONArray features = new JSONObject(request(url, null, 10000)).getJSONArray("features");
         return parsePhoton(features);
+    }
+
+    /** Noktaya en yakin kaydin adresi; Android adres servisi yanit vermezse kullanilir. */
+    static String addressAt(double lat, double lng) throws IOException, JSONException {
+        String url = String.format(Locale.US, "https://photon.komoot.io/reverse?lat=%.6f&lon=%.6f&limit=1", lat, lng);
+        List<Place> found = parsePhoton(new JSONObject(request(url, null, 12000)).getJSONArray("features"));
+        if (found.isEmpty()) return null;
+        Place p = found.get(0);
+        return p.info.isEmpty() ? p.name : p.name + ", " + p.info;
     }
 
     private static List<Place> parsePhoton(JSONArray features) throws JSONException {
