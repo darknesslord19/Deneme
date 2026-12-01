@@ -13,13 +13,13 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.content.pm.PackageManager;
 import android.location.Location;
-import android.location.LocationListener;
 import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextUtils;
@@ -83,7 +83,10 @@ public class MainActivity extends Activity {
     private double[] selected = {41.0082, 28.9784};
     private boolean mapReady, routeEditing, follow = true;
     private int loopMode = RouteWalker.ONCE;
-    private LocationListener realListener;
+    private static final int REQUEST_LOCATE = 2;
+    private RealLocation realSearch;
+    private Consumer<Location> pendingLocation;
+    private ImageView locateButton;
 
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
@@ -175,7 +178,8 @@ public class MainActivity extends Activity {
         discover.setBackground(Ui.ripple(this, Ui.ACCENT, 24));
         addFab(side, discover);
         addFab(side, Ui.fab(this, R.drawable.ic_layers, "Harita türü", v -> layerMenu()));
-        addFab(side, Ui.fab(this, R.drawable.ic_gps, "Konumum", v -> showCurrent()));
+        locateButton = Ui.fab(this, R.drawable.ic_gps, "Konumum", v -> showCurrent());
+        addFab(side, locateButton);
         addFab(side, Ui.fab(this, R.drawable.ic_address, "Adres", v -> showAddress()));
         followButton = Ui.fab(this, R.drawable.ic_follow, "Takip", v -> {
             follow = !follow;
@@ -490,53 +494,121 @@ public class MainActivity extends Activity {
     }
 
     private void showCurrent() {
-        MockService s = MockService.instance;
-        if (s != null && s.pos != null) {
-            follow = true;
-            select(s.pos[0], s.pos[1], true);
-            toast("Sahte konum gösteriliyor. Gerçek konum için önce DURDUR.");
+        closeSuggestions();
+        hideKeyboard();
+        if (MockService.instance != null && MockService.instance.pos != null) {
+            List<Ui.Item> list = Ui.items();
+            list.add(new Ui.Item(R.drawable.ic_follow, "Sahte konumu göster", "Yayın devam eder", false, () -> {
+                MockService active = MockService.instance;
+                if (active == null || active.pos == null) return;
+                follow = true;
+                select(active.pos[0], active.pos[1], true);
+                updateUi();
+            }));
+            list.add(new Ui.Item(R.drawable.ic_gps, "Durdur ve gerçek konumumu bul",
+                    "Diğer uygulamalar da gerçek konumunuza döner", false, () -> {
+                clearNavigation();
+                stopService(new Intent(this, MockService.class));
+                // Servisin saglayicilari birakmasi icin kisa bekleme
+                handler.postDelayed(this::findAndShow, 1200);
+            }));
+            Ui.sheet(this, "Sahte konum açık", list);
             return;
         }
+        findAndShow();
+    }
+
+    private void findAndShow() {
         requestRealLocation(l -> {
+            follow = false;
             select(l.getLatitude(), l.getLongitude(), true);
             js("setLive(" + l.getLatitude() + "," + l.getLongitude() + ",false)");
-            toast(String.format(Locale.US, "Konum bulundu (±%.0f m)", l.getAccuracy()));
+            updateUi();
         });
     }
 
     /** Sahte yayin kapaliyken telefonun gercek konumunu bir kez okur. */
-    @SuppressLint("MissingPermission")
     private void requestRealLocation(Consumer<Location> found) {
-        if (!hasLocationPermission()) { requestPermissionsIfNeeded(); return; }
-        LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
-        stopRealUpdates();
-        realListener = new LocationListener() {
-            @Override public void onLocationChanged(Location l) {
-                stopRealUpdates();
-                found.accept(l);
-            }
-            @Override public void onStatusChanged(String p, int status, Bundle b) { }
-            @Override public void onProviderEnabled(String p) { }
-            @Override public void onProviderDisabled(String p) { }
-        };
-        boolean any = false;
-        for (String p : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
-            if (lm.getAllProviders().contains(p) && lm.isProviderEnabled(p)) {
-                lm.requestLocationUpdates(p, 0, 0, realListener, Looper.getMainLooper());
-                any = true;
-            }
+        boolean fine = hasLocationPermission();
+        boolean coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+        if (!fine && !coarse) {
+            pendingLocation = found;
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION}, REQUEST_LOCATE);
+            return;
         }
-        toast(any ? "Konum aranıyor..." : "Telefonda konum hizmetini açın");
-        LocationListener mine = realListener;
-        handler.postDelayed(() -> {
-            if (realListener == mine) { stopRealUpdates(); toast("Konum alınamadı"); }
-        }, 30000);
+        LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+        boolean enabled = Build.VERSION.SDK_INT >= 28 ? lm.isLocationEnabled()
+                : lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+        if (!enabled) {
+            toast("Telefonun konum hizmeti kapalı. Açıp tekrar deneyin.");
+            open(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+            return;
+        }
+        stopRealUpdates();
+        if (MockService.instance == null) RealLocation.clearLeftovers(this);
+        setLocating(true);
+        toast("Konum aranıyor...");
+        realSearch = RealLocation.find(this, fine, (l, stale) -> {
+            realSearch = null;
+            setLocating(false);
+            if (isDestroyed()) return;
+            if (l == null) {
+                toast("Konum alınamadı. Pencere kenarında veya açık havada tekrar deneyin.");
+                return;
+            }
+            if (stale) {
+                long minutes = Math.max(1,
+                        (SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 60000000000L);
+                toast("Güncel konum alınamadı. " + minutes + " dk önceki son konum gösteriliyor.");
+                // Eski konum yalnizca haritada gosterilir; yol tarifi gibi islemler baslatilmaz
+                follow = false;
+                select(l.getLatitude(), l.getLongitude(), true);
+                updateUi();
+                return;
+            }
+            toast(String.format(Locale.US, "Konum bulundu (±%.0f m)%s", l.getAccuracy(),
+                    fine ? "" : ". Daha hassas sonuç için kesin konum izni verin."));
+            found.accept(l);
+        });
+    }
+
+    private void setLocating(boolean on) {
+        locateButton.setImageTintList(ColorStateList.valueOf(on ? Ui.ACCENT : Ui.TEXT));
+        locateButton.animate().cancel();
+        locateButton.setAlpha(1f);
+        if (on) pulse(true);
+    }
+
+    /** Arama surerken buton yanip soner. */
+    private void pulse(boolean dim) {
+        locateButton.animate().alpha(dim ? 0.4f : 1f).setDuration(500)
+                .withEndAction(() -> { if (realSearch != null) pulse(!dim); else locateButton.setAlpha(1f); }).start();
     }
 
     private void stopRealUpdates() {
-        if (realListener == null) return;
-        ((LocationManager) getSystemService(LOCATION_SERVICE)).removeUpdates(realListener);
-        realListener = null;
+        if (realSearch == null) return;
+        realSearch.stop();
+        realSearch = null;
+        setLocating(false);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != REQUEST_LOCATE) return;
+        Consumer<Location> found = pendingLocation;
+        pendingLocation = null;
+        boolean granted = false;
+        for (int r : results) granted |= r == PackageManager.PERMISSION_GRANTED;
+        if (granted && found != null) {
+            requestRealLocation(found);
+        } else if (!granted && results.length > 0) {
+            toast("Konum izni gerekli. İzinler > Konum bölümünden açın.");
+            open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName())));
+        }
     }
 
     // ---- Arama ve bolge kesfi ----
