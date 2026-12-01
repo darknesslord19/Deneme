@@ -27,6 +27,7 @@ import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -60,7 +61,7 @@ public class MainActivity extends Activity {
     private final List<App> all = new ArrayList<>();
     private final List<App> shown = new ArrayList<>();
     private Set<String> blocked;
-    private Switch master;
+    private Switch master, lockSwitch;
     private TextView status, summary, empty;
     private EditText search;
     private RadioGroup filters;
@@ -80,6 +81,10 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         blocked = Prefs.blocked(this);
         master = findViewById(R.id.master);
+        lockSwitch = findViewById(R.id.lockSwitch);
+        lockSwitch.setOnCheckedChangeListener((v, checked) -> {
+            if (!updating) toggleLock(checked);
+        });
         status = findViewById(R.id.status);
         summary = findViewById(R.id.summary);
         empty = findViewById(R.id.empty);
@@ -93,8 +98,7 @@ public class MainActivity extends Activity {
         // Dokunma ve kaydırmayı yakalar; kodla yapılan güncellemeler "updating" ile atlanır
         master.setOnCheckedChangeListener((v, checked) -> {
             if (updating) return;
-            if (lockTab) toggleLock(checked);
-            else if (checked) requestStart();
+            if (checked) requestStart();
             else BlockerService.send(this, BlockerService.ACTION_STOP);
         });
         filters.setOnCheckedChangeListener((g, id) -> filter());
@@ -372,10 +376,10 @@ public class MainActivity extends Activity {
     private void renderShortcuts() {
         Map<String, ShortcutInfo> pinned = Shortcuts.pinned(this);
         Map<String, String> items = Shortcuts.all(this, pinned);
-        ((TextView) findViewById(R.id.shortcutsTitle)).setText(items.isEmpty()
-                ? "Henüz kısayol yok" : "Kısayollar (" + items.size() + ")");
+        ((TextView) findViewById(R.id.shortcutsTitle)).setText("KISAYOLLAR (" + items.size() + ")");
         LinearLayout box = findViewById(R.id.shortcuts);
         box.removeAllViews();
+        if (items.isEmpty()) box.addView(emptyRow("Henüz kısayol yok."));
         for (Map.Entry<String, String> e : items.entrySet()) {
             String look = e.getKey(), target = e.getValue();
             View row = getLayoutInflater().inflate(R.layout.row_pair, box, false);
@@ -403,16 +407,30 @@ public class MainActivity extends Activity {
                     })
                     .button("Vazgeç", false, null)
                     .show(false));
-            box.addView(row);
+            LinearLayout group = new LinearLayout(this);
+            group.setOrientation(LinearLayout.VERTICAL);
+            group.addView(row);
+            box.addView(group);
             if (!pinned.containsKey(look)) {
                 TextView note = new TextView(this);
                 note.setText("Ana ekranda görünmüyor · yeniden eklemek için soldaki ikona dokunun");
                 note.setTextColor(getColor(R.color.muted));
                 note.setTextSize(12);
-                note.setPadding(12, 6, 12, 0);
-                box.addView(note);
+                note.setPadding(0, 0, 0, 12);
+                group.addView(note);
             }
         }
+    }
+
+    private TextView emptyRow(String text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextColor(getColor(R.color.muted));
+        view.setTextSize(12.5f);
+        view.setGravity(Gravity.CENTER);
+        int pad = Math.round(18 * getResources().getDisplayMetrics().density);
+        view.setPadding(0, pad, 0, pad);
+        return view;
     }
 
     private void republish(String look, String target) {
@@ -628,10 +646,15 @@ public class MainActivity extends Activity {
         TextView name = root.findViewById(nameId);
         App a = pkg == null ? null : find(pkg);
         if (a != null) {
+            icon.setBackground(null);
+            icon.setPadding(0, 0, 0, 0);
             icon.setImageTintList(null);
             icon.setImageDrawable(a.icon);
             name.setText(a.name);
         } else {
+            int pad = Math.round(9 * getResources().getDisplayMetrics().density);
+            icon.setBackgroundResource(R.drawable.plus_circle);
+            icon.setPadding(pad, pad, pad, pad);
             icon.setImageResource(R.drawable.ic_plus);
             icon.setImageTintList(plus ? getColorStateList(R.color.accent) : null);
             name.setText(pkg == null ? "" : loading ? "…" : "Bulunamadı");
@@ -642,18 +665,19 @@ public class MainActivity extends Activity {
         View root = findViewById(R.id.root);
         bind(R.id.slotSourceIcon, R.id.slotSourceName, root, draftSource, true);
         bind(R.id.slotDecoyIcon, R.id.slotDecoyName, root, draftDecoy, true);
-        findViewById(R.id.savePair).setAlpha(draftSource != null && draftDecoy != null ? 1f : 0.4f);
+        findViewById(R.id.savePair).setEnabled(draftSource != null && draftDecoy != null);
         bind(R.id.cutSourceIcon, R.id.cutSourceName, root, shortcutSource, true);
         bind(R.id.cutTargetIcon, R.id.cutTargetName, root, shortcutTarget, true);
-        findViewById(R.id.makeShortcut).setAlpha(shortcutSource != null && shortcutTarget != null ? 1f : 0.4f);
+        findViewById(R.id.makeShortcut).setEnabled(shortcutSource != null && shortcutTarget != null);
 
         renderShortcuts();
 
         Map<String, String> locks = new TreeMap<>(Lock.all(this));
-        ((TextView) findViewById(R.id.pairsTitle)).setText(locks.isEmpty()
-                ? "Henüz eşleşme yok. + kutularına dokunun." : "Eşleşmeler (" + locks.size() + ")");
+        ((TextView) findViewById(R.id.pairsTitle)).setText("EŞLEŞMELER (" + locks.size() + ")");
         LinearLayout box = findViewById(R.id.pairs);
         box.removeAllViews();
+        if (locks.isEmpty()) box.addView(emptyRow("Henüz eşleşme yok. Yukarıdan yeni bir eşleşme ekleyin."));
+        refreshLockCard();
         for (Map.Entry<String, String> e : locks.entrySet()) {
             String source = e.getKey(), decoy = e.getValue();
             View row = getLayoutInflater().inflate(R.layout.row_pair, box, false);
@@ -798,23 +822,42 @@ public class MainActivity extends Activity {
         refreshHeader();
     }
 
-    private void refreshHeader() {
-        if (lockTab) {
-            boolean enabled = Lock.enabled(this), service = Lock.serviceOn(this);
-            updating = true;
-            master.setChecked(enabled);
-            updating = false;
-            boolean working = enabled && service && RedirectService.connected();
-            status.setText(!enabled ? "Kilit kapalı" : !service ? "İzin gerekli"
-                    : working ? "Kilit açık" : "Servis çalışmıyor");
-            status.setTextColor(getColor(working ? R.color.accent : R.color.text));
-            String info = enabled && !service ? "Kapatıp açarak erişilebilirlik iznini verin"
-                    : enabled && !working ? "Erişilebilirlik hizmetini kapatıp yeniden açın"
-                    : Lock.all(this).size() + (working ? " uygulama korunuyor" : " uygulama seçili");
-            String event = Lock.lastEvent(this);
-            summary.setText(info + "\nSon olay: " + (event == null ? "henüz algılanmadı" : event));
-            return;
+    /** "HH:mm:ss paket: olay" kaydını uygulama adlarıyla okunur hale getirir. */
+    private String readableEvent() {
+        String event = Lock.lastEvent(this);
+        if (event == null) return "Son olay · henüz algılanmadı";
+        int space = event.indexOf(' ');
+        String time = space >= 5 ? event.substring(0, 5) : "";
+        String text = event.substring(space + 1);
+        for (String part : text.split("[\\s,:]+")) {
+            if (part.indexOf('.') < 1) continue;
+            App a = find(part);
+            if (a != null) text = text.replace(part, a.name);
         }
+        return "Son olay · " + time + " · " + text;
+    }
+
+    private void refreshLockCard() {
+        boolean enabled = Lock.enabled(this), service = Lock.serviceOn(this);
+        boolean working = enabled && service && RedirectService.connected();
+        updating = true;
+        lockSwitch.setChecked(enabled);
+        updating = false;
+        ((TextView) findViewById(R.id.lockStatus)).setText(!enabled ? "Kilit kapalı"
+                : !service ? "İzin gerekli" : working ? "Kilit açık" : "Servis çalışmıyor");
+        ((TextView) findViewById(R.id.lockInfo)).setText(
+                enabled && !service ? "Kapatıp açarak erişilebilirlik iznini verin"
+                        : enabled && !working ? "Erişilebilirlik hizmetini kapatıp yeniden açın"
+                        : Lock.all(this).size() + (working ? " uygulama korunuyor" : " uygulama seçili"));
+        ((TextView) findViewById(R.id.lockEvent)).setText(readableEvent());
+        findViewById(R.id.lockCard).setBackgroundResource(working ? R.drawable.status_on : R.drawable.panel);
+        ImageView badge = findViewById(R.id.lockBadge);
+        badge.setBackgroundResource(working ? R.drawable.badge_on : R.drawable.badge_off);
+        badge.setImageTintList(getColorStateList(working ? R.color.ink : R.color.muted));
+    }
+
+    private void refreshHeader() {
+        refreshLockCard();
         boolean on = BlockerService.running;
         updating = true;
         master.setChecked(on);

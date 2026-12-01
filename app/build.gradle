@@ -7,8 +7,8 @@ android {
         applicationId 'com.darknesslord19.internetkilidi'
         minSdk 26
         targetSdk 34
-        versionCode 14
-        versionName '3.7'
+        versionCode 15
+        versionName '3.8'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

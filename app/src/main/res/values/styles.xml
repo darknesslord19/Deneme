@@ -22,6 +22,17 @@
         <item name="android:textColor">@color/text</item>
         <item name="android:textSize">26sp</item>
     </style>
+    <style name="Section">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:textColor">@color/muted</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.07</item>
+    </style>
     <style name="Chip">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">40dp</item>

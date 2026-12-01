@@ -4,15 +4,19 @@
     android:orientation="vertical" android:background="@color/bg">
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingStart="20dp" android:paddingEnd="12dp" android:paddingTop="8dp" android:gravity="center_vertical">
+        android:paddingStart="20dp" android:paddingEnd="16dp" android:paddingTop="16dp" android:paddingBottom="12dp"
+        android:gravity="center_vertical">
         <TextView android:id="@+id/pageTitle" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:textColor="@color/text" android:textSize="22sp" android:textStyle="bold" />
-        <ImageView android:id="@+id/settings" android:layout_width="48dp" android:layout_height="48dp"
-            android:padding="12dp" android:src="@drawable/ic_gear" android:focusable="true"
-            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:layout_weight="1" android:textColor="@color/text" android:textSize="23sp" android:textStyle="bold"
+            android:letterSpacing="-0.02" />
+        <ImageView android:id="@+id/settings" android:layout_width="44dp" android:layout_height="44dp"
+            android:padding="11dp" android:src="@drawable/ic_gear" android:focusable="true"
+            android:background="@drawable/icon_button" android:foreground="?android:attr/selectableItemBackground"
             android:contentDescription="@string/security" />
     </LinearLayout>
 
+    <LinearLayout android:id="@+id/netPage" android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="vertical">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_margin="12dp" android:padding="18dp" android:gravity="center_vertical"
         android:background="@drawable/card">
@@ -27,8 +31,6 @@
             android:layout_marginStart="12dp" android:switchMinWidth="52dp" android:contentDescription="@string/master" />
     </LinearLayout>
 
-    <LinearLayout android:id="@+id/netPage" android:layout_width="match_parent" android:layout_height="0dp"
-        android:layout_weight="1" android:orientation="vertical">
     <EditText android:id="@+id/search" android:layout_width="match_parent" android:layout_height="48dp"
         android:layout_marginHorizontal="12dp" android:paddingHorizontal="16dp"
         android:background="@drawable/card" android:hint="@string/search" android:inputType="text"
@@ -64,110 +66,187 @@
     <ScrollView android:id="@+id/lockPage" android:layout_width="match_parent" android:layout_height="0dp"
         android:layout_weight="1" android:visibility="gone">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:paddingHorizontal="12dp" android:paddingBottom="16dp">
+            android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="4dp" android:paddingBottom="24dp">
 
+            <LinearLayout android:id="@+id/lockCard" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:padding="18dp" android:background="@drawable/panel">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                    <ImageView android:id="@+id/lockBadge" android:layout_width="48dp" android:layout_height="48dp"
+                        android:padding="13dp" android:src="@drawable/ic_lock" android:background="@drawable/badge_off"
+                        android:importantForAccessibility="no" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginHorizontal="13dp" android:orientation="vertical">
+                        <TextView android:id="@+id/lockStatus" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:textColor="@color/text" android:textSize="18sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/lockInfo" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/lockSwitch" android:layout_width="wrap_content" android:layout_height="48dp"
+                        android:thumb="@drawable/switch_thumb" android:track="@drawable/switch_track"
+                        android:thumbTint="@null" android:trackTint="@null" android:switchMinWidth="52dp"
+                        android:background="@null" android:showText="false" android:contentDescription="@string/lock_switch" />
+                </LinearLayout>
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="15dp"
+                    android:background="@color/line" />
+                <TextView android:id="@+id/lockEvent" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:paddingTop="12dp" android:textColor="@color/muted" android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+                <LinearLayout android:id="@+id/unlockNow" android:layout_width="0dp" android:layout_height="48dp"
+                    android:layout_weight="1" android:layout_marginEnd="5dp" android:gravity="center" android:focusable="true"
+                    android:clickable="true" android:background="@drawable/quick_bg"
+                    android:foreground="?android:attr/selectableItemBackground">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_clock"
+                        android:tint="@color/text" android:importantForAccessibility="no" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp" android:text="@string/unlock_now" android:textColor="@color/text"
+                        android:textSize="14sp" android:textStyle="bold" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/lockNow" android:layout_width="0dp" android:layout_height="48dp"
+                    android:layout_weight="1" android:layout_marginStart="5dp" android:gravity="center" android:focusable="true"
+                    android:clickable="true" android:background="@drawable/quick_bg"
+                    android:foreground="?android:attr/selectableItemBackground">
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_lock"
+                        android:tint="@color/text" android:importantForAccessibility="no" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp" android:text="@string/lock_now" android:textColor="@color/text"
+                        android:textSize="14sp" android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView style="@style/Section" android:text="@string/new_pair" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:padding="16dp" android:background="@drawable/card">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/new_pair" android:textColor="@color/text" android:textSize="16sp" android:textStyle="bold" />
+                android:orientation="vertical" android:padding="18dp" android:background="@drawable/panel">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp" android:gravity="center_vertical">
-                    <LinearLayout android:id="@+id/slotSource" android:layout_width="0dp" android:layout_height="128dp"
+                    android:gravity="center_vertical">
+                    <LinearLayout android:id="@+id/slotSource" android:layout_width="0dp" android:layout_height="112dp"
                         android:layout_weight="1" android:orientation="vertical" android:gravity="center"
                         android:padding="8dp" android:background="@drawable/slot_bg" android:focusable="true">
-                        <ImageView android:id="@+id/slotSourceIcon" android:layout_width="52dp" android:layout_height="52dp"
+                        <ImageView android:id="@+id/slotSourceIcon" android:layout_width="40dp" android:layout_height="40dp"
                             android:importantForAccessibility="no" />
                         <TextView android:id="@+id/slotSourceName" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp" android:maxLines="2" android:ellipsize="end" android:gravity="center"
+                            android:layout_marginTop="9dp" android:maxLines="2" android:ellipsize="end" android:gravity="center"
                             android:hint="@string/slot_source" android:textColorHint="@color/muted"
                             android:textColor="@color/text" android:textSize="13sp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="28dp" android:layout_height="28dp" android:layout_marginHorizontal="10dp"
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_marginHorizontal="5dp"
                         android:src="@drawable/ic_arrow" android:tint="@color/accent" android:importantForAccessibility="no" />
-                    <LinearLayout android:id="@+id/slotDecoy" android:layout_width="0dp" android:layout_height="128dp"
+                    <LinearLayout android:id="@+id/slotDecoy" android:layout_width="0dp" android:layout_height="112dp"
                         android:layout_weight="1" android:orientation="vertical" android:gravity="center"
                         android:padding="8dp" android:background="@drawable/slot_bg" android:focusable="true">
-                        <ImageView android:id="@+id/slotDecoyIcon" android:layout_width="52dp" android:layout_height="52dp"
+                        <ImageView android:id="@+id/slotDecoyIcon" android:layout_width="40dp" android:layout_height="40dp"
                             android:importantForAccessibility="no" />
                         <TextView android:id="@+id/slotDecoyName" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp" android:maxLines="2" android:ellipsize="end" android:gravity="center"
+                            android:layout_marginTop="9dp" android:maxLines="2" android:ellipsize="end" android:gravity="center"
                             android:hint="@string/slot_decoy" android:textColorHint="@color/muted"
                             android:textColor="@color/text" android:textSize="13sp" />
                     </LinearLayout>
                 </LinearLayout>
-                <TextView android:id="@+id/savePair" style="@style/SheetButton" android:layout_marginTop="14dp"
-                    android:background="@drawable/btn_primary" android:textColor="@color/bg" android:text="@string/save_pair" />
+                <TextView android:id="@+id/savePair" android:layout_width="match_parent" android:layout_height="50dp"
+                    android:layout_marginTop="14dp" android:gravity="center" android:background="@drawable/save_bg"
+                    android:textColor="@color/save_text" android:textStyle="bold" android:textSize="15sp"
+                    android:focusable="true" android:text="@string/save_pair" />
             </LinearLayout>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="10dp">
-                <TextView android:id="@+id/unlockNow" style="@style/Chip" android:layout_width="0dp"
-                    android:layout_weight="1" android:text="@string/unlock_now" />
-                <TextView android:id="@+id/lockNow" style="@style/Chip" android:layout_width="0dp"
-                    android:layout_weight="1" android:text="@string/lock_now" />
-            </LinearLayout>
-
-            <TextView android:id="@+id/editCrash" style="@style/SheetButton" android:layout_marginTop="6dp"
-                android:background="@drawable/btn_secondary" android:textColor="@color/text"
-                android:text="@string/edit_crash" android:focusable="true" />
-
-            <TextView android:id="@+id/popupPermission" style="@style/SheetButton" android:layout_marginTop="6dp"
-                android:background="@drawable/btn_secondary" android:textColor="@color/accent"
-                android:text="@string/popup_permission" android:focusable="true" />
-
-            <TextView android:id="@+id/diag" style="@style/SheetButton"
-                android:background="@drawable/btn_secondary" android:textColor="@color/text"
-                android:text="@string/diag" android:focusable="true" />
-
-            <TextView android:id="@+id/pairsTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="14dp" android:layout_marginStart="4dp" android:textColor="@color/muted" />
+            <TextView android:id="@+id/pairsTitle" style="@style/Section" />
             <LinearLayout android:id="@+id/pairs" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:orientation="vertical" android:paddingHorizontal="14dp" android:paddingVertical="4dp"
+                android:background="@drawable/panel" android:divider="@drawable/divider_line" android:showDividers="middle" />
 
+            <TextView style="@style/Section" android:text="@string/new_shortcut" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="16dp" android:orientation="vertical" android:padding="16dp"
-                android:background="@drawable/card">
+                android:orientation="vertical" android:padding="18dp" android:background="@drawable/panel">
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="@string/new_shortcut" android:textColor="@color/text" android:textSize="16sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp" android:text="@string/shortcut_hint" android:textColor="@color/muted" android:textSize="13sp" />
+                    android:layout_marginBottom="13dp" android:text="@string/shortcut_hint" android:textColor="@color/muted"
+                    android:textSize="12.5sp" />
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp" android:gravity="center_vertical">
-                    <LinearLayout android:id="@+id/cutSource" android:layout_width="0dp" android:layout_height="128dp"
+                    android:gravity="center_vertical">
+                    <LinearLayout android:id="@+id/cutSource" android:layout_width="0dp" android:layout_height="112dp"
                         android:layout_weight="1" android:orientation="vertical" android:gravity="center"
                         android:padding="8dp" android:background="@drawable/slot_bg" android:focusable="true">
-                        <ImageView android:id="@+id/cutSourceIcon" android:layout_width="52dp" android:layout_height="52dp"
+                        <ImageView android:id="@+id/cutSourceIcon" android:layout_width="40dp" android:layout_height="40dp"
                             android:importantForAccessibility="no" />
                         <TextView android:id="@+id/cutSourceName" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp" android:maxLines="2" android:ellipsize="end" android:gravity="center"
+                            android:layout_marginTop="9dp" android:maxLines="2" android:ellipsize="end" android:gravity="center"
                             android:hint="@string/cut_source" android:textColorHint="@color/muted"
                             android:textColor="@color/text" android:textSize="13sp" />
                     </LinearLayout>
-                    <ImageView android:layout_width="28dp" android:layout_height="28dp" android:layout_marginHorizontal="10dp"
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_marginHorizontal="5dp"
                         android:src="@drawable/ic_arrow" android:tint="@color/accent" android:importantForAccessibility="no" />
-                    <LinearLayout android:id="@+id/cutTarget" android:layout_width="0dp" android:layout_height="128dp"
+                    <LinearLayout android:id="@+id/cutTarget" android:layout_width="0dp" android:layout_height="112dp"
                         android:layout_weight="1" android:orientation="vertical" android:gravity="center"
                         android:padding="8dp" android:background="@drawable/slot_bg" android:focusable="true">
-                        <ImageView android:id="@+id/cutTargetIcon" android:layout_width="52dp" android:layout_height="52dp"
+                        <ImageView android:id="@+id/cutTargetIcon" android:layout_width="40dp" android:layout_height="40dp"
                             android:importantForAccessibility="no" />
                         <TextView android:id="@+id/cutTargetName" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp" android:maxLines="2" android:ellipsize="end" android:gravity="center"
+                            android:layout_marginTop="9dp" android:maxLines="2" android:ellipsize="end" android:gravity="center"
                             android:hint="@string/cut_target" android:textColorHint="@color/muted"
                             android:textColor="@color/text" android:textSize="13sp" />
                     </LinearLayout>
                 </LinearLayout>
-                <TextView android:id="@+id/makeShortcut" style="@style/SheetButton" android:layout_marginTop="14dp"
-                    android:background="@drawable/btn_primary" android:textColor="@color/bg" android:text="@string/make_shortcut" />
+                <TextView android:id="@+id/makeShortcut" android:layout_width="match_parent" android:layout_height="50dp"
+                    android:layout_marginTop="14dp" android:gravity="center" android:background="@drawable/save_bg"
+                    android:textColor="@color/save_text" android:textStyle="bold" android:textSize="15sp"
+                    android:focusable="true" android:text="@string/make_shortcut" />
             </LinearLayout>
 
-            <TextView android:id="@+id/shortcutsTitle" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:layout_marginTop="14dp" android:layout_marginStart="4dp" android:textColor="@color/muted" />
+            <TextView android:id="@+id/shortcutsTitle" style="@style/Section" />
             <LinearLayout android:id="@+id/shortcuts" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:orientation="vertical" android:paddingHorizontal="14dp" android:paddingVertical="4dp"
+                android:background="@drawable/panel" android:divider="@drawable/divider_line" android:showDividers="middle" />
+
+            <TextView style="@style/Section" android:text="@string/tools" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical" android:paddingHorizontal="16dp" android:background="@drawable/panel"
+                android:divider="@drawable/divider_line" android:showDividers="middle">
+                <LinearLayout android:id="@+id/editCrash" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="52dp" android:paddingVertical="13dp" android:gravity="center_vertical"
+                    android:focusable="true" android:clickable="true" android:background="?android:attr/selectableItemBackground">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_edit"
+                        android:tint="@color/accent" android:importantForAccessibility="no" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginHorizontal="13dp" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="@string/edit_crash" android:textColor="@color/text" android:textSize="15sp" android:textStyle="bold" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chevron"
+                        android:tint="@color/muted" android:importantForAccessibility="no" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/popupPermission" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="52dp" android:paddingVertical="13dp" android:gravity="center_vertical"
+                    android:focusable="true" android:clickable="true" android:background="?android:attr/selectableItemBackground">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_phone"
+                        android:tint="@color/accent" android:importantForAccessibility="no" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginHorizontal="13dp" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="@string/popup_permission" android:textColor="@color/text" android:textSize="15sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="@string/popup_hint" android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chevron"
+                        android:tint="@color/muted" android:importantForAccessibility="no" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/diag" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="52dp" android:paddingVertical="13dp" android:gravity="center_vertical"
+                    android:focusable="true" android:clickable="true" android:background="?android:attr/selectableItemBackground">
+                    <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_doc"
+                        android:tint="@color/accent" android:importantForAccessibility="no" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginHorizontal="13dp" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="@string/diag" android:textColor="@color/text" android:textSize="15sp" android:textStyle="bold" />
+                    </LinearLayout>
+                    <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_chevron"
+                        android:tint="@color/muted" android:importantForAccessibility="no" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="72dp" android:background="@color/card"
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/line" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="72dp" android:background="@color/nav_bg"
         android:baselineAligned="false">
         <LinearLayout android:id="@+id/navNet" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:orientation="vertical" android:gravity="center"

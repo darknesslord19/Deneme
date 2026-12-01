@@ -1,7 +1,12 @@
 <resources>
-    <color name="bg">#0E1320</color>
-    <color name="card">#1A2133</color>
-    <color name="text">#F2F5FA</color>
-    <color name="muted">#98A3B8</color>
-    <color name="accent">#35D49A</color>
+    <color name="bg">#0B0F17</color>
+    <color name="card">#141A26</color>
+    <color name="card2">#1B2231</color>
+    <color name="line">#252E40</color>
+    <color name="text">#EEF2F8</color>
+    <color name="muted">#8C97AB</color>
+    <color name="accent">#34D399</color>
+    <color name="ink">#052E1F</color>
+    <color name="disabled_text">#606B80</color>
+    <color name="nav_bg">#111723</color>
 </resources>
