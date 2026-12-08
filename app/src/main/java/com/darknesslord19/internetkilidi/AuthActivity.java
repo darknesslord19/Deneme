@@ -20,6 +20,9 @@ public class AuthActivity extends Activity {
     static final String UNLOCK = "kilit.UNLOCK";
     /** Uyarı ekranından gizli giriş: yalnızca istenen uygulama açılır. */
     static final String OPEN = "kilit.OPEN";
+    /** Kontrol merkezi karosundan kapatma onayı. */
+    static final String TILE = "kilit.TILE";
+    static final String WHAT_NET = "net", WHAT_LOCK = "kilit";
     static final String EXTRA_PACKAGE = "paket";
 
     private String mode, first;
@@ -115,6 +118,16 @@ public class AuthActivity extends Activity {
         if (OPEN.equals(mode)) {
             // İnternet Kilidi'nin kendi ayarlarına giriş izni VERİLMEZ
             openTarget(getIntent().getStringExtra(EXTRA_PACKAGE));
+        } else if (TILE.equals(mode)) {
+            if (WHAT_NET.equals(getIntent().getStringExtra(EXTRA_PACKAGE))) {
+                BlockerService.send(this, BlockerService.ACTION_STOP);
+            } else {
+                Lock.setEnabled(this, false);
+                RedirectService.lockNow();
+                RedirectService.refresh();
+            }
+            TileHelper.refresh(this);
+            Toast.makeText(this, "Kapatıldı", Toast.LENGTH_SHORT).show();
         } else if (UNLOCK.equals(mode)) {
             Lock.unlockTemporarily();
             Toast.makeText(this, "Kilit 1 dakika açık", Toast.LENGTH_SHORT).show();

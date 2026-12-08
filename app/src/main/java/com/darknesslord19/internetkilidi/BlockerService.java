@@ -167,6 +167,7 @@ public class BlockerService extends VpnService {
 
     private void publish() {
         sendBroadcast(new Intent(ACTION_STATE).setPackage(getPackageName()));
+        TileHelper.refresh(this);
     }
 
     private void shutdown() {

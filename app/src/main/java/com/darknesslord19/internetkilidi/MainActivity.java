@@ -275,6 +275,7 @@ public class MainActivity extends Activity {
             return;
         }
         Lock.setEnabled(this, on);
+        TileHelper.refresh(this);
         if (!on) RedirectService.lockNow();
         RedirectService.refresh();
         refreshHeader();
