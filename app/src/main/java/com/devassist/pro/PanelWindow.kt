@@ -18,6 +18,8 @@ import android.widget.ListView
 import android.widget.ScrollView
 import android.widget.TextView
 
+class PanelAction(val icon: Int, val desc: String, val run: () -> Unit)
+
 /** Ekranın altında açılan bilgi paneli (metin, hiyerarşi listesi, canlı izleme). */
 class PanelWindow(private val ctx: Context, private val wm: WindowManager) {
 
@@ -47,7 +49,7 @@ class PanelWindow(private val ctx: Context, private val wm: WindowManager) {
 
     private fun frame(
         title: String,
-        extras: List<Pair<String, () -> Unit>>,
+        extras: List<PanelAction>,
         copy: (() -> String)?,
         content: View
     ): LinearLayout {
@@ -59,16 +61,26 @@ class PanelWindow(private val ctx: Context, private val wm: WindowManager) {
                 cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
             }
         }
+        val handle = android.view.View(ctx).apply {
+            background = ctx.roundBg(0x55FFFFFF, 2f)
+        }
+        box.addView(
+            handle,
+            LinearLayout.LayoutParams(ctx.dpi(36), ctx.dpi(4)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = ctx.dpi(8)
+            }
+        )
         val head = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(ctx.dpi(14), ctx.dpi(4), ctx.dpi(4), ctx.dpi(4))
+            setPadding(ctx.dpi(16), ctx.dpi(2), ctx.dpi(6), ctx.dpi(2))
         }
         head.addView(
             TextView(ctx).apply {
                 text = title
                 setTextColor(Color.WHITE)
-                textSize = 14f
+                textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -76,21 +88,20 @@ class PanelWindow(private val ctx: Context, private val wm: WindowManager) {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         )
 
-        fun btn(label: String, action: () -> Unit) = TextView(ctx).apply {
-            text = label
-            setTextColor(0xFF80CBC4.toInt())
-            textSize = 13f
-            setPadding(ctx.dpi(10), ctx.dpi(10), ctx.dpi(10), ctx.dpi(10))
+        fun btn(icon: Int, desc: String, action: () -> Unit) = ctx.iconView(icon, ACCENT_LIGHT).apply {
+            contentDescription = desc
+            setPadding(ctx.dpi(11), ctx.dpi(11), ctx.dpi(11), ctx.dpi(11))
             setOnClickListener { action() }
+            layoutParams = LinearLayout.LayoutParams(ctx.dpi(44), ctx.dpi(44))
         }
-        extras.forEach { head.addView(btn(it.first, it.second)) }
+        extras.forEach { head.addView(btn(it.icon, it.desc, it.run)) }
         if (copy != null) {
-            head.addView(btn("Kopyala") {
+            head.addView(btn(R.drawable.ic_copy, "Kopyala") {
                 ctx.copyToClipboard("rapor", copy())
                 android.widget.Toast.makeText(ctx, "Kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
             })
         }
-        head.addView(btn("✕") { close() })
+        head.addView(btn(R.drawable.ic_close, "Kapat") { close() })
 
         box.addView(head)
         box.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -118,7 +129,7 @@ class PanelWindow(private val ctx: Context, private val wm: WindowManager) {
         periodMs: Long = 0L,
         heightFraction: Float = 0.5f,
         autoScroll: Boolean = false,
-        extras: List<Pair<String, () -> Unit>> = emptyList()
+        extras: List<PanelAction> = emptyList()
     ) {
         val tv = TextView(ctx).apply {
             setTextColor(0xFFE0E0E0.toInt())

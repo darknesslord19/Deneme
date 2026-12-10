@@ -30,6 +30,7 @@ class UiNode(
     val visible: Boolean,
     val password: Boolean,
     val childCount: Int,
+    val extra: String?,
     val node: AccessibilityNodeInfo
 ) {
     var textSizePx: Float = 0f
@@ -54,6 +55,21 @@ class UiNode(
 }
 
 object TreeReader {
+    private fun extraOf(n: AccessibilityNodeInfo): String? {
+        val parts = ArrayList<String>()
+        if (Build.VERSION.SDK_INT >= 28) {
+            n.paneTitle?.let { if (it.isNotEmpty()) parts.add("paneTitle=$it") }
+            n.tooltipText?.let { if (it.isNotEmpty()) parts.add("tooltip=$it") }
+        }
+        if (Build.VERSION.SDK_INT >= 30) {
+            n.stateDescription?.let { if (it.isNotEmpty()) parts.add("durum=$it") }
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            n.uniqueId?.let { if (it.isNotEmpty()) parts.add("uniqueId=$it") }
+        }
+        return if (parts.isEmpty()) null else parts.joinToString("; ")
+    }
+
     fun read(root: AccessibilityNodeInfo, limit: Int = 4000): List<UiNode> {
         val out = ArrayList<UiNode>()
         fun walk(n: AccessibilityNodeInfo, parent: Int, depth: Int) {
@@ -85,6 +101,7 @@ object TreeReader {
                     visible = n.isVisibleToUser,
                     password = n.isPassword,
                     childCount = n.childCount,
+                    extra = extraOf(n),
                     node = n
                 )
             )
@@ -102,7 +119,11 @@ object TreeReader {
         nodes.filter {
             it.visible && it.bounds.width() > 0 && it.bounds.height() > 0 && it.bounds.contains(x, y)
         }.minWithOrNull(
-            compareBy<UiNode>({ it.bounds.width().toLong() * it.bounds.height() }, { -it.depth })
+            compareBy<UiNode>(
+                { it.bounds.width().toLong() * it.bounds.height() },
+                { if (it.id != null) 0 else 1 },
+                { -it.depth }
+            )
         )
 }
 
@@ -150,6 +171,23 @@ object NodeFormat {
         sb.appendLine("Açıklama: ${n.desc ?: "-"}")
         if (!n.hint.isNullOrEmpty()) sb.appendLine("İpucu   : ${n.hint}")
         sb.appendLine("Paket   : ${n.pkg}")
+        if (n.id == null) {
+            var cur = all.getOrNull(n.parent)
+            var up = 1
+            while (cur != null && cur.id == null) {
+                cur = all.getOrNull(cur.parent)
+                up++
+            }
+            sb.appendLine("⚠ Bu öğenin ID'si yok (uygulama tanımlamamış).")
+            if (cur != null) sb.appendLine("  En yakın üst ID: ${cur.id}  ($up seviye yukarı)")
+            var c2: UiNode? = n
+            var g = 0
+            while (c2 != null && g++ < 60 && !c2.clickable) c2 = all.getOrNull(c2.parent)
+            if (c2 != null && c2 !== n) {
+                sb.appendLine("  Tıklanabilir üst: ${c2.shortClass} ${c2.id ?: "(ID yok)"}")
+            }
+        }
+        n.extra?.let { sb.appendLine("Ek bilgi: $it") }
         sb.appendLine()
         sb.appendLine("Boyut   : ${sizeDp(ctx, n)}  (${n.bounds.width()}×${n.bounds.height()}px)")
         sb.appendLine(

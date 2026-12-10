@@ -3,7 +3,6 @@ package com.devassist.pro
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Typeface
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -31,14 +30,11 @@ class BubbleView(
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         color = 0xFFFFFFFF.toInt()
-        strokeWidth = 2 * d
+        strokeWidth = 1.5f * d
+        alpha = 200
     }
-    private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFFFFFFF.toInt()
-        textSize = 17 * d
-        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        textAlign = Paint.Align.CENTER
-    }
+    private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33000000 }
+    private val icon = ctx.getDrawable(R.drawable.ic_code)?.mutate()?.apply { setTint(0xFFFFFFFF.toInt()) }
 
     private var downX = 0f
     private var downY = 0f
@@ -49,9 +45,13 @@ class BubbleView(
     override fun onDraw(c: Canvas) {
         bg.color = if (active) 0xF0E65100.toInt() else 0xF01565C0.toInt()
         val r = width / 2f
+        c.drawCircle(r, r + d, r - 2 * d, glow)
         c.drawCircle(r, r, r - 2 * d, bg)
         c.drawCircle(r, r, r - 2 * d, ring)
-        c.drawText("</>", r, r + txt.textSize / 3.2f, txt)
+        val sz = (width * 0.52f).toInt()
+        val l = (width - sz) / 2
+        icon?.setBounds(l, l, l + sz, l + sz)
+        icon?.draw(c)
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {

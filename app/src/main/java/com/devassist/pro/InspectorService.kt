@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -153,54 +154,109 @@ class InspectorService : AccessibilityService() {
 
     private fun openMenu() {
         val blp = bubbleLp ?: return
-        fun m(label: String, md: Mode) = (if (mode == md) "✓ " else "") + label to { setMode(md) }
-        val items: List<Pair<String, () -> Unit>> = listOf(
-            m("🎯  İncele (öğe seç)", Mode.INSPECT),
-            m("▦  Yerleşim sınırları", Mode.BOUNDS),
-            m("📏  Cetvel (ölç)", Mode.MEASURE),
-            m("#  Izgara (8dp)", Mode.GRID),
-            m("🎨  Renk seçici", Mode.COLOR),
-            "🌳  Görünüm ağacı" to { showHierarchy() },
-            "ℹ  Uygulama bilgisi" to { showAppInfo() },
-            "⚡  Sistem / ağ izleme" to { showPerf() },
-            "📜  Logcat" to { showLogcat() },
-            "📤  Rapor paylaş" to { shareReport() },
-            "⟳  Yenile" to { refreshNodes(); toast("Yenilendi") },
-            "✕  Baloncuğu gizle" to { hideBubble() },
-            "⏻  Servisi kapat" to { disableSelf() }
-        )
-
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundBg(0xF2212121.toInt(), 14f)
-            setPadding(0, dpi(6), 0, dpi(6))
+            background = roundBg(0xF5202124.toInt(), 18f)
+            setPadding(dpi(6), dpi(10), dpi(6), dpi(8))
         }
-        for ((label, action) in items) {
+
+        // başlık
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dpi(10), dpi(2), dpi(10), dpi(6))
+        }
+        head.addView(iconView(R.drawable.ic_code, ACCENT_LIGHT), LinearLayout.LayoutParams(dpi(20), dpi(20)))
+        head.addView(TextView(this).apply {
+            text = "Developer Assistant"
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dpi(10), 0, 0, 0)
+        })
+        box.addView(head)
+
+        fun section(t: String) {
             box.addView(TextView(this).apply {
-                text = label
-                setTextColor(Color.WHITE)
-                textSize = 14f
-                setPadding(dpi(16), dpi(11), dpi(16), dpi(11))
+                text = t
+                textSize = 10.5f
+                letterSpacing = 0.12f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(TEXT_MUTED)
+                setPadding(dpi(12), dpi(10), dpi(12), dpi(4))
+            })
+        }
+
+        fun row(icon: Int, label: String, md: Mode?, action: () -> Unit) {
+            val active = md != null && mode == md
+            val r = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dpi(10), dpi(10), dpi(10), dpi(10))
+                if (active) background = roundBg(0x3342A5F5, 10f)
                 setOnClickListener {
                     closeMenu()
                     action()
                 }
-            })
+            }
+            r.addView(
+                iconView(icon, if (active) ACCENT_LIGHT else 0xFFCFD8DC.toInt()),
+                LinearLayout.LayoutParams(dpi(22), dpi(22))
+            )
+            r.addView(
+                TextView(this).apply {
+                    text = label
+                    textSize = 14f
+                    setTextColor(if (active) 0xFF90CAF9.toInt() else TEXT_PRIMARY)
+                    setPadding(dpi(14), 0, dpi(8), 0)
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            )
+            if (active) {
+                r.addView(
+                    iconView(R.drawable.ic_check, ACCENT_LIGHT),
+                    LinearLayout.LayoutParams(dpi(18), dpi(18))
+                )
+            }
+            box.addView(r)
         }
 
+        section("ARAÇLAR")
+        row(R.drawable.ic_inspect, "İncele (öğe seç)", Mode.INSPECT) { setMode(Mode.INSPECT) }
+        row(R.drawable.ic_bounds, "Yerleşim sınırları", Mode.BOUNDS) { setMode(Mode.BOUNDS) }
+        row(R.drawable.ic_ruler, "Cetvel", Mode.MEASURE) { setMode(Mode.MEASURE) }
+        row(R.drawable.ic_grid, "Izgara (8dp)", Mode.GRID) { setMode(Mode.GRID) }
+        row(R.drawable.ic_color, "Renk seçici", Mode.COLOR) { setMode(Mode.COLOR) }
+        section("İNCELEME")
+        row(R.drawable.ic_tree, "Görünüm ağacı", null) { showHierarchy() }
+        row(R.drawable.ic_info, "Uygulama bilgisi", null) { showAppInfo() }
+        row(R.drawable.ic_speed, "Sistem / ağ izleme", null) { showPerf() }
+        row(R.drawable.ic_terminal, "Logcat", null) { showLogcat() }
+        section("DİĞER")
+        row(R.drawable.ic_share, "Rapor paylaş", null) { shareReport() }
+        row(R.drawable.ic_refresh, "Yenile", null) {
+            refreshNodes()
+            toast("Yenilendi")
+        }
+        row(R.drawable.ic_hide, "Baloncuğu gizle", null) { hideBubble() }
+        row(R.drawable.ic_power, "Servisi kapat", null) { disableSelf() }
+
         val dm = resources.displayMetrics
-        val w = dpi(220)
+        val w = dpi(240)
         box.measure(
             View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
         )
-        val maxH = (dm.heightPixels * 0.85f).toInt()
+        val maxH = (dm.heightPixels * 0.88f).toInt()
         val h = minOf(box.measuredHeight, maxH)
         val bs = dpi(48)
         val x = if (blp.x + bs / 2 > dm.widthPixels / 2) blp.x - w - dpi(6) else blp.x + bs + dpi(6)
         val y = blp.y.coerceIn(0, maxOf(0, dm.heightPixels - h - dpi(8)))
 
-        val sv = ScrollView(this).apply { addView(box) }
+        val sv = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            addView(box)
+        }
         val lp = WindowManager.LayoutParams(
             w, h,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -292,19 +348,18 @@ class InspectorService : AccessibilityService() {
             provider = { text },
             heightFraction = 0.38f,
             extras = listOf(
-                "↑ Üst" to {
+                PanelAction(R.drawable.ic_up, "Üst öğe") {
                     val par = nodes.getOrNull(n.parent)
                     if (par != null) {
                         layer?.selected = par
                         showNodeInfo(par)
                     }
-                    Unit
                 },
-                "ID" to {
+                PanelAction(R.drawable.ic_inspect, "ID kopyala") {
                     copyToClipboard("id", n.id ?: n.cls)
-                    toast("Kopyalandı")
+                    toast(if (n.id != null) "ID kopyalandı" else "ID yok, sınıf kopyalandı")
                 },
-                "Ağaç" to { showHierarchy() }
+                PanelAction(R.drawable.ic_tree, "Ağaç") { showHierarchy() }
             )
         )
     }
@@ -353,7 +408,12 @@ class InspectorService : AccessibilityService() {
             periodMs = 1000L,
             heightFraction = 0.55f,
             autoScroll = true,
-            extras = listOf("Seviye" to { logcat.cycleLevel(); toast("Seviye ≥ ${logcat.minLevel}") })
+            extras = listOf(
+                PanelAction(R.drawable.ic_filter, "Seviye") {
+                    logcat.cycleLevel()
+                    toast("Seviye ≥ ${logcat.minLevel}")
+                }
+            )
         )
     }
 

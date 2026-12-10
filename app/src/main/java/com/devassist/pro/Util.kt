@@ -26,3 +26,15 @@ fun Context.copyToClipboard(label: String, text: String) {
     val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     cm.setPrimaryClip(ClipData.newPlainText(label, text))
 }
+
+// ---- Renkler ve ikon yardımcıları ----
+val ACCENT_LIGHT: Int = 0xFF64B5F6.toInt()
+val TEXT_PRIMARY: Int = 0xFFECEFF1.toInt()
+val TEXT_MUTED: Int = 0xFF90A4AE.toInt()
+
+fun Context.iconView(res: Int, color: Int): android.widget.ImageView =
+    android.widget.ImageView(this).apply {
+        setImageResource(res)
+        setColorFilter(color)
+        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+    }

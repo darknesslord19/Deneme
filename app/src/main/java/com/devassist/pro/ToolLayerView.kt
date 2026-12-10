@@ -128,7 +128,7 @@ class ToolLayerView(ctx: Context) : View(ctx) {
             dim(c, cx, s.bounds.bottom.toFloat(), cx, p.bounds.bottom.toFloat(), p.bounds.bottom - s.bounds.bottom)
         }
 
-        val tag = "${s.shortClass}  ${fmt(s.bounds.width() / d)}×${fmt(s.bounds.height() / d)}dp"
+        val tag = "${s.shortClass}${s.shortId?.let { " #$it" } ?: " (ID yok)"}  ${fmt(s.bounds.width() / d)}×${fmt(s.bounds.height() / d)}dp"
         val ty = if (s.bounds.top > 40 * d) s.bounds.top - 8 * d else s.bounds.bottom + 22 * d
         label(c, tag, s.bounds.left.toFloat(), ty, 0xFF1E88E5.toInt())
     }
