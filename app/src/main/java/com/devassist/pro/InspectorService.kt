@@ -343,10 +343,20 @@ class InspectorService : AccessibilityService() {
     private fun showNodeInfo(n: UiNode) {
         n.loadTextSize()
         val text = NodeFormat.info(this, n, nodes)
+        val snapshot = nodes
+        val holder = arrayOf("— Kaynak eşleşmesi aranıyor… —")
+        Thread {
+            holder[0] = try {
+                ResourceResolver.describe(this, n, snapshot)
+            } catch (e: Throwable) {
+                "Kaynak araması başarısız: ${e.javaClass.simpleName}"
+            }
+        }.also { it.isDaemon = true }.start()
         panel.showText(
             title = "${n.shortClass}${n.shortId?.let { " #$it" } ?: ""}",
-            provider = { text },
-            heightFraction = 0.38f,
+            provider = { text + "\n" + holder[0] },
+            periodMs = 600L,
+            heightFraction = 0.45f,
             extras = listOf(
                 PanelAction(R.drawable.ic_up, "Üst öğe") {
                     val par = nodes.getOrNull(n.parent)
