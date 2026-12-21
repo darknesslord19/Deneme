@@ -6,7 +6,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -35,3 +35,16 @@ jobs:
           name: AndroidHarness-TR-apk
           path: dist/AndroidHarness-TR-debug.apk
           retention-days: 14
+      - name: APK parcalarini ayri dala yaz
+        run: |
+          mkdir /tmp/pub
+          split -b 30M -d dist/AndroidHarness-TR-debug.apk /tmp/pub/part_
+          (cd dist && sha256sum AndroidHarness-TR-debug.apk) > /tmp/pub/sha256.txt
+          cd /tmp/pub
+          git init -q -b apk-parcalar
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -A
+          git commit -qm "APK parcalari"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git push -f origin apk-parcalar
