@@ -1,0 +1,576 @@
+<resources>
+    <string name="app_name">Private Contacts</string>
+    <string name="app_name_calculator">Hesap Makinesi</string>
+    <string name="greetings_from_the_developer">Geliştirici Florian\'dan selamlar.</string>
+
+    <string name="screen_contact_list">Kişiler</string>
+    <string name="screen_contact_groups">Kişi Grupları</string>
+    <string name="screen_settings">Ayarlar</string>
+    <string name="screen_about_the_app">Hakkında</string>
+    <string name="screen_introduction">Tanıtım</string>
+    <string name="screen_import_export">İçe / Dışa Aktar</string>
+    <string name="screen_import_from_intent">Kişileri İçe Aktar</string>
+    <string name="screen_contact_details">Kişi Ayrıntıları</string>
+    <string name="screen_contact_edit">Kişiyi Düzenle</string>
+    <string name="screen_contact_edit_create">Kişi Oluştur</string>
+
+    <string name="no_contacts_found">Kişi bulunamadı</string>
+    <string name="data_loading_error">Veriler yüklenirken bir hata oluştu</string>
+    <string name="no_contact_selected">Kişi seçilmedi</string>
+    <string name="no_contact_selected_error">Kişi yüklenemedi</string>
+    <string name="failed_to_import_contacts">Kişiler içe aktarılamadı</string>
+
+    <string name="menu">Menüyü aç</string>
+    <string name="save">Kaydet</string>
+    <string name="cancel">İptal</string>
+    <string name="remove">Kaldır</string>
+    <string name="ok">Tamam</string>
+    <string name="close">Kapat</string>
+    <string name="yes">Evet</string>
+    <string name="no">Hayır</string>
+    <string name="search">Ara</string>
+    <string name="info">Bilgi</string>
+    <string name="back">Geri</string>
+    <string name="edit">Düzenle</string>
+    <string name="done">Bitti</string>
+    <string name="important">Önemli</string>
+    <string name="more_actions">Diğer işlemler</string>
+    <string name="expand">Genişlet</string>
+    <string name="compress">Daralt</string>
+    <string name="add">Ekle</string>
+    <string name="send">Gönder</string>
+    <string name="success">Başarılı</string>
+    <string name="failure">Başarısız</string>
+    <string name="copied_to_clipboard">Panoya kopyalandı</string>
+    <string name="try_again">Tekrar dene</string>
+    <string name="refresh">Yenile</string>
+    <string name="login">Giriş yap</string>
+
+    <string name="error">Hata</string>
+    <string name="errors">Hatalar</string>
+    <string name="unknown_error">Bilinmeyen hata</string>
+    <string name="unexpected_error">Beklenmeyen hata</string>
+    <string name="unexpected_error_apology">Beklenmeyen bir hata oluştu, verdiğimiz rahatsızlık için özür dileriz.</string>
+    <string name="validation_error">Doğrulama hatası</string>
+    <string name="validation_errors">Doğrulama hataları</string>
+    <string name="unable_to_delete_contact">Kişi silinemedi</string>
+    <string name="unable_to_save_contact">Kişi kaydedilemedi</string>
+    <string name="unable_to_save_contact_local_account_with_cloud_default">Kişi kaydedilemedi: Yeni kişiler için varsayılan hedef bir bulut hesabı (ör. Google) olduğundan Android sistem ayarlarınız kişilerin cihaza kaydedilmesine izin vermiyor. Kişiyi o bulut hesabına kaydedin veya Android sistem ayarlarından varsayılan hesabı değiştirin.</string>
+    <string name="unable_to_resolve_existing_contact">Mevcut kişi bulunamadı</string>
+    <string name="unable_to_resolve_contact">Kişi yüklenemedi</string>
+    <string name="contact_creation_id_collision">Bu kimliğe sahip bir kişi zaten var. Bu büyük olasılıkla uygulamanın iç sorunudur. Özür dileriz.</string>
+    <string name="unable_to_create_contact_groups">Bir veya daha fazla kişi grubu eklenemedi.</string>
+    <string name="unable_to_update_contact_group">Kişi grubu kaydedilemedi.</string>
+    <string name="unable_to_delete_contact_group">Kişi grubu silinemedi.</string>
+    <string name="not_yet_implemented_for_external_error">Üzgünüz, bu özellik henüz \"normal\" Android kişileri için eklenmedi.</string>
+    <string name="not_yet_implemented_for_internal_error">Üzgünüz, bu özellik henüz gizli kişiler için eklenmedi.</string>
+    <string name="error_report_sent_confirmation">Hata raporu geliştiricilere gönderildi</string>
+    <string name="feature_not_yet_implemented">Üzgünüz, bu özellik henüz eklenmedi.</string>
+    <string name="please_wait">Lütfen bekleyin</string>
+
+    <string name="do_not_show_again">Bir daha gösterme</string>
+    <string name="thank_you">Teşekkürler</string>
+
+    <string name="type">Tür</string>
+    <string name="secret_contact">Gizli</string>
+    <string name="secret_contact_explanation">Gizli kişiler yalnızca bu uygulamada saklanır ve kimseyle paylaşılmaz.</string>
+    <string name="public_contact">Herkese açık</string>
+    <string name="public_contact_explanation">Herkese açık kişiler Android\'in standart rehber veritabanında saklanır ve telefondaki diğer uygulamalarla paylaşılır.</string>
+    <string name="type_personal">Kişisel</string>
+    <string name="type_business">İş</string>
+    <string name="type_mobile_business">İş cep</string>
+    <string name="type_mobile">Cep</string>
+    <string name="type_other">Diğer</string>
+    <string name="type_custom">Özel</string>
+    <string name="type_birthday">Doğum günü</string>
+    <string name="type_anniversary">Yıl dönümü</string>
+    <string name="type_main">Ana</string>
+    <string name="type_relationship_sibling">Kardeş</string>
+    <string name="type_relationship_brother">Erkek kardeş</string>
+    <string name="type_relationship_sister">Kız kardeş</string>
+    <string name="type_relationship_parent">Ebeveyn</string>
+    <string name="type_relationship_father">Baba</string>
+    <string name="type_relationship_mother">Anne</string>
+    <string name="type_relationship_child">Çocuk</string>
+    <string name="type_relationship_partner">Partner</string>
+    <string name="type_relationship_relative">Akraba</string>
+    <string name="type_relationship_work">İş</string>
+    <string name="type_relationship_friend">Arkadaş</string>
+    <string name="no_custom_label">Etiket yok</string>
+
+    <string name="create_contact">Kişi Oluştur</string>
+    <string name="define_custom_type">Özel tür tanımla</string>
+
+    <string name="navigation">Gezinme</string>
+    <string name="loading_contacts">Kişiler yükleniyor</string>
+    <string name="loading_contact">Kişi yükleniyor</string>
+    <string name="reload_data">Verileri yeniden yükle</string>
+    <string name="reload_contact">Kişiyi yeniden yükle</string>
+
+    <string name="personal_information">Kişisel bilgiler</string>
+    <string name="additional_information">Ek bilgiler</string>
+    <string name="first_name">Ad</string>
+    <string name="last_name">Soyad</string>
+    <string name="nickname">Takma ad</string>
+    <string name="middle_name">İkinci ad</string>
+    <string name="name_prefix">Ön ek</string>
+    <string name="name_suffix">Son ek</string>
+    <string name="first_name_colon">Ad:</string>
+    <string name="last_name_colon">Soyad:</string>
+    <string name="nickname_colon">Takma ad:</string>
+    <string name="middle_name_colon">İkinci ad:</string>
+    <string name="name_prefix_colon">Ön ek:</string>
+    <string name="name_suffix_colon">Son ek:</string>
+    <string name="image">Resim</string>
+    <string name="notes">Notlar</string>
+    <string name="contact_groups">Gruplar</string>
+    <string name="visibility">Görünürlük</string>
+    <string name="call_blocking">Arama engelleme</string>
+    <string name="block_contact">Kişiyi engelle</string>
+    <string name="block_contact_info_title">Engellenen kişi</string>
+    <string name="block_contact_info_text">\"Engellendi\" olarak işaretlenen kişilerin aramaları otomatik olarak engellenir.</string>
+    <string name="contact_blocked">Kişi engellendi</string>
+    <string name="settings_entry_allow_blocking_contacts">Kişi engellemeye izin ver</string>
+    <string name="visibility_colon">Görünürlük:</string>
+
+    <string name="phone_number">Telefon numarası</string>
+    <string name="phone_numbers">Telefon numaraları</string>
+    <string name="email_address">E-posta adresi</string>
+    <string name="email_addresses">E-posta adresleri</string>
+    <string name="physical_address">Adres</string>
+    <string name="physical_addresses">Adresler</string>
+    <string name="website">Web sitesi</string>
+    <string name="websites">Web siteleri</string>
+    <string name="relationship">İlişki</string>
+    <string name="relationships">İlişkiler</string>
+    <string name="event">Etkinlik</string>
+    <string name="events">Etkinlikler</string>
+    <string name="month">Ay</string>
+    <string name="day">Gün</string>
+    <string name="year_optional">Yıl (isteğe bağlı)</string>
+    <string name="invalid_date">Geçersiz tarih</string>
+    <string name="add_event_date">Etkinlik tarihi ekle</string>
+    <string name="edit_event_date">Etkinlik tarihini düzenle</string>
+    <string name="no_year">Yıl yok</string>
+    <string name="company">Şirket</string>
+    <string name="companies">Şirketler</string>
+
+    <string name="no_contact_groups_set">Bu kişi hiçbir grupta değil.</string>
+    <string name="no_contact_groups_exist">Henüz kişi grubu tanımlanmadı. Lütfen bir tane oluşturun.</string>
+    <string name="add_contact_to_groups_title">Gruplara Ekle</string>
+    <string name="contact_groups_load_error">Kişi grupları yüklenemedi, lütfen tekrar deneyin.</string>
+    <string name="create_contact_group">Kişi Grubu Oluştur</string>
+    <string name="contact_group">Kişi Grubu</string>
+    <string name="filter">Filtrele</string>
+    <string name="clear_filter">Filtreyi temizle</string>
+    <string name="new_contact_group_title">Yeni Kişi Grubu</string>
+    <string name="contact_group_name">Grup adı / etiketi</string>
+    <string name="contact_group_notes">Notlar</string>
+    <string name="contact_group_validation_name_empty">Lütfen bir grup adı girin.</string>
+    <string name="contact_group_validation_name_duplicate">Bu adda bir grup zaten var.</string>
+    <string name="edit_contact_group_title">Kişi Grubunu Düzenle</string>
+    <string name="delete">Sil</string>
+    <string name="delete_contact_group_title">Kişi Grubunu Sil</string>
+    <string name="delete_contact_group_text">\"%1$s\" kişi grubunu silmek istediğinizden emin misiniz?\n\nİçindeki kişiler silinmez, yalnızca gruptan çıkarılır.</string>
+    <string name="no_contact_groups_defined">Henüz kişi grubu yok. Oluşturmak için + düğmesine dokunun.</string>
+    <string name="public_contact_groups_not_implemented">Üzgünüz, herkese açık kişilerin gruplarını yönetmek henüz desteklenmiyor.</string>
+    <string name="number_of_contacts">Kişi sayısı</string>
+
+    <string name="add_contact_image">Kişi resmi ekle</string>
+    <string name="change_contact_image">Kişi resmini değiştir</string>
+    <string name="remove_contact_image">Kişi resmini kaldır</string>
+    <string name="delete_contact_image_confirmation_title">Kişi Resmini Sil</string>
+    <string name="delete_contact_image_confirmation_text">Bu resmi kişiden kaldırmak istediğinizden emin misiniz?\n\nAsıl resim başka bir yerde kayıtlı değilse geri getirilemez.</string>
+
+    <string name="contact_list_bulk_mode_title">%1$s öğe seçildi</string>
+
+    <string name="show_additional_fields">Ek alanları göster</string>
+    <string name="whatsapp_confirmation_title">WhatsApp açılsın mı?</string>
+    <string name="whatsapp_confirmation_text">Bu numarayla WhatsApp\'ta sohbet açmak istediğinizden emin misiniz?\n\nBu işlem ilgili telefon numarasını WhatsApp ile paylaşır.\n\nBaşka hiçbir kişi bilgisi paylaşılmaz.</string>
+
+    <string name="generic_unknown_error">Bir şeyler ciddi şekilde ters gitti. İstenen işlem düzgün yapılamadı.</string>
+
+    <string name="saving_data_error">Bir şeyler ters gitti:\n\n%1$s \n\nBu nedenle veriler kaydedilemedi.</string>
+    <string name="data_validation_errors">Doğrulama hataları</string>
+    <string name="contact_validation_error_name_empty">Ad veya soyaddan en az biri girilmelidir.</string>
+    <string name="saving_data_error_change_to_new_contact">Mevcut kişi bulunamadığı için değiştirilemedi. Bunun yerine yeni kişi olarak oluşturulsun mu?</string>
+
+    <string name="discard_changes_title">Değişiklikleri Sil</string>
+    <string name="discard_changes_text">Kaydedilmemiş tüm değişiklikleri silmek istediğinizden emin misiniz?</string>
+
+    <string name="select_all">Tümünü seç</string>
+    <string name="deselect_all">Seçimi kaldır</string>
+
+    <string name="delete_contact">Kişiyi Sil</string>
+    <string name="delete_contact_title">Kişiyi Sil</string>
+    <string name="delete_contact_text">Silinen kişiler geri getirilemez. Bu kişiyi silmek istediğinizden emin misiniz?</string>
+    <string name="delete_contact_error">Bir şeyler ters gitti. Kişi silinemedi.</string>
+    <string name="create_as_new_contact">Yeni olarak oluştur</string>
+
+    <string name="delete_contacts">Kişileri Sil</string>
+    <string name="delete_contacts_title">Kişileri Sil</string>
+    <string name="delete_contacts_text">Silinen kişiler geri getirilemez. Bu %1$s kişiyi silmek istediğinizden emin misiniz?</string>
+    <string name="delete_contacts_progress">Kişiler siliniyor</string>
+    <string name="delete_contacts_partial_error">Bir şeyler ters gitti. Silinmek istenen %2$s kişiden %1$s tanesi silinemedi.</string>
+    <string name="delete_contacts_full_error">Bir şeyler ters gitti. Hiçbir kişi silinemedi.</string>
+
+    <string name="make_contact_secret">Kişiyi \'Gizli\' yap</string>
+    <string name="make_contact_secret_title">Kişiyi \'Gizli\' yap</string>
+    <string name="make_contact_secret_text">Bir kişiyi \'Gizli\' yapmak, onun bu uygulamaya kopyalanıp ardından Android\'in herkese açık rehberinden silinmesi demektir.\n\nBu adımdan önce, bu uygulamadaki kişi ayrıntılarında eksik bilgi olmadığını kontrol edin.\n\nGüvende olmak için önce telefonunuzun kendi rehber uygulamasıyla yedek almanızı da öneririz.</string>
+
+    <string name="make_contacts_secret">Kişileri \'Gizli\' yap</string>
+    <string name="make_contacts_secret_title">Kişileri \'Gizli\' yap</string>
+
+    <string name="make_contact_public">Kişiyi \'Herkese açık\' yap</string>
+    <string name="make_contact_public_title">Kişiyi \'Herkese açık\' yap</string>
+    <string name="make_contact_public_text">Bir kişiyi \'Herkese açık\' yapmak, onun Android\'in herkese açık rehberine kopyalanıp ardından bu uygulamadan silinmesi demektir.</string>
+
+    <string name="make_contacts_public">Kişileri \'Herkese açık\' yap</string>
+    <string name="make_contacts_public_title">Kişileri \'Herkese açık\' yap</string>
+
+    <string name="type_change_progress">Kişi görünürlüğü değiştiriliyor</string>
+    <string name="type_change_partial_error">Bir şeyler ters gitti. Değiştirilmek istenen %2$s kişiden %1$s tanesi değiştirilemedi.</string>
+    <string name="type_change_full_error">Bir şeyler ters gitti. Hiçbir kişi değiştirilemedi.</string>
+
+    <string name="type_change_create_new_contact_error">Yeni kişi oluşturulamadı. Veri kaybını önlemek için eski kişi silinmedi.</string>
+    <string name="type_change_delete_old_contact_error">Eski kişi silinemedi ancak yeni kişi oluşturuldu. Eskisini artık elle silebilirsiniz.</string>
+
+    <string name="type_change_error">Kişinin türü değiştirilirken bir hata oluştu ve kişi değiştirilemedi. Veri kaybını önlemek için eski kişi olduğu gibi bırakıldı.</string>
+    <string name="type_change_batch_error">%1$s kişinin türü değiştirilirken %2$s kişide işlem başarısız oldu.\nNedeni: %3$s doğrulama hatası ve %4$s başka hata.\n\nVeri kaybını önlemek için hata alan eski kişiler silinmedi.</string>
+
+    <string name="send_sms">SMS gönder</string>
+    <string name="send_whatsapp_message">WhatsApp mesajı gönder</string>
+    <string name="deeplink_failed_no_appropriate_app">Bu işlem için uygun uygulama bulunamadı.</string>
+
+    <string name="whatsapp_error_not_installed">WhatsApp yüklü görünmüyor.</string>
+    <string name="whatsapp_error_number_format_invalid">Lütfen telefon numarasını ülke koduyla başlayan uluslararası biçime getirin, ör. Türkiye için +90.</string>
+    <string name="whatsapp_error_navigation_failed_title">Yönlendirme Başarısız</string>
+    <string name="whatsapp_error_navigation_failed">WhatsApp\'a geçiş bilinmeyen bir nedenle başarısız oldu. Lütfen tekrar deneyin.</string>
+
+    <string name="show_caller_information_title">Arayan bilgisi gösterilsin mi?</string>
+    <string name="show_caller_information_text">Gelen aramada arayan bilgisini göstermek için bazı izinler gerekir.\n\nBu izinler yalnızca gelen numaraları kayıtlı kişilerle eşleştirmek için kullanılır.</string>
+    <string name="activate_feature">Bu özelliği şimdi etkinleştirmek ister misiniz?</string>
+
+    <string name="privacy_advertisement_id_title">Reklam Kimliği</string>
+    <string name="advertisement_id_information_text">Play Store\'da uygulamanın cihazınızın \"Reklam Kimliği\"ne eriştiğini fark etmiş olabilirsiniz. Gizlilik odaklı bir uygulamada bunun istenmeyen bir durum olduğunun farkındayız.\n\nNe yazık ki \"Crashlytics\" altyapısının hata raporu alabilmesi için bu kimlik gerekiyor. Raporlar olmadan uygulamadaki hataları düzeltemeyiz. Kimlik uygulamada başka hiçbir amaçla kullanılmaz: reklam yok, izleme yok.\n\nYine de gizliliğiniz için sistem ayarlarından cihazınızın reklam kimliğini silmenizi öneririz.</string>
+
+    <string name="show_android_contacts">Herkese açık kişiler gösterilsin mi?</string>
+    <string name="show_android_contacts_text">\"Normal\" Android rehberindeki kişileri de yönetmek için bazı izinler gerekir.\n\nBu uygulamayı yalnızca gizli kişileriniz için kullanacaksanız bu izinler gerekmez.</string>
+
+    <string name="incoming_call_title">Gelen arama</string>
+    <string name="incoming_call_text_single_match">\"%1$s\" sizi arıyor.</string>
+    <string name="incoming_call_text_multiple_matches">%1$s veya %2$s sizi arıyor. %3$s numarası bu kişilerin hepsiyle eşleşiyor.</string>
+    <string name="incoming_call_channel_title">Gelen arama</string>
+    <string name="incoming_call_channel_description">Gelen aramalar kayıtlı kişilerle eşleştiğinde kullanıcıyı bilgilendiren bildirimler.</string>
+    <string name="blocked_call_notification_title">Gelen arama engellendi</string>
+    <string name="blocked_call_notification_text">Numara engelli olduğu veya rehberinizde bulunmadığı için %1$s araması engellendi.</string>
+
+    <string name="about_app_title">Uygulama Hakkında</string>
+    <string name="about_app_description">Bu uygulamanın amacı, cihazdaki diğer uygulamalarla paylaşılmaması gereken kişileri saklamaktır.</string>
+    <string name="contact_developers_title">Geliştiricilere Ulaşın</string>
+    <string name="contact_developers_text">Uygulamayı geliştirmeye yönelik geri bildirimlerden her zaman memnuniyet duyarız.</string>
+    <string name="play_store_entry">PlayStore sayfası</string>
+    <string name="in_app_review">Uygulamayı puanla</string>
+    <string name="github_page">Github sayfası</string>
+    <string name="user_guide">Kullanım Kılavuzu</string>
+    <string name="technical_explanations">Teknik ayrıntıların açıklaması</string>
+    <string name="report_error_github">Github\'da hata bildir</string>
+    <string name="report_error">Hata bildir</string>
+    <string name="write_email">E-posta yaz</string>
+    <string name="privacy_title">Gizlilik Bildirimi</string>
+    <string name="legal_disclaimer_title">Yasal Uyarı</string>
+    <string name="legal_disclaimer_text">Yazılım olduğu gibi sunulur. Geliştiriciler, kullanımından doğacak hiçbir zarar veya kayıptan sorumluluk kabul etmez.</string>
+    <string name="legal_disclaimer_whatsapp_title">WhatsApp</string>
+    <string name="legal_disclaimer_whatsapp_text">Geliştiricilerin WhatsApp veya ana şirketiyle hiçbir bağlantısı yoktur. Uygulama içinden WhatsApp açma işlevi yalnızca WhatsApp\'ın sunduğu herkese açık API\'lere dayanır.\n\nBir telefon numarasını WhatsApp\'ta açan düğmelere dokunmadığınız sürece WhatsApp ile veri paylaşılmaz.\nDokunursanız paylaşılan tek bilgi o numaradır. O durumda bile kişinin başka bilgisi (ör. ad, e-posta, notlar, diğer numaralar) paylaşılmaz.</string>
+
+    <string name="permissions">İzinler</string>
+    <string name="app_introduction_description">\"Private Contacts\"a hoş geldiniz.\n\nBu uygulamanın amacı, cihazınızdaki diğer uygulamalarla paylaşmak istemediğiniz kişileri saklayabilmenizdir.\n\nHer kişi için diğer uygulamalarla paylaşılıp paylaşılmayacağını ayrı ayrı belirleyebilirsiniz.</string>
+
+    <string name="review_dialog_title">Kullanıcı Geri Bildirimi</string>
+    <string name="review_dialog_text">Bu uygulamayı ücretsiz kullanmaktan memnunsanız 5 yıldızlı bir yorumla bizi desteklemenize seviniriz.</string>
+    <string name="review_dialog_secondary_text">Yorum yazmak için uygun bir zaman mı?</string>
+
+    <string name="light_theme">Açık</string>
+    <string name="dark_theme">Koyu</string>
+    <string name="system_default">Sistem varsayılanı</string>
+
+    <string name="language_english">İngilizce</string>
+    <string name="language_german">Almanca</string>
+    <string name="language_spanish">İspanyolca</string>
+    <string name="language_french">Fransızca</string>
+    <string name="language_italian">İtalyanca</string>
+    <string name="language_turkish">Türkçe</string>
+
+    <string name="settings_category_ux">Görünüm</string>
+    <string name="settings_category_contacts">Kişi listesi</string>
+    <string name="settings_category_default_values">Varsayılan değerler</string>
+    <string name="settings_category_miscellaneous">Çeşitli</string>
+    <string name="settings_category_security">Güvenlik</string>
+    <string name="settings_category_periodic_backup">Düzenli Yedekleme</string>
+    <string name="settings_category_call_detection">Arama algılama</string>
+    <string name="settings_category_call_detection_excuse">Ne yazık ki arama algılama Android 9 sürümünde kullanılamıyor. Kısacası Google gerekli izinleri karmakarışık hale getirdi. Bu yüzden özellik 9 dışındaki tüm Android sürümlerinde çalışıyor. Özür dileriz.</string>
+    <string name="settings_category_privacy">Gizlilik</string>
+
+    <string name="settings_info_dialog_call_detection">Ne yazık ki arama algılama telefon üreticisine ve Android sürümüne çok bağlıdır.\n\nBu nedenle bu özellik şu anda uygulamanın geri kalanı kadar güvenilir değildir. Garip veya hatalı bir davranış görürseniz bize bildirin (\"Hakkında\" ekranına bakın).\n\nVerdiğimiz rahatsızlık için özür dileriz.</string>
+    <string name="settings_info_dialog_android_contacts_permission">Bu izni Android izin penceresinde daha önce reddettiyseniz bazı Android sürümleri bir daha sormaz, sonraki istekleri otomatik reddeder.\n\nBu durumda sistem ayarlarına gidip \"uygulamalar\" bölümünü açmanız, bu uygulamayı seçmeniz ve izni orada vermeniz gerekir.\n\nVerdiğimiz rahatsızlık için özür dileriz.</string>
+
+    <string name="settings_entry_app_theme">Uygulama teması</string>
+    <string name="settings_entry_app_language">Uygulama dili</string>
+    <string name="settings_entry_add_safe_area_padding">Yalnızca güvenli alanları kullan</string>
+    <string name="settings_entry_add_safe_area_padding_description">Tüm içeriğin görünür ve dokunulabilir olması için kenarlara boşluk ekle.</string>
+    <string name="settings_entry_second_tab">İkinci sekme</string>
+    <string name="settings_entry_second_tab_description">İlk sekme yalnızca gizli kişileri gösterir. Bu ayar ikinci sekmede ne gösterileceğini belirler.</string>
+    <string name="settings_entry_order_by_first_name">Ada göre sırala</string>
+    <string name="settings_entry_show_contact_types_on_contact_list">Kişi listesinde kişi türünü göster</string>
+    <string name="settings_entry_show_extra_buttons_in_edit_screen">Düzenleme ekranında ek kaydet düğmesi göster</string>
+    <string name="settings_entry_invert_top_and_bottom_bars">Gezinme çubuğunu ekranın altında göster</string>
+    <string name="settings_entry_show_whatsapp_buttons">WhatsApp düğmelerini göster</string>
+    <string name="settings_entry_show_whatsapp_buttons_description">Kişi ayrıntısı ekranında WhatsApp sohbeti başlatan düğmeler göster.</string>
+    <string name="settings_entry_default_contact_type">Kişi türü</string>
+    <string name="settings_entry_default_external_contact_account">Rehber hesabı</string>
+    <string name="settings_entry_default_contact_type_description">Herkese açık kişiler telefondaki diğer uygulamalarla paylaşılır. Gizli kişiler paylaşılmaz.</string>
+    <string name="settings_entry_default_external_contact_account_description">Herkese açık kişiler cihazda veya ör. Google hesabınızda saklanabilir.</string>
+    <string name="settings_entry_call_detection">Gelen aramaları kişilerle eşleştir</string>
+    <string name="settings_entry_call_detection_description">Gelen aramalar kayıtlı kişilerle eşleştirilip bildirim gösterilir.</string>
+    <string name="settings_entry_show_calls_on_lockscreen">Kilit ekranında bilgi göster</string>
+    <string name="settings_entry_show_calls_on_lockscreen_description">Arayanın kişi bilgilerini kilit ekranında da göster.</string>
+    <string name="settings_entry_block_unknown_calls">Bilinmeyen numaraları engelle</string>
+    <string name="settings_entry_block_unknown_calls_description">Rehberinizde olmayan numaralardan gelen aramaları engelle.\nHem herkese açık hem gizli kişiler dikkate alınır.</string>
+    <string name="settings_entry_block_unknown_calls_info_dialog_title">Bilinmeyen Aramaları Engelleme</string>
+    <string name="settings_entry_block_unknown_calls_info_dialog_message">Bilinmeyen numaraları engellemek için uygulama hem gizli hem herkese açık kişilerinizdeki numaralara bakmalıdır.\n\nBunun için telefon rehberinizi okuma izni gerekir. İzin olmadan bir numaranın tanıdık olup olmadığı güvenle belirlenemez ve gereğinden fazla arama engellenebilir.\n\nBu yüzden özellik yalnızca izin verirseniz kullanılabilir. Özür dileriz.</string>
+    <string name="settings_entry_show_android_contacts">Herkese açık kişileri göster</string>
+    <string name="settings_entry_show_android_contacts_description">Normal Android rehberindeki kişileri de göster.</string>
+    <string name="settings_entry_show_third_party_contact_accounts">Üçüncü taraf rehber hesaplarını göster</string>
+    <string name="settings_entry_show_third_party_contact_accounts_description">Google ve telefonun yerel rehberi dışındaki hesapları da göster.</string>
+    <string name="settings_entry_show_third_party_accounts_warning_dialog_title">Üçüncü Taraf Hesapları Etkinleştir</string>
+    <string name="settings_entry_show_third_party_accounts_warning_dialog_message">Dikkat: Bu ayar tehlikelidir ve yalnızca ne yaptığınızı biliyorsanız açılmalıdır!\n\nAçarsanız herkese açık kişileri saklamak için HERHANGİ bir hesabı seçebilirsiniz.\n\nSorun şu ki uygulama bir hesabın kişilerinizi gerçekten saklayıp saklayamayacağını güvenle belirleyemez.\n\nBunu desteklemeyen bir hesaba kişi kaydetmeye çalışırsanız verilerinizi kaybedebilirsiniz.\n\nDevam etmek istiyor musunuz?</string>
+    <string name="settings_entry_show_third_party_accounts_info_dialog_title">Üçüncü Taraf Rehber Hesapları</string>
+    <string name="settings_entry_show_third_party_accounts_info_dialog_message">Herkese açık bir kişi oluşturduğunuzda veya gizli bir kişiyi herkese açık yaptığınızda, kişinin saklanacağı hesabı (ör. Google) seçmeniz gerekir.\n\nBu gelişmiş özellik yalnızca Google ve telefonun yerel rehberi yerine üçüncü taraf sağlayıcıların hesaplarını da seçmenizi sağlar.</string>
+    <string name="settings_entry_error_reports">Anonim hata raporu gönder</string>
+    <string name="settings_entry_error_reports_description">Hata raporları olmadan uygulamanın çöktüğünü bilemeyiz, dolayısıyla bu hataları düzeltemeyiz.</string>
+    <string name="settings_entry_use_alternative_icon">Uygulama adını ve simgesini gizle</string>
+    <string name="settings_entry_use_alternative_icon_description">Amacını gizlemek için uygulamada farklı bir ad ve simge kullan (deneysel).</string>
+    <string name="settings_entry_use_alternative_icon_info_dialog_text">Amacını gizlemek için ana ekranda ve uygulama listesinde farklı bir ad ve simge kullanın. Uyarı: Gerçek ad ve simge sistem ayarlarında görünmeye devam eder.\n\nUygulama hesap makinesi simgesiyle \"Hesap Makinesi\" adını alır.\n\nBu ayarı değiştirmek uygulamayı kapatabilir.</string>
+    <string name="settings_use_alternative_icon_and_name_success_confirmation">Uygulamanın simgesi ve adı değiştirildi</string>
+    <string name="settings_use_alternative_icon_and_name_failure_confirmation">Uygulamanın simgesi ve adı değiştirilemedi</string>
+
+    <string name="settings_entry_default_vcard_version">VCF Sürümü</string>
+    <string name="settings_entry_default_vcard_version_description">Kişiler VCF biçiminde dışa aktarılabilir.</string>
+
+    <string name="settings_action_copy_logs">Günlükleri panoya kopyala</string>
+    <string name="export_logfile_today">Bugünün günlüklerini dışa aktar</string>
+    <string name="log_file_exported">Günlükler dışa aktarıldı.</string>
+    <string name="log_file_export_failed">Günlükler dışa aktarılamadı.</string>
+
+    <string name="settings_entry_enable_authentication">Uygulama kilidi</string>
+    <string name="settings_entry_enable_authentication_description">Uygulamayı kullanmadan önce kimlik doğrulaması iste.</string>
+    <string name="settings_entry_enable_authentication_info_dialog">Bu seçenek açıkken kimlik doğrulamak için Android ekran kilidi kullanılır.\n\nYalnızca sistem ayarlarında ekran kilidi tanımlıysa kullanılabilir.</string>
+
+    <string name="settings_action_restore_default">Varsayılan ayarlara dön</string>
+    <string name="settings_action_restore_default_confirmation">Tüm ayarları varsayılan değerlerine döndürmek istediğinizden emin misiniz?</string>
+
+    <string name="settings_action_reset_database">Kişi veritabanını sıfırla</string>
+    <string name="settings_action_reset_database_confirmation">Tüm gizli kişileri silmek istediğinizden emin misiniz? Diğer uygulamalarla paylaşılan kişiler etkilenmez ama gizli olanların hepsi silinir.</string>
+
+    <string name="resetting_database">Veritabanı sıfırlanıyor</string>
+    <string name="resetting_database_successful">Veritabanı sıfırlandı.</string>
+    <string name="resetting_database_failed">Veritabanı sıfırlanamadı. Tekrar deneyin veya hatayı geliştiricilere bildirin. Olmazsa sistem ayarlarından uygulamanın tüm verilerini silebilirsiniz. Bu, veritabanını kesin olarak siler.\n\nVerdiğimiz rahatsızlık için özür dileriz.</string>
+    <string name="run_in_background">Arka planda çalıştır</string>
+    <string name="version">Sürüm</string>
+
+    <string name="secret_contacts_tab_title">Gizli Kişiler</string>
+    <string name="all_contacts_tab_title">Tüm Kişiler</string>
+    <string name="public_contacts_tab_title">Açık Kişiler</string>
+    <string name="secret_contact_groups_tab_title">Gizli Gruplar</string>
+    <string name="public_contact_groups_tab_title">Açık Gruplar</string>
+
+    <string name="target_account">Hedef hesap</string>
+    <string name="app_internal">Bu uygulamada</string>
+    <string name="local_phone_contacts">Telefondaki yerel rehber</string>
+
+    <string name="import_export_permission_required_title">İzin Gerekli</string>
+    <string name="import_export_permission_required_explanation">Bu işlem Android rehberine erişim izni gerektirir.</string>
+
+    <string name="import_title">İçe Aktar</string>
+    <string name="import_contacts">Kişileri içe aktar</string>
+    <string name="replace_existing_contacts_label">Eşleşen kişileri değiştir</string>
+    <string name="replace_existing_contacts_description">İçe aktarılanlardan biriyle eşleşen (aynı ad ve kimlik) mevcut kişiyi değiştir.</string>
+    <string name="select_file_to_import">İçe aktarılacak .vcf dosyasını seç</string>
+    <string name="import_contacts_as">Kişileri şu türde aktar</string>
+    <string name="import_contacts_progress">Kişiler içe aktarılıyor</string>
+    <string name="import_complete_title">İçe aktarma tamamlandı</string>
+    <string name="import_failed_title">İçe aktarma başarısız</string>
+    <string name="decryption_failed_invalid_password">Girilen parola geçersiz</string>
+    <string name="decryption_failed_invalid_file">Dosya geçersiz veya bozuk, şifresi çözülemiyor</string>
+    <string name="decryption_failed">Şifre çözülemedi, lütfen tekrar deneyin</string>
+    <string name="file_is_empty">Dosya boş</string>
+    <string name="file_reading_failed">Dosya okunamadı</string>
+    <string name="vcf_parsing_failed">Dosyadaki VCF okunamadı</string>
+    <string name="newly_imported_contacts">Yeni aktarılan kişiler: %s</string>
+    <string name="replaced_existing_contacts">Değiştirilen kişiler: %s</string>
+    <string name="vcf_parsing_errors">VCF hataları:</string>
+    <string name="import_errors">İçe aktarma hataları: %s</string>
+    <string name="import_validation_errors">İçe aktarma doğrulama hataları: %s</string>
+    <string name="import_error_details_title">Hata Ayrıntıları</string>
+    <string name="import_show_error_details">Hata ayrıntılarını göster</string>
+    <string name="import_show_result_overview">Sonuç özetini göster</string>
+    <string name="import_failed_contacts">İçe aktarılamayan kişiler</string>
+
+    <string name="file_picker_error">Dosya gezgini açılamadı, dosya seçilemiyor.\nTelefonunuz bu işlemi desteklemiyor gibi görünüyor. Özür dileriz.</string>
+
+    <string name="export_title">Dışa Aktar</string>
+    <string name="export_contact">Kişiyi dışa aktar</string>
+    <string name="export_contacts">Kişileri dışa aktar</string>
+    <string name="select_file_to_export_to">Aktarılacak .vcf dosyasını seç</string>
+    <string name="contact_type_to_export">Şu türdeki kişileri aktar</string>
+    <string name="export_file_selected">Dışa aktarma dosyası seçildi</string>
+    <string name="file_writing_failed">Dosya yazılamadı</string>
+    <string name="no_contacts_to_export">Hiçbir kişi dışa aktarılamadı</string>
+    <string name="export_failed_title">Dışa aktarma başarısız</string>
+    <string name="vcf_serialization_failed">Kişiler VCF\'e yazılamadı</string>
+    <string name="export_contacts_progress">Kişiler dışa aktarılıyor</string>
+    <string name="export_complete_title">Dışa aktarma tamamlandı</string>
+    <string name="export_failed_contacts">Dışa aktarılamayan kişiler</string>
+
+    <string name="backup_title">Düzenli Yedekleme</string>
+    <string name="backup_frequency_label">Yedekleme sıklığı</string>
+    <string name="backup_frequency_disabled">Kapalı</string>
+    <string name="backup_frequency_daily">Günlük</string>
+    <string name="backup_frequency_weekly">Haftalık</string>
+    <string name="backup_frequency_monthly">Aylık</string>
+    <string name="backup_contact_type_label">Yedeklenecek kişiler</string>
+    <string name="backup_contact_type_all">Tüm Kişiler</string>
+    <string name="backup_contact_type_secret">Yalnızca gizli</string>
+    <string name="backup_contact_type_public">Yalnızca herkese açık</string>
+    <string name="backup_folder_label">Yedek klasörü</string>
+    <string name="backup_number_to_keep_label">Saklanacak yedek sayısı</string>
+    <string name="backup_delete_old_failed_warning">Eski yedekler silinemedi</string>
+    <string name="backup_number_to_keep_all">Tümü</string>
+    <string name="backup_number_to_keep_5">5</string>
+    <string name="backup_number_to_keep_10">10</string>
+    <string name="backup_number_to_keep_30">30</string>
+    <string name="backup_number_to_keep_50">50</string>
+    <string name="backup_folder_not_selected">Klasör seçilmedi</string>
+    <string name="backup_folder_select">Klasör seç</string>
+    <string name="backup_trigger_once_label">Şimdi yedekle</string>
+    <string name="backup_trigger_once_announcement">Yedekleme 10 sn içinde başlayacak</string>
+    <string name="backup_notification_channel_name">Yedekleme Hizmeti</string>
+    <string name="backup_notification_channel_description">Kişiler yedeklenirken gösterilen bildirimler</string>
+    <string name="backup_notification_title">Yedekleme sürüyor</string>
+    <string name="backup_notification_text">Kişileriniz yedekleniyor</string>
+    <string name="backup_messages_dialog_title">Yedekleme Bildirimleri</string>
+    <string name="backup_folder_not_configured_warning">Otomatik yedekleme atlandı: yedek klasörü ayarlanmamış.</string>
+    <string name="backup_folder_not_writable_error">Otomatik yedekleme başarısız: yedek klasörüne yazılamıyor.</string>
+    <string name="backup_export_failed_error">Otomatik yedekleme %1$s kişiler aktarılırken başarısız oldu.</string>
+    <string name="backup_completed_with_failures_warning">Otomatik yedekleme tamamlandı ancak bazı kişiler aktarılamadı.</string>
+    <string name="backup_permission_missing_warning">Otomatik yedekleme herkese açık kişiler için atlandı: rehber okuma izni verilmemiş.</string>
+    <string name="backup_file_creation_failed_error">Otomatik yedekleme başarısız: yedek dosyası oluşturulamadı.</string>
+    <string name="backup_worker_failed_unexpectedly_error">%1$s beklenmedik şekilde başarısız oldu.</string>
+    <string name="backup_encryption_enabled_label">Yedekleri şifrele</string>
+    <string name="backup_encryption_enabled_description">Yedek dosyalarını parolayla koru</string>
+    <string name="backup_encryption_info_dialog_title">Şifreli Yedekler</string>
+    <string name="backup_encryption_info_dialog_message">Yedek dosyaları seçtiğiniz bir parolayla korunabilir.\n\nÖNEMLİ: Parola sıfırlama yoktur. Parolayı unutursanız şifreli yedeklerdeki veriler kalıcı olarak kaybolur ve kurtarılamaz.</string>
+    <string name="backup_encryption_password_dialog_title">Yedek Şifreleme Parolası</string>
+    <string name="backup_encryption_password_label">Parola</string>
+    <string name="backup_encryption_password_confirmation_label">Parolayı Doğrula</string>
+    <string name="password_confirmation_mismatch_error">Parolalar aynı olmalı</string>
+    <string name="backup_encryption_password_empty_error">Şifrelemeyi açmak için bir parola girin.</string>
+    <string name="backup_encryption_password_recovery_failed_error">Düzenli yedeklerin şifreleme parolası geri alınamadı. Şifreleme kapatıldı: yeniden açmak için yeni bir parola belirleyin.</string>
+    <string name="backup_manage_in_settings_description">Düzenli yedekleme Ayarlar ekranından yapılandırılabilir.</string>
+    <string name="backup_go_to_settings">Ayarlara Git</string>
+    <string name="backup_validate_description">Yedekleri ve dışa aktarımları, içindeki kişileri içe aktarmadan doğrulayın.</string>
+    <string name="backup_validate_button">Yedeği Doğrula</string>
+    <string name="backup_validate_progress">Yedek dosyası doğrulanıyor</string>
+    <string name="backup_validate_failed_title">Doğrulama Başarısız</string>
+    <string name="backup_validate_success_title">Doğrulama Başarılı</string>
+    <string name="backup_validate_contacts_found">Bulunan kişi: %1$d</string>
+    <string name="backup_validate_parsing_errors">Okuma hatası: %1$d</string>
+    <string name="backup_decryption_password_dialog_title">Şifre Çözme Parolasını Girin</string>
+
+    <string name="drive_backup_title">Google Drive Yedeği</string>
+    <string name="drive_backup_description">Ek güvenlik için yerel yedekleri Google Drive\'a yükle</string>
+    <string name="drive_backup_info_dialog_title">Google Drive Yedeği</string>
+    <string name="drive_backup_info_dialog_message">Her türün en yeni yerel yedeği düzenli olarak Google Drive\'a yüklenir.\n\nDaha iyi gizlilik için Google Drive yedeğini yalnızca yedek şifrelemeyle birlikte açmanızı öneririz.\n\nUygulama yedekleri için Google Drive\'ınızda yeni bir klasör oluşturur. Başka hiçbir dosya veya klasöre dokunulmaz.\n\nGoogle Drive yedeğini kapatmak Drive\'daki mevcut yedekleri silmez.\n\nBaşka bir Google Drive hesabına geçmek için özelliği kapatıp yeniden açın.\n\nDrive hesabının e-posta adresi yalnızca burada göstermek için cihazda saklanır, hiçbir sunucuya gönderilmez.</string>
+    <string name="drive_backup_enabled_label">Yedekleri Google Drive\'a yükle</string>
+    <string name="drive_backup_enabled_description">Yerel yedekleri otomatik olarak Google Drive\'a yükle</string>
+    <string name="drive_backup_account_label">Google Hesabı</string>
+    <string name="drive_backup_account_not_selected">Hesap seçilmedi</string>
+    <string name="drive_backup_account_select">Hesap seç</string>
+    <string name="drive_backup_folder_label">Drive klasörü</string>
+    <string name="drive_backup_folder_open_failed">Google Drive klasörü açılamadı.</string>
+    <string name="backup_last_run_label">Son yedekleme tarihi</string>
+    <string name="backup_last_run_never">Hiç</string>
+    <string name="drive_backup_folder_creating">Klasör oluşturuluyor...</string>
+    <string name="drive_backup_folder_not_configured_warning">Google Drive yedeği atlandı: Drive klasörü ayarlanmamış.</string>
+    <string name="drive_backup_account_not_signed_in_error">Google Drive yedeği başarısız: oturum açılmış Google hesabı yok.</string>
+    <string name="drive_backup_local_folder_not_configured_warning">Google Drive yedeği atlandı: yerel yedek klasörü ayarlanmamış.</string>
+    <string name="drive_backup_local_folder_unreadable_error">Google Drive yedeği başarısız: yerel yedek klasörü okunamıyor.</string>
+    <string name="drive_backup_no_local_file_warning">%1$s kişiler için yerel yedek dosyası bulunamadı.</string>
+    <string name="drive_backup_upload_failed_error">Google Drive yedeği beklenmedik şekilde başarısız oldu.</string>
+    <string name="drive_backup_upload_file_failed_error">Google Drive yedeği dosyayı yükleyemedi: %1$s</string>
+    <string name="drive_backup_sign_in_failed">Google hesabında oturum açılamadı.</string>
+    <string name="drive_backup_folder_creation_failed">Google Drive klasörü oluşturulamadı.</string>
+    <string name="drive_backup_setup_in_progress">Google Drive yedeği ayarlanıyor</string>
+    <string name="drive_backup_setup_failed_title">Google Drive kurulumu başarısız</string>
+    <string name="drive_backup_setup_error_authorization">Google Drive yetkilendirmesi başarısız. Lütfen tekrar deneyin.</string>
+    <string name="drive_backup_setup_error_consent">Google Drive onayı verilmedi. Tekrar deneyip gerekli izinleri verin.</string>
+    <string name="drive_backup_setup_error_email">Google hesabının e-postası alınamadı. Lütfen tekrar deneyin.</string>
+    <string name="drive_backup_setup_error_folder_access">Mevcut Google Drive klasörüne erişim denetlenemedi. Lütfen tekrar deneyin.</string>
+    <string name="drive_backup_setup_error_folder_creation">Google Drive\'da yedek klasörü oluşturulamadı. Lütfen tekrar deneyin.</string>
+    <string name="drive_backup_setup_error_unknown">Google Drive yedeği ayarlanırken beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.</string>
+    <string name="disable">Devre dışı bırak</string>
+    <string name="show_password">Parolayı göster</string>
+    <string name="hide_password">Parolayı gizle</string>
+
+    <string name="failed_to_select_file">Dosya seçilemedi</string>
+    <string name="new_something">Yeni</string>
+
+    <string name="vcard_v3_label">Sürüm 3</string>
+    <string name="vcard_v4_label">Sürüm 4</string>
+    <string name="vcard_version_label">VCF Sürümü</string>
+    <string name="vcard_versions_label">VCF Sürümleri</string>
+    <string name="vcard_v3_info_text">tüm rehber uygulamalarıyla uyumludur ancak her alanı desteklemez. Dışa aktarmada bazı veriler kaybolur.</string>
+    <string name="vcard_v3_info_text_relationships">- İlişkiler (ör. \'kız kardeş\')</string>
+    <string name="vcard_v3_info_text_events">- Etkinlikler/Tarihler (ör. \'yıl dönümü\')</string>
+    <string name="vcard_v4_info_text">tüm alanları destekler: dışa aktarmada veri kaybı olmaz. Ancak her rehber uygulaması okuyamaz.</string>
+
+    <string name="exported_contacts">Dışa aktarılan kişiler:</string>
+    <string name="failed_to_export_contacts">Başarısız kişiler:</string>
+    <string name="no_contact_name_fallback">[İsimsiz kişi]</string>
+
+    <string name="export_contact_title">Kişiyi dışa aktar</string>
+    <string name="export_contacts_title">Kişileri dışa aktar</string>
+    <string name="selected_for_export">seçildi</string>
+    <string name="contact_export_success">Kişi dışa aktarıldı.</string>
+    <string name="contacts_export_success">Kişiler dışa aktarıldı.</string>
+    <string name="export_contact_error">Bir şeyler ters gitti. Kişi dışa aktarılamadı.</string>
+    <string name="export_contacts_partial_error">Bir şeyler ters gitti. Aktarılmak istenen %2$s kişiden %1$s tanesi aktarılamadı.</string>
+    <string name="export_contacts_full_error">Bir şeyler ters gitti. Hiçbir kişi aktarılamadı.</string>
+
+    <string name="authentication_required_prompt_description">Bu uygulamaya erişmek için kimlik doğrulaması gerekir.</string>
+    <string name="enable_authentication_confirmation_title">Kimlik Doğrulama Ayarını Değiştir</string>
+    <string name="authentication_registration_prompt_description">Bu ayarları değiştirmek için kimlik doğrulaması gerekir.</string>
+    <string name="authentication_failed">Kimlik doğrulanamadı: erişim reddedildi.</string>
+    <string name="authentication_registration_failed_title">Kimlik doğrulama açılamadı</string>
+    <string name="authentication_registration_error_none_registered">Bu cihazda kimlik doğrulama yöntemi tanımlı değil.\n\nBu özellik için sistem ayarlarından biyometrik doğrulamayı, PIN\'i veya parolayı etkinleştirin.</string>
+    <string name="authentication_registration_error_unknown">Cihaz doğrulaması açılamadı: tekrar deneyin veya bize yazın.</string>
+
+    <string name="release_notes_dialog_title">Yenilikler</string>
+    <string name="release_notes_v84_1">Yeni özellikleri bildiren sürüm notları penceresi eklendi.</string>
+    <string name="release_notes_v84_2">Küçük hata düzeltmeleri.</string>
+    <string name="release_notes_v85">Almanca, İtalyanca, İspanyolca ve Fransızca çeviriler eklendi.</string>
+    <string name="release_notes_v87">Herkese açık kişileri cihazda kayıtlı tüm hesaplara kaydetme seçeneği eklendi. Önceden yalnızca Google hesapları ve yerel rehber kullanılabiliyordu.</string>
+    <string name="release_notes_v90">Bilinmeyen numaralardan gelen tüm aramaları engelleme seçeneği eklendi. Hem gizli hem herkese açık kişiler dikkate alınır.</string>
+    <string name="release_notes_v93">Ayarlara otomatik, düzenli yedekleme seçeneği eklendi.</string>
+    <string name="release_notes_v101">Düzenli yedekleri şifreleme özelliği eklendi.</string>
+    <string name="release_notes_v102_1">Eski düzenli yedekler artık uygulama tarafından otomatik temizlenebilir.</string>
+    <string name="release_notes_v102_2">Yedekler ve dışa aktarılan dosyalar artık içe aktarılmadan doğrulanabilir.</string>
+    <string name="release_notes_v104">Uygulama artık düzenli yedekleri Google Drive\'a otomatik yükleyebiliyor.</string>
+    <string name="release_notes_v111">Etkinlik ve tarih değerlerini düzenleme özelliği eklendi.</string>
+    <string name="release_notes_v113">Daha modern bir görünüm için Material 3\'e geçildi.</string>
+    <string name="release_notes_v117">Gizli kişi listesi artık kişi grubuna (etikete) göre filtrelenebilir.</string>
+    <string name="release_notes_v119">Kişi gruplarını (etiketleri) yönetmek için yeni ekran eklendi.</string>
+    <string name="release_notes_v122">Aramalarını engellemek için gizli kişileri engelli olarak işaretleme seçeneği eklendi.</string>
+    <string name="release_notes_v123_1">Ayarlanan Google Drive yedek klasörü artık doğrudan düzenli yedekleme ayarlarından açılabilir.</string>
+    <string name="release_notes_v123_2">Düzenli yedekleme ayarları artık son yedeklemenin tarihini gösteriyor.</string>
+</resources>

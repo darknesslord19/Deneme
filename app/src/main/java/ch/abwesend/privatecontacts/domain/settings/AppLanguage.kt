@@ -17,4 +17,5 @@ enum class AppLanguage(@param:StringRes val labelRes: Int, val locale: Locale?) 
     SPANISH(R.string.language_spanish, Locale("es")),
     FRENCH(R.string.language_french, Locale.FRENCH),
     ITALIAN(R.string.language_italian, Locale.ITALIAN),
+    TURKISH(R.string.language_turkish, Locale("tr")),
 }

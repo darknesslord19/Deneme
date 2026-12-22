@@ -303,6 +303,7 @@
     <string name="language_spanish">Espagnol</string>
     <string name="language_french">Français</string>
     <string name="language_italian">Italien</string>
+    <string name="language_turkish">Turc</string>
 
     <string name="settings_category_ux">Affichage</string>
     <string name="settings_category_contacts">Liste de contacts</string>
