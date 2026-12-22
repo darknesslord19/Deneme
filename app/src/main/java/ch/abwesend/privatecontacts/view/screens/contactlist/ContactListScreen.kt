@@ -41,6 +41,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ch.abwesend.privatecontacts.domain.model.contact.withAccountInformation
+import ch.abwesend.privatecontacts.domain.model.contact.ContactType
+import ch.abwesend.privatecontacts.domain.model.contact.ContactAccount
 import ch.abwesend.privatecontacts.R
 import ch.abwesend.privatecontacts.domain.lib.flow.ErrorResource
 import ch.abwesend.privatecontacts.domain.lib.flow.InactiveResource
@@ -238,7 +241,8 @@ object ContactListScreen {
                 alphabeticScrollbarWidth = ALPHABETIC_SCROLLBAR_WIDTH_DP.dp,
                 showTypeIcons = showTypeIcons,
                 onContactClicked = { contact -> selectContact(screenContext, contact, bulkMode) },
-                onContactLongClicked = { contact -> longClickContact(screenContext, contact) }
+                onContactLongClicked = { contact -> longClickContact(screenContext, contact) },
+                onTypeIconClicked = if (bulkMode) null else { contact -> toggleContactType(viewModel, contact) },
             )
         }
 
@@ -271,6 +275,18 @@ object ContactListScreen {
                 )
             }
         )
+    }
+
+    private fun toggleContactType(viewModel: ContactListViewModel, contact: IContactBase) {
+        val newType = if (contact.type == ContactType.SECRET) ContactType.PUBLIC else ContactType.SECRET
+
+        if (viewModel.hasContactWritePermission) {
+            val contactWithAccount = contact.withAccountInformation()
+            if (newType == ContactType.PUBLIC) {
+                contactWithAccount.saveInAccount = ContactAccount.currentDefaultForContactType(newType)
+            }
+            viewModel.changeContactType(listOf(contactWithAccount), newType)
+        }
     }
 
     @Composable

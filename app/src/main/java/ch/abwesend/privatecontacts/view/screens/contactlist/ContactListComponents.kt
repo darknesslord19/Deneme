@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -66,6 +67,7 @@ fun ContactList(
     showTypeIcons: Boolean,
     onContactClicked: (IContactBase) -> Unit,
     onContactLongClicked: (IContactBase) -> Unit,
+    onTypeIconClicked: ((IContactBase) -> Unit)?,
 ) {
     if (contacts.isEmpty()) NoResults()
     else ListOfContacts(
@@ -76,6 +78,7 @@ fun ContactList(
         showTypeIcons = showTypeIcons,
         onContactClicked = onContactClicked,
         onContactLongClicked = onContactLongClicked,
+        onTypeIconClicked = onTypeIconClicked,
     )
 }
 
@@ -94,6 +97,7 @@ private fun ListOfContacts(
     showTypeIcons: Boolean,
     onContactClicked: (IContactBase) -> Unit,
     onContactLongClicked: (IContactBase) -> Unit,
+    onTypeIconClicked: ((IContactBase) -> Unit)?,
 ) {
     val contactsWithSubtitle = contacts.withFirstLetterSubtitles()
     val contactList = contactsWithSubtitle + (null to null)
@@ -121,6 +125,7 @@ private fun ListOfContacts(
                             showTypeIcon = showTypeIcons,
                             onClicked = onContactClicked,
                             onLongClicked = onContactLongClicked,
+                            onTypeIconClicked = onTypeIconClicked,
                         )
                     }
                 }
@@ -191,6 +196,7 @@ private fun Contact(
     showTypeIcon: Boolean,
     onClicked: (IContactBase) -> Unit,
     onLongClicked: (IContactBase) -> Unit,
+    onTypeIconClicked: ((IContactBase) -> Unit)?,
 ) {
     val background =
         if (selected) MaterialTheme.colorScheme.selectedElement
@@ -227,7 +233,14 @@ private fun Contact(
             Icon(
                 imageVector = contact.type.icon,
                 contentDescription = stringResource(id = contact.type.label),
-                modifier = Modifier.padding(start = 5.dp, end = 20.dp),
+                modifier = Modifier
+                    .padding(end = 10.dp)
+                    .clip(CircleShape)
+                    .then(
+                        if (onTypeIconClicked == null) Modifier
+                        else Modifier.clickable { onTypeIconClicked(contact) }
+                    )
+                    .padding(10.dp),
                 tint = contact.type.color,
             )
         }
