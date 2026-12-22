@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.SpeakerNotes
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
@@ -98,6 +99,7 @@ object ContactDetailScreenContent {
             Relationships(contact = contact)
             ContactGroups(contact = contact)
             Notes(contact = contact)
+            Favorite(contact = contact)
             CallBlocking(contact = contact)
         }
     }
@@ -340,6 +342,19 @@ object ContactDetailScreenContent {
                 modifier = Modifier.longClickForCopyToClipboard(contact.notes),
             ) {
                 Text(text = contact.notes)
+            }
+        }
+    }
+
+    @Composable
+    private fun Favorite(contact: IContact) {
+        if (contact.isFavorite) {
+            ContactCategoryWithHeader(
+                categoryTitle = R.string.favorite,
+                icon = Icons.Default.Star,
+                alignContentWithTitle = true,
+            ) {
+                Text(text = stringResource(id = R.string.contact_is_favorite))
             }
         }
     }

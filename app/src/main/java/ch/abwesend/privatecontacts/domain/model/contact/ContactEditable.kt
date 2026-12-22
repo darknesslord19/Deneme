@@ -22,6 +22,7 @@ interface IContactEditable : IContact, IContactBaseWithAccountInformation {
     override var notes: String
     override var image: ContactImage
     override var isBlocked: Boolean
+    override var isFavorite: Boolean
     override val isNew: Boolean
     override val contactDataSet: MutableList<ContactData>
     override val contactGroups: MutableList<IContactGroup>
@@ -47,6 +48,7 @@ data class ContactEditable(
     override var saveInAccount: ContactAccount,
     override var isBlocked: Boolean,
     override val isNew: Boolean = false,
+    override var isFavorite: Boolean = false,
 ) : IContactEditable {
     override val displayName: String
         get() = getFullName()

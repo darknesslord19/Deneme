@@ -73,6 +73,9 @@ class VCardToContactMapper {
             contact.isBlocked = targetType == ContactType.SECRET &&
                 vCard.getExtendedProperty(VCARD_PROPERTY_BLOCKED)?.value.toBoolean()
 
+            contact.isFavorite = targetType == ContactType.SECRET &&
+                vCard.getExtendedProperty(VCARD_PROPERTY_FAVORITE)?.value.toBoolean()
+
             val contactCategory = vCard.kind // TODO use once this becomes a thing
             // TODO figure out how to handle the name of companies/organizations
 

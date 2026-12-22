@@ -23,7 +23,7 @@ import ch.abwesend.privatecontacts.infrastructure.room.contactimage.ContactImage
 import java.util.concurrent.atomic.AtomicBoolean
 
 @Database(
-    version = 29,
+    version = 30,
     exportSchema = true,
     entities = [
         ContactEntity::class,
@@ -44,6 +44,7 @@ import java.util.concurrent.atomic.AtomicBoolean
         AutoMigration(from = 26, to = 27),
         AutoMigration(from = 27, to = 28),
         AutoMigration(from = 28, to = 29),
+        AutoMigration(from = 29, to = 30),
     ]
 )
 @TypeConverters(AppTypeConverters::class)

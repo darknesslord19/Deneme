@@ -56,6 +56,7 @@ fun IContact.toContactEditable(): ContactEditable =
         contactDataSet = contactDataSet.toMutableList(),
         contactGroups = contactGroups.toMutableList(),
         isBlocked = isBlocked,
+        isFavorite = isFavorite,
         saveInAccount = ContactAccount.currentDefaultForContactType(type)
     )
 
@@ -64,6 +65,7 @@ fun IContact.toContactBase(): ContactBase = ContactBase(
     type = type,
     displayName = getFullName(),
     isBlocked = isBlocked,
+    isFavorite = isFavorite,
 )
 
 val IContactBase.isExternal: Boolean

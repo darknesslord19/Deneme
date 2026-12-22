@@ -33,6 +33,7 @@ data class TestContact(
     override val saveInAccount: ContactAccount = ContactAccount.None,
     override val importId: ContactImportId? = null,
     override val isBlocked: Boolean = false,
+    override val isFavorite: Boolean = false,
 ) : IContact {
     override val displayName: String
         get() = getFullName()

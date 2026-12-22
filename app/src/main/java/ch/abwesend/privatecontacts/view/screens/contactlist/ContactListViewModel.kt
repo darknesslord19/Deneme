@@ -151,7 +151,7 @@ class ContactListViewModel : ViewModel() {
             val contactsFlow = currentFilter?.let { searchContacts(it) } ?: loadContacts()
             val groupFilteredContactsFlow = applyContactGroupFilter(contactsFlow)
             val sortedContactsFlow = groupFilteredContactsFlow.mapReady { contacts ->
-                contacts.sortedBy { it.displayName }
+                contacts.sortedWith(compareByDescending<IContactBase> { it.isFavorite }.thenBy { it.displayName })
             }
             _contacts.emitAll(sortedContactsFlow)
         }

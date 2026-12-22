@@ -32,6 +32,7 @@ fun IContact.toEntity(contactId: IContactIdInternal): ContactEntity {
         notes = notes,
         fullTextSearch = fullTextSearchColumn,
         isBlocked = isBlocked,
+        isFavorite = isFavorite,
     )
 }
 
@@ -46,4 +47,5 @@ fun ContactEntity.toContactBase(): ContactBase =
         type = type,
         displayName = getFullName(firstName, lastName, nickname, middleName, namePrefix, nameSuffix),
         isBlocked = isBlocked,
+        isFavorite = isFavorite,
     )

@@ -34,6 +34,8 @@ data class ContactEntity(
     val notes: String,
     @ColumnInfo(defaultValue = "0")
     val isBlocked: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val isFavorite: Boolean = false,
     var fullTextSearch: String, // column optimized for full-text search
 ) {
     @Ignore val id: IContactIdInternal =
