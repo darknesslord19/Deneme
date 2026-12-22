@@ -17,6 +17,9 @@ interface IContactBase {
 
     /** (only supported for secret contacts) */
     val isBlocked: Boolean
+
+    /** (only supported for secret contacts) */
+    val isFavorite: Boolean
 }
 
 /**
@@ -48,4 +51,5 @@ data class ContactBase(
     override val type: ContactType,
     override val displayName: String,
     override val isBlocked: Boolean,
+    override val isFavorite: Boolean = false,
 ) : IContactBase

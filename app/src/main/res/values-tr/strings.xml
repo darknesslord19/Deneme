@@ -258,7 +258,7 @@
     <string name="show_android_contacts_text">\"Normal\" Android rehberindeki kişileri de yönetmek için bazı izinler gerekir.\n\nBu uygulamayı yalnızca gizli kişileriniz için kullanacaksanız bu izinler gerekmez.</string>
 
     <string name="incoming_call_title">Gelen arama</string>
-    <string name="incoming_call_text_single_match">\"%1$s\" sizi arıyor.</string>
+    <string name="incoming_call_text_single_match">\"%1$s\" sizi arıyor (%2$s).</string>
     <string name="incoming_call_text_multiple_matches">%1$s veya %2$s sizi arıyor. %3$s numarası bu kişilerin hepsiyle eşleşiyor.</string>
     <string name="incoming_call_channel_title">Gelen arama</string>
     <string name="incoming_call_channel_description">Gelen aramalar kayıtlı kişilerle eşleştiğinde kullanıcıyı bilgilendiren bildirimler.</string>
@@ -573,4 +573,7 @@
     <string name="release_notes_v122">Aramalarını engellemek için gizli kişileri engelli olarak işaretleme seçeneği eklendi.</string>
     <string name="release_notes_v123_1">Ayarlanan Google Drive yedek klasörü artık doğrudan düzenli yedekleme ayarlarından açılabilir.</string>
     <string name="release_notes_v123_2">Düzenli yedekleme ayarları artık son yedeklemenin tarihini gösteriyor.</string>
+    <string name="favorite">Favori</string>
+    <string name="contact_is_favorite">Kişi favorilerde</string>
+    <string name="mark_as_favorite">Favori olarak işaretle</string>
 </resources>

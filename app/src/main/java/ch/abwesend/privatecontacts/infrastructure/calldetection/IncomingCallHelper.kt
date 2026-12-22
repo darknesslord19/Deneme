@@ -66,7 +66,7 @@ class IncomingCallHelper {
     ): String? =
         if (contactNames.isEmpty()) null
         else if (contactNames.size == 1) {
-            context.getString(R.string.incoming_call_text_single_match, contactNames.first())
+            context.getString(R.string.incoming_call_text_single_match, contactNames.first(), callerNumber)
         } else {
             val lastContactName = contactNames.last()
             val otherContactNames = contactNames

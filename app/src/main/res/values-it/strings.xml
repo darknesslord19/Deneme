@@ -262,7 +262,7 @@
     <string name="show_android_contacts_text">Per gestire anche i contatti provenienti dall\'app Contatti predefinita, sono necessarie alcune autorizzazioni.\n\nSe utilizzi quest\'app solo per contatti segreti, non sono richieste autorizzazioni aggiuntive.</string>
 
     <string name="incoming_call_title">Chiamata in arrivo</string>
-    <string name="incoming_call_text_single_match">Sta chiamando “%1$s”.</string>
+    <string name="incoming_call_text_single_match">\"%1$s\" ti sta chiamando (%2$s).</string>
     <string name="incoming_call_text_multiple_matches">%1$s o %2$s sta chiamando. Il numero %3$s è associato a più contatti.</string>
     <string name="incoming_call_channel_title">Chiamata in arrivo</string>
     <string name="incoming_call_channel_description">Notifiche per chiamate in arrivo che corrispondono a contatti salvati.</string>
@@ -575,4 +575,7 @@
     <string name="release_notes_v122">Aggiunta la possibilità di contrassegnare i contatti segreti come bloccati per sopprimere tutte le loro chiamate.</string>
     <string name="release_notes_v123_1">La cartella configurata per i backup di Google Drive ora può essere aperta direttamente dalle impostazioni dei backup periodici.</string>
     <string name="release_notes_v123_2">Le impostazioni dei backup periodici ora mostrano la data dell’ultimo backup.</string>
+    <string name="favorite">Preferito</string>
+    <string name="contact_is_favorite">Il contatto è tra i preferiti</string>
+    <string name="mark_as_favorite">Segna come preferito</string>
 </resources>

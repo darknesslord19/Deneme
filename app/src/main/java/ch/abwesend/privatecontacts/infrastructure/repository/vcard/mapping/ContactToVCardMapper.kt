@@ -36,6 +36,9 @@ import ezvcard.property.StructuredName
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 
+/** custom vCard property to store whether a (secret) contact is a favorite */
+internal const val VCARD_PROPERTY_FAVORITE = "X-PRIVATECONTACTS-FAVORITE"
+
 /** custom vCard property to store whether a (secret) contact is blocked */
 internal const val VCARD_PROPERTY_BLOCKED = "X-PRIVATECONTACTS-BLOCKED"
 
@@ -82,6 +85,10 @@ class ContactToVCardMapper {
 
             if (contact.isBlocked) {
                 vCard.addExtendedProperty(VCARD_PROPERTY_BLOCKED, true.toString())
+            }
+
+            if (contact.isFavorite) {
+                vCard.addExtendedProperty(VCARD_PROPERTY_FAVORITE, true.toString())
             }
 
             vCard.kind = Kind.individual() // TODO compute once non-person contacts are supported

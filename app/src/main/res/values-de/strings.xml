@@ -262,7 +262,7 @@
     <string name="show_android_contacts_text">Um auch Kontakte aus der „normalen“ Android-Kontakte-App zu verwalten, sind Berechtigungen erforderlich.\n\nWenn Sie die App nur für geheime Kontakte nutzen, sind diese Berechtigungen nicht notwendig.</string>
 
     <string name="incoming_call_title">Eingehender Anruf</string>
-    <string name="incoming_call_text_single_match">„%1$s“ ruft an.</string>
+    <string name="incoming_call_text_single_match">\"%1$s\" ruft Sie an (%2$s).</string>
     <string name="incoming_call_text_multiple_matches">%1$s oder %2$s ruft an. Die Nummer %3$s gehört zu beiden Kontakten.</string>
     <string name="incoming_call_channel_title">Eingehender Anruf</string>
     <string name="incoming_call_channel_description">Benachrichtigungen über eingehende Anrufe, die mit gespeicherten Kontakten übereinstimmen.</string>
@@ -575,4 +575,7 @@
     <string name="release_notes_v122">Geheime Kontakte können jetzt als blockiert markiert werden, um alle Anrufe von ihnen zu unterdrücken.</string>
     <string name="release_notes_v123_1">Der konfigurierte Google-Drive-Sicherungsordner kann jetzt direkt aus den Einstellungen für regelmäßige Sicherungen geöffnet werden.</string>
     <string name="release_notes_v123_2">In den Einstellungen für regelmäßige Sicherungen wird jetzt das Datum der letzten Sicherung angezeigt.</string>
+    <string name="favorite">Favorit</string>
+    <string name="contact_is_favorite">Kontakt ist ein Favorit</string>
+    <string name="mark_as_favorite">Als Favorit markieren</string>
 </resources>

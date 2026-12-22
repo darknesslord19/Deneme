@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.SpeakerNotes
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
@@ -185,6 +186,7 @@ object ContactEditScreenContent {
             )
 
             Groups(contact, onChanged, allContactGroups, viewModel::createContactGroup)
+            Favorite(contact, onChanged)
             CallBlocking(contact, settings, onChanged)
             Notes(contact, onChanged)
 
@@ -342,6 +344,29 @@ object ContactEditScreenContent {
             Column {
                 ContactTypeField(contact, onChanged)
                 AccountSelectionField(contact, onChanged)
+            }
+        }
+    }
+
+    @Composable
+    private fun Favorite(contact: IContactEditable, onChanged: (IContactEditable) -> Unit) {
+        if (contact.type == ContactType.SECRET) {
+            ContactCategory(
+                categoryTitle = R.string.favorite,
+                icon = Icons.Default.Star,
+                initiallyExpanded = contact.isFavorite,
+                alignContentWithTitle = false,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = contact.isFavorite,
+                        onCheckedChange = { newValue ->
+                            contact.isFavorite = newValue
+                            onChanged(contact)
+                        },
+                    )
+                    Text(text = stringResource(id = R.string.mark_as_favorite))
+                }
             }
         }
     }

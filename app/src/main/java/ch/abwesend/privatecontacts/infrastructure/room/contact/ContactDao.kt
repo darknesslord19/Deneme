@@ -34,10 +34,10 @@ interface ContactDao {
     )
     fun searchAsFlow(query: String, phoneNumberQuery: String): Flow<List<ContactEntity>>
 
-    @Query("SELECT * FROM ContactEntity ORDER BY firstName, lastName, id LIMIT :loadSize OFFSET :offsetInRows")
+    @Query("SELECT * FROM ContactEntity ORDER BY isFavorite DESC, firstName, lastName, id LIMIT :loadSize OFFSET :offsetInRows")
     suspend fun getPagedByFirstName(loadSize: Int, offsetInRows: Int): List<ContactEntity>
 
-    @Query("SELECT * FROM ContactEntity ORDER BY lastName, firstName, id LIMIT :loadSize OFFSET :offsetInRows")
+    @Query("SELECT * FROM ContactEntity ORDER BY isFavorite DESC, lastName, firstName, id LIMIT :loadSize OFFSET :offsetInRows")
     suspend fun getPagedByLastName(loadSize: Int, offsetInRows: Int): List<ContactEntity>
 
     @Query(
@@ -48,7 +48,7 @@ interface ContactDao {
             fullTextSearch LIKE '%' || :query || '%' OR 
             (:phoneNumberQuery != '' AND fullTextSearch LIKE '%' || :phoneNumberQuery || '%')
         )
-        ORDER BY firstName, lastName, id 
+        ORDER BY isFavorite DESC, firstName, lastName, id 
         LIMIT :loadSize 
         OFFSET :offsetInRows 
     """
@@ -68,7 +68,7 @@ interface ContactDao {
             fullTextSearch LIKE '%' || :query || '%' OR 
             (:phoneNumberQuery != '' AND fullTextSearch LIKE '%' || :phoneNumberQuery || '%')
         )
-        ORDER BY lastName, firstName, id 
+        ORDER BY isFavorite DESC, lastName, firstName, id 
         LIMIT :loadSize 
         OFFSET :offsetInRows 
     """

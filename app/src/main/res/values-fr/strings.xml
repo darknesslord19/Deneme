@@ -262,7 +262,7 @@
     <string name="show_android_contacts_text">Pour gérer également les contacts de l\'application Android « classique », certaines autorisations sont requises.\n\nSi tu utilises cette application uniquement pour des contacts secrets, ces autorisations ne sont pas nécessaires.</string>
 
     <string name="incoming_call_title">Appel entrant</string>
-    <string name="incoming_call_text_single_match">« %1$s » t\'appelle.</string>
+    <string name="incoming_call_text_single_match">\"%1$s\" vous appelle (%2$s).</string>
     <string name="incoming_call_text_multiple_matches">%1$s ou %2$s t\'appelle. Le numéro %3$s correspond à ces contacts.</string>
     <string name="incoming_call_channel_title">Appel entrant</string>
     <string name="incoming_call_channel_description">Notifications pour signaler les correspondances entre les appels entrants et les contacts enregistrés.</string>
@@ -576,4 +576,7 @@
     <string name="release_notes_v122">Ajout de la possibilité de marquer les contacts secrets comme bloqués afin de supprimer tous leurs appels.</string>
     <string name="release_notes_v123_1">Le dossier configuré pour les sauvegardes Google Drive peut maintenant être ouvert directement depuis les paramètres des sauvegardes périodiques.</string>
     <string name="release_notes_v123_2">Les paramètres des sauvegardes périodiques affichent maintenant la date de la dernière sauvegarde.</string>
+    <string name="favorite">Favori</string>
+    <string name="contact_is_favorite">Le contact est un favori</string>
+    <string name="mark_as_favorite">Marquer comme favori</string>
 </resources>

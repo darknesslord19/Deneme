@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,6 +53,7 @@ import ch.abwesend.privatecontacts.view.util.color
 import kotlinx.coroutines.launch
 
 private const val EASTER_EGG_LOVE = "love"
+private const val FAVORITES_HEADER = "\u2605"
 private val alphabet = 'A'..'Z'
 
 @ExperimentalFoundationApi
@@ -150,7 +152,9 @@ private fun ListOfContacts(
                     .weight(1f)
                     .fillMaxWidth()
                     .clickable {
-                        val index = contacts.indexOfFirst { it.displayName.startsWith(letter, ignoreCase = true) }
+                        val index = contacts.indexOfFirst {
+                            !it.isFavorite && it.displayName.startsWith(letter, ignoreCase = true)
+                        }
                         if (index >= 0) {
                             coroutineScope.launch {
                                 scrollingState.animateScrollToItem(index)
@@ -165,11 +169,13 @@ private fun ListOfContacts(
 private fun List<IContactBase>.withFirstLetterSubtitles(): List<Pair<String?, IContactBase>> =
     mapIndexed { index, contact ->
         val previousContact = if (index > 0) get(index - 1) else null
-        val firstLetter = contact.displayName.firstOrNull()
-        val hasSameFirstLetter = firstLetter == previousContact?.displayName?.firstOrNull()
-        val subtitle = if (hasSameFirstLetter) null else firstLetter?.uppercase()
+        val header = contact.sectionHeader()
+        val subtitle = if (header == previousContact?.sectionHeader()) null else header
         subtitle to contact
     }
+
+private fun IContactBase.sectionHeader(): String? =
+    if (isFavorite) FAVORITES_HEADER else displayName.firstOrNull()?.uppercase()
 
 @Composable
 private fun Subtitle(text: String) {
@@ -206,6 +212,7 @@ private fun Contact(
         val contactIcon = when {
             selected -> Icons.Default.TaskAlt
             contact.isBlocked -> Icons.Filled.Block
+            contact.isFavorite -> Icons.Filled.Star
             name.lowercase().contains(EASTER_EGG_LOVE) -> Icons.Filled.Favorite
             else -> Icons.Filled.AccountCircle
         }

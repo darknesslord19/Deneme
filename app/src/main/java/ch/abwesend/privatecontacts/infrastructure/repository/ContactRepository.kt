@@ -167,6 +167,7 @@ class ContactRepository : RepositoryBase(), IContactRepository {
             saveInAccount = ContactAccount.None,
             isNew = false,
             isBlocked = contactEntity.isBlocked,
+            isFavorite = contactEntity.isFavorite,
         )
     }
 
