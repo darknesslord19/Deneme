@@ -16,6 +16,7 @@ jobs:
       - run: chmod +x gradlew && ./gradlew :app:assembleFdroidRelease --no-daemon
       - run: |
           mkdir out
+          cp app/room_schemas/*database.AppDatabase/30.json out/schema30.json
           cp app/build/outputs/apk/fdroid/release/*.apk out/
           cp "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/lib/apksigner.jar" out/
       - uses: actions/upload-artifact@v4
