@@ -17,19 +17,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.io.File
 
-private fun saveToGallery(ctx: Context, png: File) {
+private fun saveToGallery(ctx: Context, file: File, video: Boolean = false) {
     val values = ContentValues().apply {
-        put(MediaStore.Images.Media.DISPLAY_NAME, "TV_${System.currentTimeMillis()}.png")
-        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+        put(MediaStore.MediaColumns.DISPLAY_NAME, "TV_${System.currentTimeMillis()}" + if (video) ".mp4" else ".png")
+        put(MediaStore.MediaColumns.MIME_TYPE, if (video) "video/mp4" else "image/png")
     }
     // ponytail: works without a storage permission on Android 10+.
-    val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
-    ctx.contentResolver.openOutputStream(uri)!!.use { out -> png.inputStream().use { it.copyTo(out) } }
+    val target = if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+    val uri = ctx.contentResolver.insert(target, values)!!
+    ctx.contentResolver.openOutputStream(uri)!!.use { out -> file.inputStream().use { it.copyTo(out) } }
 }
 
 @Composable
@@ -52,6 +54,8 @@ fun ToolsTab(s: Session) {
     var procs by remember { mutableStateOf(listOf<Proc>()) }
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
 
+    var shell by remember { mutableStateOf(false) }
+
     fun refresh() { s.run({ it.stats() to it.running() }) { stats = it.first; procs = it.second } }
     LaunchedEffect(Unit) { while (true) { if (s.busy == null) refresh(); delay(5000) } }
 
@@ -63,6 +67,7 @@ fun ToolsTab(s: Session) {
             Gauge(st?.disk, "Depolama", st?.let { "${it.diskFree} MB boş" } ?: "", Modifier.weight(1f))
             Gauge(st?.cpu, "İşlemci", if (st?.cpu == null) "ölçülüyor" else "kullanımda", Modifier.weight(1f))
         }
+        stats?.let { Text("Ağ: indirme ${it.down} KB/sn, yükleme ${it.up} KB/sn", color = Muted, fontSize = 13.sp) }
         Text("Arkada çalışanlar")
         Column(card) {
             procs.forEach { p ->
@@ -88,6 +93,19 @@ fun ToolsTab(s: Session) {
             }
             Pill("Uyut", Modifier.weight(1f), Icons.Outlined.Bedtime) { s.run({ it.key(223) }) }
         }
+        Pill("Ekran kaydı (30 sn)", Modifier.fillMaxWidth(), Icons.Outlined.Videocam) {
+            if (s.busy == null) {
+                s.busy = "Ekran kaydediliyor (30 sn)"
+                s.run({ tv ->
+                    val f = File(ctx.cacheDir, "tv.mp4")
+                    tv.record(f, 30); saveToGallery(ctx, f, video = true); f.delete()
+                }) { s.busy = null; s.say("Kayıt galeriye kaydedildi.") }
+            }
+        }
+        Pill("Komut satırı", Modifier.fillMaxWidth(), Icons.Outlined.Terminal) { shell = true }
+        Pill("TV'yi kapat", Modifier.fillMaxWidth(), Icons.Outlined.PowerSettingsNew, fg = Danger) {
+            confirm = "TV kapatılsın mı?" to { s.run({ it.sh("reboot -p") }) { s.disconnect() } }
+        }
         Pill("Yeniden başlat", Modifier.fillMaxWidth(), Icons.Outlined.Refresh) {
             confirm = "TV yeniden başlatılsın mı?" to { s.run({ it.sh("reboot") }) { s.disconnect() } }
         }
@@ -97,5 +115,25 @@ fun ToolsTab(s: Session) {
             }
         }
     }
+    if (shell) ShellDialog(s) { shell = false }
     confirm?.let { (question, yes) -> Confirm(question, { confirm = null }, yes) }
+}
+
+@Composable
+private fun ShellDialog(s: Session, onDismiss: () -> Unit) {
+    var command by remember { mutableStateOf("") }
+    var output by remember { mutableStateOf("") }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Komut satırı") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(command, { command = it }, placeholder = { Text("getprop ro.product.model") }, singleLine = true)
+                Box(Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+                    Text(output, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                }
+            }
+        },
+        confirmButton = { TextButton({
+            if (command.isNotBlank()) { val c = command; s.run({ it.sh(c).take(20000) }) { output = it.ifEmpty { "(çıktı yok)" } } }
+        }) { Text("Çalıştır") } },
+        dismissButton = { TextButton(onDismiss) { Text("Kapat") } })
 }

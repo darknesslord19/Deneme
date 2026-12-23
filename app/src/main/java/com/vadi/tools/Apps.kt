@@ -38,6 +38,8 @@ fun AppsTab(s: Session) {
     var selected by remember { mutableStateOf<App?>(null) }
     var danger by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
 
+    var perms by remember { mutableStateOf<Pair<App, List<Pair<String, Boolean>>>?>(null) }
+
     fun load() { val f = filter; s.run({ it.apps(f) }) { if (f == filter) apps = it } }
     LaunchedEffect(filter) { apps = null; load() }
 
@@ -101,9 +103,32 @@ fun AppsTab(s: Session) {
                         danger = "${a.name} silinsin mi?" to { act("pm uninstall $p", "Silindi.") }
                     }
                 }
+                Pill("İzinler", Modifier.fillMaxWidth(), Icons.Outlined.Security, Chip) {
+                    selected = null
+                    s.run({ it.permissions(a.pkg) }) { perms = a to it }
+                }
                 Spacer(Modifier.height(24.dp))
             }
         }
+    }
+    perms?.let { (a, list) ->
+        AlertDialog(onDismissRequest = { perms = null }, title = { Text("${a.name} izinleri") },
+            text = {
+                if (list.isEmpty()) Text("Değiştirilebilen izin yok.")
+                else LazyColumn {
+                    items(list) { (name, granted) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(name.substringAfterLast('.'), Modifier.weight(1f))
+                            Switch(granted, { on ->
+                                val verb = if (on) "grant" else "revoke"
+                                // Read the list back, so a refused change shows its real state.
+                                s.run({ it.sh("pm $verb ${q(a.pkg)} $name"); it.permissions(a.pkg) }) { perms = a to it }
+                            })
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton({ perms = null }) { Text("Kapat") } })
     }
     danger?.let { (question, yes) -> Confirm(question, { danger = null }, yes) }
 }

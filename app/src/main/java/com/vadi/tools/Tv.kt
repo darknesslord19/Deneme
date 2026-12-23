@@ -13,7 +13,7 @@ import java.net.Socket
 data class App(val pkg: String, val name: String, val bytes: Long)
 data class Entry(val name: String, val dir: Boolean)
 data class Proc(val pkg: String, val name: String, val mb: Int)
-data class Stats(val ram: Int, val ramFree: Long, val disk: Int, val diskFree: Long, val cpu: Int?)
+data class Stats(val ram: Int, val ramFree: Long, val disk: Int, val diskFree: Long, val cpu: Int?, val down: Long, val up: Long)
 
 fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
 
@@ -52,10 +52,16 @@ class Tv private constructor(private val adb: Dadb, val host: String) {
         val size = df.getOrNull(1)?.toLongOrNull() ?: 1L
         val avail = df.getOrNull(3)?.toLongOrNull() ?: 0L
         fun cpu() = sh("head -1 /proc/stat").split(Regex("\\s+")).drop(1).mapNotNull { it.toLongOrNull() }
-        val a = cpu(); Thread.sleep(500); val b = cpu()
+        // received and sent bytes of the real network interfaces
+        fun net() = sh("cat /proc/net/dev").lines().map { it.trim() }
+            .filter { it.startsWith("wlan") || it.startsWith("eth") }
+            .map { it.substringAfter(':').trim().split(Regex("\\s+")) }
+            .fold(0L to 0L) { acc, f -> (acc.first + f[0].toLong()) to (acc.second + f[8].toLong()) }
+        val n1 = net(); val a = cpu(); Thread.sleep(1000); val b = cpu(); val n2 = net()
         val all = b.sum() - a.sum()
         val load = if (all > 0 && a.size > 4) (100 - 100 * (b[3] + b[4] - a[3] - a[4]) / all).toInt() else null
-        return Stats((100 - 100 * free / total).toInt(), free / 1024, (100 - 100 * avail / size).toInt(), avail / 1024, load)
+        return Stats((100 - 100 * free / total).toInt(), free / 1024, (100 - 100 * avail / size).toInt(), avail / 1024, load,
+            (n2.first - n1.first) / 1024, (n2.second - n1.second) / 1024)
     }
 
     fun running(): List<Proc> {
@@ -104,6 +110,18 @@ class Tv private constructor(private val adb: Dadb, val host: String) {
             "NO_MATCHING_ABIS" in out -> "Bu APK, TV'nin işlemcisine uygun değil. Başka sürümünü indir (çoğu kutu için armeabi-v7a)."
             else -> "Yüklenemedi: $out"
         }
+    }
+
+    /** Runtime permissions of an app and whether each one is granted. */
+    fun permissions(pkg: String): List<Pair<String, Boolean>> =
+        Regex("(android\\.permission\\.\\w+): granted=(true|false)").findAll(sh("dumpsys package ${q(pkg)}"))
+            .map { it.groupValues[1] to (it.groupValues[2] == "true") }
+            .toMap().toList().sortedBy { it.first }
+
+    fun record(dst: File, seconds: Int) {
+        sh("screenrecord --time-limit $seconds /data/local/tmp/vadi.mp4")
+        adb.pull(dst, "/data/local/tmp/vadi.mp4")
+        sh("rm /data/local/tmp/vadi.mp4")
     }
 
     fun screenshot(dst: File) {
