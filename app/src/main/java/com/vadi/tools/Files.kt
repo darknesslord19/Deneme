@@ -6,8 +6,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,25 +44,31 @@ fun FilesTab(s: Session) {
 
     Box(Modifier.fillMaxSize()) {
         Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (path == ROOT) "Tüm dosyalar" else path.substringAfterLast('/'), Modifier.weight(1f))
-                IconButton({ newFolder = true }) { Icon(Icons.Outlined.CreateNewFolder, "Yeni klasör") }
+            Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                T(if (path == ROOT) "Tüm dosyalar" else path.substringAfterLast('/'), 16, FontWeight.Bold,
+                    modifier = Modifier.weight(1f), lines = 1)
+                RoundButton(R.drawable.ic_folder_plus, bg = Card) { newFolder = true }
             }
             LazyColumn(contentPadding = PaddingValues(bottom = 72.dp)) {
                 items(entries) { e ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f)) {
-                            RowCard(if (e.dir) Icons.Outlined.Folder else Icons.Outlined.Description, e.name, null, "") {
-                                if (e.dir) path = "$path/${e.name}"
+                    var menu by remember { mutableStateOf(false) }
+                    Row(Modifier.fillMaxWidth().height(60.dp).clickable { if (e.dir) path = "$path/${e.name}" },
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).surface(RoundedCornerShape(14.dp), Tint), Alignment.Center) {
+                            Ic(if (e.dir) R.drawable.ic_folder else R.drawable.ic_file, 20.dp)
+                        }
+                        T(e.name, 15, FontWeight.Medium, modifier = Modifier.weight(1f).padding(horizontal = 14.dp), lines = 1)
+                        Box {
+                            RoundButton(R.drawable.ic_ellipsis_vertical, 36.dp, Color.Transparent, Muted) { menu = true }
+                            DropdownMenu(menu, { menu = false }) {
+                                DropdownMenuItem({ Text("Sil", color = Danger) }, { menu = false; delete = e })
                             }
                         }
-                        IconButton({ delete = e }) { Icon(Icons.Outlined.Delete, "Sil", tint = Muted) }
                     }
-                    Spacer(Modifier.height(6.dp))
                 }
             }
         }
-        Pill("Dosya gönder", Modifier.align(Alignment.BottomEnd), Icons.Outlined.Upload, Light, Bg) {
+        Pill("Dosya gönder", Modifier.align(Alignment.BottomEnd).padding(bottom = 6.dp), R.drawable.ic_upload, Light, Bg) {
             if (s.busy == null) pick.launch(arrayOf("*/*"))
         }
     }

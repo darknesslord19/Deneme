@@ -1,6 +1,12 @@
 package com.vadi.tools
 
 import android.content.Context
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import dadb.AdbStream
 import dadb.AdbKeyPair
 import dadb.Dadb
 import kotlinx.coroutines.*
@@ -14,6 +20,7 @@ import java.net.Socket
 data class App(val pkg: String, val name: String, val bytes: Long)
 data class Entry(val name: String, val dir: Boolean)
 data class Proc(val pkg: String, val name: String, val mb: Int)
+data class Meta(val label: String, val icon: ImageBitmap?)
 data class Stats(val ram: Int, val ramFree: Long, val disk: Int, val diskFree: Long, val cpu: Int?, val down: Long, val up: Long)
 
 fun q(s: String) = "'" + s.replace("'", "'\\''") + "'"
@@ -25,6 +32,51 @@ fun prettyName(pkg: String) = pkg.split('.')
 class Tv private constructor(private var adb: Dadb, private val keys: AdbKeyPair, val host: String) {
     var model = host
     var version = ""
+    /** Real names and icons, filled in by [describe]. */
+    val meta = mutableStateMapOf<String, Meta>()
+    private var helper = ""
+    private var mouse: AdbStream? = null
+
+    fun name(pkg: String) = meta[pkg]?.label ?: prettyName(pkg)
+
+    fun describe(pkgs: List<String>) {
+        val missing = pkgs.filter { it !in meta }
+        if (missing.isEmpty()) return
+        val remote = "/data/local/tmp/vadi-helper.apk"
+        val local = File(helper)
+        if (read("stat -c %s $remote 2>/dev/null") != local.length().toString()) adb.push(local, remote, 420)
+        missing.chunked(20).forEach { part ->
+            read("CLASSPATH=$remote app_process /system/bin com.vadi.tools.Helper " + part.joinToString(" ") { q(it) })
+                .lines().forEach { line ->
+                    val f = line.split('\t')
+                    if (f.size == 3) {
+                        val png = runCatching { Base64.decode(f[2], Base64.DEFAULT) }.getOrNull()
+                        meta[f[0]] = Meta(f[1], png?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() })
+                    }
+                }
+        }
+    }
+
+    /** A virtual USB mouse, so the TV shows a real pointer. */
+    fun mouse(buttons: Int, dx: Int, dy: Int, wheel: Int = 0) {
+        fun send(stream: AdbStream, json: String) { stream.sink.writeUtf8(json + "\n"); stream.sink.flush() }
+        val stream = mouse ?: adb.open("shell:hid -").also {
+            send(it, """{"id":1,"command":"register","name":"Vadi Mouse","vid":6353,"pid":4660,"descriptor":[5,1,9,2,161,1,9,1,161,0,5,9,25,1,41,3,21,0,37,1,149,3,117,1,129,2,149,1,117,5,129,3,5,1,9,48,9,49,9,56,21,129,37,127,117,8,149,3,129,6,192,192]}""")
+            Thread.sleep(700)
+            mouse = it
+        }
+        fun c(v: Int) = v.coerceIn(-127, 127)
+        try {
+            send(stream, """{"id":1,"command":"report","report":[$buttons,${c(dx)},${c(dy)},${c(wheel)}]}""")
+        } catch (e: IOException) {
+            mouse = null
+            throw e
+        }
+    }
+
+    /** Megabytes of cache on the TV, or null if it does not say. */
+    fun cacheMb(): Long? = Regex("App Cache Size: (\\d+)").find(read("dumpsys diskstats"))
+        ?.groupValues?.get(1)?.toLongOrNull()?.div(1_048_576)
 
     fun sh(cmd: String): String = try {
         adb.shell(cmd).allOutput.trim()
@@ -36,6 +88,7 @@ class Tv private constructor(private var adb: Dadb, private val keys: AdbKeyPair
     }
 
     private fun reconnect() {
+        mouse = null
         runCatching { adb.close() }
         adb = Dadb.create(host, 5555, keys)
     }
@@ -83,12 +136,13 @@ class Tv private constructor(private var adb: Dadb, private val keys: AdbKeyPair
     }
 
     fun running(): List<Proc> {
-        val user = sh("pm list packages").lines().map { it.removePrefix("package:") }.toSet()
+        val known = sh("pm list packages").lines().map { it.removePrefix("package:") }.toSet()
+        val hidden = Regex("^(android|system)$|systemui|\\.gms|gsf|launcher|inputmethod|bluetooth|providers|com\\.android\\.(phone|se|nfc)")
         return sh("ps -A -o RSS,NAME").lines().mapNotNull {
             val p = it.trim().split(Regex("\\s+"))
             val kb = p.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
             val name = p.getOrNull(1) ?: return@mapNotNull null
-            if (name in user && name != "android") Proc(name, prettyName(name), kb / 1024) else null
+            if (name in known && !hidden.containsMatchIn(name)) Proc(name, prettyName(name), kb / 1024) else null
         }.sortedByDescending { it.mb }.take(4)
     }
 
@@ -157,6 +211,8 @@ class Tv private constructor(private var adb: Dadb, private val keys: AdbKeyPair
             val tv = Tv(Dadb.create(host, 5555, keys), keys, host)
             tv.model = tv.sh("getprop ro.product.model").ifBlank { host }
             tv.version = tv.sh("getprop ro.build.version.release")
+            tv.helper = ctx.applicationInfo.sourceDir
+            ctx.getSharedPreferences("tvs", 0).edit().putString(host, tv.model).apply()
             return tv
         }
 
