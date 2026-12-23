@@ -36,6 +36,7 @@ class Tv private constructor(private var adb: Dadb, private val keys: AdbKeyPair
     val meta = mutableStateMapOf<String, Meta>()
     private var helper = ""
     private var mouse: AdbStream? = null
+    private var mouseError: String? = null
 
     fun name(pkg: String) = meta[pkg]?.label ?: prettyName(pkg)
 
@@ -60,9 +61,18 @@ class Tv private constructor(private var adb: Dadb, private val keys: AdbKeyPair
     /** A virtual USB mouse, so the TV shows a real pointer. */
     fun mouse(buttons: Int, dx: Int, dy: Int, wheel: Int = 0) {
         fun send(stream: AdbStream, json: String) { stream.sink.writeUtf8(json + "\n"); stream.sink.flush() }
+        mouseError?.let { throw IOException(it) }
+        val register = """{"id":1,"command":"register","name":"Vadi Mouse","vid":6353,"pid":4660,"bus":"usb","descriptor":[5,1,9,2,161,1,9,1,161,0,5,9,25,1,41,3,21,0,37,1,149,3,117,1,129,2,149,1,117,5,129,3,5,1,9,48,9,49,9,56,21,129,37,127,117,8,149,3,129,6,192,192]}"""
         val stream = mouse ?: adb.open("shell:hid -").also {
-            send(it, """{"id":1,"command":"register","name":"Vadi Mouse","vid":6353,"pid":4660,"descriptor":[5,1,9,2,161,1,9,1,161,0,5,9,25,1,41,3,21,0,37,1,149,3,117,1,129,2,149,1,117,5,129,3,5,1,9,48,9,49,9,56,21,129,37,127,117,8,149,3,129,6,192,192]}""")
-            Thread.sleep(700)
+            send(it, register)
+            Thread.sleep(1000)
+            // hid fails silently, so ask the TV whether the pointer device really exists.
+            if ("Vadi Mouse" !in read("dumpsys input")) {
+                runCatching { it.close() }
+                val why = read("echo ${q(register)} | hid - 2>&1; ls -l /dev/uhid 2>&1; id -Gn")
+                mouseError = "TV sanal fareyi açmadı: ${why.take(300)}"
+                throw IOException(mouseError)
+            }
             mouse = it
         }
         fun c(v: Int) = v.coerceIn(-127, 127)
