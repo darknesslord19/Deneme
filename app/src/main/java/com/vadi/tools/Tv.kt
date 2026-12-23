@@ -6,6 +6,7 @@ import dadb.Dadb
 import kotlinx.coroutines.*
 import okio.*
 import java.io.File
+import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.Socket
@@ -21,23 +22,40 @@ fun prettyName(pkg: String) = pkg.split('.')
     .filterNot { it in setOf("com", "org", "net", "android", "tv", "app", "google") }
     .lastOrNull()?.replaceFirstChar { it.uppercase() } ?: pkg
 
-class Tv private constructor(private val adb: Dadb, val host: String) {
+class Tv private constructor(private var adb: Dadb, private val keys: AdbKeyPair, val host: String) {
     var model = host
     var version = ""
 
-    fun sh(cmd: String): String = adb.shell(cmd).allOutput.trim()
+    fun sh(cmd: String): String = try {
+        adb.shell(cmd).allOutput.trim()
+    } catch (e: IOException) {
+        // The link dropped: open a fresh one so the next command works. Not re-sent here,
+        // because a key press or an install must not run twice.
+        reconnect()
+        throw e
+    }
+
+    private fun reconnect() {
+        runCatching { adb.close() }
+        adb = Dadb.create(host, 5555, keys)
+    }
+
+    /** For commands that only read, so they are safe to send again. */
+    private fun read(cmd: String): String = try { sh(cmd) } catch (e: IOException) { sh(cmd) }
     fun key(code: Int) { sh("input keyevent $code") }
     fun close() = adb.close()
 
     fun apps(filter: String): List<App> {
         val flag = when (filter) { "Sistem" -> "-s"; "Dondurulan" -> "-d"; else -> "-3" }
-        val pkgs = sh("pm list packages -f $flag").lines().filter { it.startsWith("package:") }.map {
+        val pkgs = read("pm list packages -f $flag").lines().filter { it.startsWith("package:") }.map {
             val v = it.removePrefix("package:")
             v.substringAfterLast('=') to v.substringBeforeLast('=')
         }
         if (pkgs.isEmpty()) return emptyList()
-        val sizes = sh("stat -c '%s %n' " + pkgs.joinToString(" ") { q(it.second) } + " 2>/dev/null")
-            .lines().associate { it.substringAfter(' ') to (it.substringBefore(' ').toLongOrNull() ?: 0L) }
+        // Old adbd (Android 9 and earlier) drops the link on a command over about 4 KB.
+        val sizes = pkgs.chunked(15).flatMap { part ->
+            read("stat -c '%s %n' " + part.joinToString(" ") { q(it.second) } + " 2>/dev/null").lines()
+        }.associate { it.substringAfter(' ') to (it.substringBefore(' ').toLongOrNull() ?: 0L) }
         return pkgs.map { App(it.first, prettyName(it.first), sizes[it.second] ?: 0L) }
             .sortedByDescending { it.bytes }
     }
@@ -81,7 +99,7 @@ class Tv private constructor(private val adb: Dadb, val host: String) {
         return (stats().diskFree - before).coerceAtLeast(0)
     }
 
-    fun files(path: String): List<Entry> = sh("ls -1Ap ${q(path)}").lines().filter { it.isNotBlank() }
+    fun files(path: String): List<Entry> = read("ls -1Ap ${q(path)}").lines().filter { it.isNotBlank() }
         .map { Entry(it.removeSuffix("/"), it.endsWith("/")) }
         .sortedWith(compareBy<Entry> { !it.dir }.thenBy { it.name.lowercase() })
 
@@ -135,8 +153,8 @@ class Tv private constructor(private val adb: Dadb, val host: String) {
             val priv = File(ctx.filesDir, "adbkey")
             val pub = File(ctx.filesDir, "adbkey.pub")
             if (!priv.exists()) AdbKeyPair.generate(priv, pub)
-            val adb = Dadb.create(host, 5555, AdbKeyPair.read(priv, pub))
-            val tv = Tv(adb, host)
+            val keys = AdbKeyPair.read(priv, pub)
+            val tv = Tv(Dadb.create(host, 5555, keys), keys, host)
             tv.model = tv.sh("getprop ro.product.model").ifBlank { host }
             tv.version = tv.sh("getprop ro.build.version.release")
             return tv
