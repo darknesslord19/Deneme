@@ -239,8 +239,8 @@ fun AppNav(container: AppContainer) {
     val chatWorkspaceContext = workspaceSessionId != null || workspaceChatViewModel != null
     val workspaceSummary = if (chatWorkspaceContext) {
         val count = chatWorkspaceSelection?.grants?.size ?: 1
-        "$count workspace${if (count == 1) "" else "s"}" +
-            currentWorkspace?.name?.let { " · Primary: $it" }.orEmpty()
+        "$count çalışma alanı" +
+            currentWorkspace?.name?.let { " · Birincil: $it" }.orEmpty()
     } else currentWorkspace?.name ?: uiContext.getString(R.string.ui_choose_workspace)
     val activeFs by remember(workspaceSessionId, workspaceProjectId) { container.workspace.forTools(workspaceSessionId, workspaceProjectId) }
         .collectAsStateWithLifecycle(initialValue = null)

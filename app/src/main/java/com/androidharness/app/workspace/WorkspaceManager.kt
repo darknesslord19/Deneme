@@ -232,7 +232,7 @@ class WorkspaceManager(
         // migrate: first access creates the app workspace project
         val project = existing.firstOrNull() ?: ProjectEntity(
             id = UUID.randomUUID().toString(),
-            name = "App workspace",
+            name = "Uygulama çalışma alanı",
             kind = KIND_APP,
             uri = null,
             lastUsedAt = System.currentTimeMillis(),
@@ -428,7 +428,7 @@ class WorkspaceManager(
                 shellCapable = true
             }
             KIND_APP -> {
-                kindLabel = "App workspace"
+                kindLabel = "Uygulama çalışma alanı"
                 kindSub = "Private app folder: shell always works, safest option"
                 shellCapable = true
             }

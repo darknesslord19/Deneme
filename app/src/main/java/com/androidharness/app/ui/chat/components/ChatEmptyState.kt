@@ -123,10 +123,10 @@ internal fun ChatEmptyState(
     code: Boolean = false,
 ) {
     val starters = if (code) listOf(
-        ChatStarter(Icons.Outlined.Terminal, "Create a Python hello world and run it", "Create a Python hello world and run it", true),
-        ChatStarter(Icons.Outlined.Folder, "Explore my workspace and summarize it", "Explore my workspace and summarize it", true),
-        ChatStarter(Icons.Outlined.Code, "Build a simple HTML landing page", "Build a simple HTML landing page", true),
-        ChatStarter(Icons.Outlined.CreateNewFolder, "Set up a new project with a README", "Set up a new project with a README", true),
+        ChatStarter(Icons.Outlined.Terminal, "Python ile merhaba dünya yaz ve çalıştır", "Python ile merhaba dünya yaz ve çalıştır", true),
+        ChatStarter(Icons.Outlined.Folder, "Çalışma alanımı keşfet ve özetle", "Çalışma alanımı keşfet ve özetle", true),
+        ChatStarter(Icons.Outlined.Code, "Basit bir HTML açılış sayfası hazırla", "Basit bir HTML açılış sayfası hazırla", true),
+        ChatStarter(Icons.Outlined.CreateNewFolder, "README dosyalı yeni bir proje kur", "README dosyalı yeni bir proje kur", true),
     ) else if (agent != null && agent.starters.isNotEmpty()) {
         agent.starters.map { ChatStarter(agentIcon(agent.avatar), it, it, send = true) }
     } else listOf(
@@ -184,8 +184,6 @@ internal fun ChatEmptyState(
                         Spacer(Modifier.height(16.dp))
                         agentSetup()
                     }
-                    Spacer(Modifier.height(12.dp))
-                    ChatSupportLinks()
                 }
             }
         }
