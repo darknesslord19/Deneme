@@ -200,16 +200,22 @@ class Tv private constructor(private var adb: Dadb, private val keys: AdbKeyPair
             .map { it.groupValues[1] to (it.groupValues[2] == "true") }
             .toMap().toList().sortedBy { it.first }
 
+    /** Copies a capture to the phone, refusing the empty file some TVs produce. */
+    private fun fetch(remote: String, dst: File, log: String) {
+        val size = sh("stat -c %s $remote 2>/dev/null").toLongOrNull() ?: 0L
+        if (size > 0) adb.pull(dst, remote)
+        sh("rm -f $remote")
+        if (size == 0L) throw IOException("TV boş görüntü verdi. TV ana menüdeyken tekrar dene. ${log.take(150)}")
+    }
+
     fun record(dst: File, seconds: Int) {
-        sh("screenrecord --time-limit $seconds /data/local/tmp/vadi.mp4")
-        adb.pull(dst, "/data/local/tmp/vadi.mp4")
-        sh("rm /data/local/tmp/vadi.mp4")
+        val log = sh("screenrecord --time-limit $seconds /data/local/tmp/vadi.mp4 2>&1")
+        fetch("/data/local/tmp/vadi.mp4", dst, log)
     }
 
     fun screenshot(dst: File) {
-        sh("screencap -p /data/local/tmp/vadi.png")
-        adb.pull(dst, "/data/local/tmp/vadi.png")
-        sh("rm /data/local/tmp/vadi.png")
+        val log = sh("screencap -p /data/local/tmp/vadi.png 2>&1")
+        fetch("/data/local/tmp/vadi.png", dst, log)
     }
 
     companion object {
