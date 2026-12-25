@@ -30,8 +30,8 @@ final class DrawScreen {
 
     private final MainActivity a;
     private final Dialog dialog;
-    private final Bitmap under, ink = Bitmap.createBitmap(Page.SIZE, Page.SIZE, Bitmap.Config.ARGB_8888),
-            stroke = Bitmap.createBitmap(Page.SIZE, Page.SIZE, Bitmap.Config.ARGB_8888);
+    private final int cw, ch;
+    private final Bitmap under, ink, stroke;
     private final ArrayDeque<Bitmap> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     private final ArrayList<float[]> points = new ArrayList<>();
     private final String[] tools = {"Brush", "Eraser", "Pen", "Lazy", "Arc", "Fill", "Gradient"};
@@ -53,7 +53,11 @@ final class DrawScreen {
 
     private DrawScreen(MainActivity a) {
         this.a = a;
-        under = Render.bitmap(a.current(), Page.SIZE);
+        cw = a.current().w;
+        ch = a.current().h;
+        under = Render.bitmap(a.current(), Math.max(cw, ch));
+        ink = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888);
+        stroke = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888);
         dialog = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar);
         choose(0);
     }
@@ -81,7 +85,7 @@ final class DrawScreen {
         title.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
         title.addView(Ui.round(a, "check", 42, Ui.ACCENT, v -> {
             flush();
-            if (used) a.addImage(ink, Page.SIZE);
+            if (used) a.addImage(ink, Math.max(cw, ch));
             dialog.dismiss();
         }));
         head.addView(title);
@@ -105,11 +109,11 @@ final class DrawScreen {
                 p.setStrokeWidth(2);
                 p.setColor(0x66000000);
                 if (grid) for (int i = 1; i < 4; i++) {
-                    c.drawLine(Page.SIZE * i / 4f, 0, Page.SIZE * i / 4f, Page.SIZE, p);
-                    c.drawLine(0, Page.SIZE * i / 4f, Page.SIZE, Page.SIZE * i / 4f, p);
+                    c.drawLine(cw * i / 4f, 0, cw * i / 4f, ch, p);
+                    c.drawLine(0, ch * i / 4f, cw, ch * i / 4f, p);
                 }
                 p.setColor(0xFF3B82F6);
-                if (mirror) c.drawLine(Page.SIZE / 2f, 0, Page.SIZE / 2f, Page.SIZE, p);
+                if (mirror) c.drawLine(cw / 2f, 0, cw / 2f, ch, p);
                 if (down && tool == 3) {       // the string of the lazy brush
                     p.setStrokeWidth(4);
                     c.drawCircle(finger[0], finger[1], 90, p);
@@ -375,7 +379,7 @@ final class DrawScreen {
             clear.setStrokeWidth(size);
         }
         for (int i = 0; i < (mirror ? 2 : 1); i++) {
-            float x1 = i == 0 ? ax : Page.SIZE - ax, x2 = i == 0 ? bx : Page.SIZE - bx;
+            float x1 = i == 0 ? ax : cw - ax, x2 = i == 0 ? bx : cw - bx;
             if (clear != null) c.drawLine(x1, ay, x2, by, clear);
             else segment(c, x1, ay, x2, by, taper, color[0]);
         }
@@ -504,14 +508,14 @@ final class DrawScreen {
     }
 
     private void flood(int x, int y) {
-        if (x < 0 || y < 0 || x >= Page.SIZE || y >= Page.SIZE) return;
+        if (x < 0 || y < 0 || x >= cw || y >= ch) return;
         int[] px = Fx.pixels(ink);
         int[] marked = px.clone();
         for (int i = 0; i < marked.length; i++) if ((marked[i] >>> 24) == 0) marked[i] = 0x01000000;
-        boolean[] in = Fx.region(marked, Page.SIZE, Page.SIZE, x, y, 60, true);
+        boolean[] in = Fx.region(marked, cw, ch, x, y, 60, true);
         int[] out = new int[px.length];
         for (int i = 0; i < px.length; i++) if (in[i]) out[i] = color[0];
-        stroke.setPixels(out, 0, Page.SIZE, 0, 0, Page.SIZE, Page.SIZE);
+        stroke.setPixels(out, 0, cw, 0, 0, cw, ch);
     }
 
     private void commit() {

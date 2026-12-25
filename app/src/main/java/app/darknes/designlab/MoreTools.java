@@ -180,8 +180,9 @@ final class MoreTools {
     /** Pen: points joined by a smooth curve, drawn with a line whose width can change along the way. */
     static void bezier(MainActivity a) {
         Screen s = new Screen(a, "bezier", "Kalem");
-        Bitmap under = a.canvasPicture(Page.SIZE);
-        Bitmap board = Bitmap.createBitmap(Page.SIZE, Page.SIZE, Bitmap.Config.ARGB_8888);
+        int cw = a.current().w, ch = a.current().h;
+        Bitmap under = a.canvasPicture(Math.max(cw, ch));
+        Bitmap board = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888);
         ArrayList<float[]> pts = new ArrayList<>();
         int[] held = {-1};
         int[] color = {0xFF000000};
@@ -232,13 +233,13 @@ final class MoreTools {
         s.controls.addView(Ui.colors(a, color, false, c -> { color[0] = c[0]; draw.run(); v.invalidate(); }));
         s.done = () -> {
             if (pts.size() < 2) return;
-            Bitmap all = Bitmap.createBitmap(Page.SIZE, Page.SIZE, Bitmap.Config.ARGB_8888);
+            Bitmap all = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888);
             stroke(new Canvas(all), pts, o, color[0]);
             int[] px = Fx.pixels(all);
-            Rect r = new Rect(Page.SIZE, Page.SIZE, 0, 0);
-            for (int y = 0; y < Page.SIZE; y++)
-                for (int x = 0; x < Page.SIZE; x++)
-                    if ((px[y * Page.SIZE + x] >>> 24) > 0) {
+            Rect r = new Rect(cw, ch, 0, 0);
+            for (int y = 0; y < ch; y++)
+                for (int x = 0; x < cw; x++)
+                    if ((px[y * cw + x] >>> 24) > 0) {
                         r.left = Math.min(r.left, x); r.top = Math.min(r.top, y);
                         r.right = Math.max(r.right, x + 1); r.bottom = Math.max(r.bottom, y + 1);
                     }

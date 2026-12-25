@@ -922,13 +922,6 @@ public class MainActivity extends Activity {
         show(pages.get(0));
     }
 
-    private void show(Page p) {
-        page = p;
-        editor.page = p;
-        side.setVisibility(View.GONE);
-        drop();
-    }
-
     void openFile() {
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), 20);
     }
