@@ -13,6 +13,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
       - run: gradle --no-daemon :app:assembleRelease
+      # Reads every QR shape back with the library the app uses; the log lists any that fail.
+      - name: QR shape check
+        continue-on-error: true
+        run: |
+          curl -sSfLo "$RUNNER_TEMP/zxing.jar" https://repo1.maven.org/maven2/com/google/zxing/core/3.5.3/core-3.5.3.jar
+          javac -encoding utf8 -cp "$RUNNER_TEMP/zxing.jar" -d "$RUNNER_TEMP/qr" app/src/main/java/app/darknes/designlab/QrShapes.java tools/qr/*.java
+          java -Djava.awt.headless=true -cp "$RUNNER_TEMP/qr:$RUNNER_TEMP/zxing.jar" QrCheck
       # Signed with the owner's key from the repository secret DARKNES_KEY (base64 of the .pk8).
       # Without the secret the build is signed with a throw-away debug key.
       - name: Sign
