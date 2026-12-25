@@ -18,6 +18,7 @@ class BoardView extends View {
     final Matrix toScreen = new Matrix();
     boolean zoomable;                // two fingers zoom and move the picture
     int fill;                        // a plain colour instead of the checker board
+    android.graphics.ColorFilter filter;   // live preview on the picture only
     private float zoom = 1, panX, panY, span, midX, midY;
     private boolean pinching;
 
@@ -37,6 +38,7 @@ class BoardView extends View {
         if (zoomable || !dragging) fit();
         p.setColor(Color.BLACK);
         if (back != null) c.drawBitmap(back, toScreen, p);
+        p.setColorFilter(filter);
         c.drawBitmap(bitmap, toScreen, p);
         overlay.draw(c, toScreen);
     }

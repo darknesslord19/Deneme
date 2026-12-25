@@ -227,6 +227,7 @@ final class T {
         {"Rub out what you drew.", "Çizdiğini sil."},
         {"SMS", "SMS"},
         {"Saturation", "Doygunluk"},
+        {"Color tone", "Renk tonu"},
         {"Save as PNG", "PNG olarak kaydet"},
         {"Save to gallery", "Galeriye kaydet"},
         {"Saved to Pictures/DesignLab", "Pictures/DesignLab klasörüne kaydedildi"},

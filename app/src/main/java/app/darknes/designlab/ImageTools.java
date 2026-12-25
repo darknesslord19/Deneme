@@ -1,5 +1,8 @@
 package app.darknes.designlab;
 
+import android.view.View;
+import android.graphics.drawable.GradientDrawable;
+import android.animation.ValueAnimator;
 import android.graphics.*;
 import android.view.MotionEvent;
 import android.widget.LinearLayout;
@@ -350,33 +353,80 @@ final class ImageTools {
 
     static void filters(MainActivity a, Layer l) {
         Screen s = new Screen(a, "opacity", "Filters");
-        int[] o = {0, 100, 100};                 // brightness, contrast, saturation
+        int[] o = {0, 100, 100, 0};              // brightness, contrast, saturation, hue
         BoardView v = new BoardView(a, l.image);
+        // the preview is only a paint filter, so it follows the finger; the pixels are made once, on Apply
         Runnable update = () -> {
-            v.bitmap = filtered(l.image, o);
+            v.filter = new ColorMatrixColorFilter(matrix(o));
             v.invalidate();
         };
         s.work.addView(v);
+        LinearLayout sliders = s.column();
+        Runnable fill = () -> {
+            sliders.removeAllViews();
+            s.into = sliders;
+            hueSlider(s, o[3], p -> { o[3] = p; update.run(); });
+            s.slider("Brightness", -100, 100, o[0], p -> { o[0] = p; update.run(); });
+            s.slider("Contrast", 0, 200, o[1], p -> { o[1] = p; update.run(); });
+            s.slider("Saturation", 0, 200, o[2], p -> { o[2] = p; update.run(); });
+        };
+        ValueAnimator[] fade = new ValueAnimator[1];
         s.chips(new String[]{"Original", "Black & white", "Vivid", "Soft"}, i -> {
-            int[][] looks = {{0, 100, 100}, {0, 110, 0}, {0, 115, 150}, {20, 85, 90}};
-            System.arraycopy(looks[i], 0, o, 0, 3);
-            update.run();
+            int[][] looks = {{0, 100, 100, 0}, {0, 110, 0, 0}, {0, 115, 150, 0}, {20, 85, 90, 0}};
+            if (fade[0] != null) fade[0].cancel();
+            int[] from = o.clone();
+            fade[0] = ValueAnimator.ofFloat(0, 1).setDuration(350);
+            fade[0].addUpdateListener(x -> {
+                float t = (float) x.getAnimatedValue();
+                for (int k = 0; k < o.length; k++) o[k] = Math.round(from[k] + (looks[i][k] - from[k]) * t);
+                update.run();
+                if (t == 1) fill.run();          // sliders show where the look ended up
+            });
+            fade[0].start();
         });
-        s.slider("Brightness", -100, 100, o[0], p -> { o[0] = p; update.run(); });
-        s.slider("Contrast", 0, 200, o[1], p -> { o[1] = p; update.run(); });
-        s.slider("Saturation", 0, 200, o[2], p -> { o[2] = p; update.run(); });
-        s.done = () -> a.replaceImage(l, v.bitmap);
+        s.controls.addView(sliders);
+        fill.run();
+        s.done = () -> {
+            if (fade[0] != null && fade[0].isRunning()) fade[0].end();
+            a.replaceImage(l, filtered(l.image, o));
+        };
         s.show();
     }
 
-    private static Bitmap filtered(Bitmap src, int[] o) {
-        ColorMatrix m = new ColorMatrix();
-        m.setSaturation(o[2] / 100f);
+    /** A hue slider whose strip shows the colours it goes through. */
+    private static void hueSlider(Screen s, int value, java.util.function.IntConsumer set) {
+        s.slider("Color tone", -180, 180, value, set);
+        int[] wheel = new int[7];
+        for (int i = 0; i < 7; i++) wheel[i] = Color.HSVToColor(new float[]{(180 + i * 60) % 360, .75f, .95f});
+        GradientDrawable strip = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, wheel);
+        strip.setCornerRadius(s.dp(4));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, s.dp(8));
+        p.setMargins(s.dp(37), 0, s.dp(37), s.dp(4));   // lines up with the track between − and +
+        View bar = new View(s.a);
+        bar.setBackground(strip);
+        s.into.addView(bar, p);
+    }
+
+    private static ColorMatrix matrix(int[] o) {
+        // turns the colour wheel while greys and lightness stay as they are
+        float cos = (float) Math.cos(Math.toRadians(o[3])), sin = (float) Math.sin(Math.toRadians(o[3]));
+        ColorMatrix m = new ColorMatrix(new float[]{
+                .213f + cos * .787f - sin * .213f, .715f - cos * .715f - sin * .715f, .072f - cos * .072f + sin * .928f, 0, 0,
+                .213f - cos * .213f + sin * .143f, .715f + cos * .285f + sin * .140f, .072f - cos * .072f - sin * .283f, 0, 0,
+                .213f - cos * .213f - sin * .787f, .715f - cos * .715f + sin * .715f, .072f + cos * .928f + sin * .072f, 0, 0,
+                0, 0, 0, 1, 0});
+        ColorMatrix sat = new ColorMatrix();
+        sat.setSaturation(o[2] / 100f);
+        m.postConcat(sat);
         float c = o[1] / 100f, t = 128 * (1 - c) + o[0];
         m.postConcat(new ColorMatrix(new float[]{c, 0, 0, 0, t, 0, c, 0, 0, t, 0, 0, c, 0, t, 0, 0, 0, 1, 0}));
+        return m;
+    }
+
+    private static Bitmap filtered(Bitmap src, int[] o) {
         Bitmap out = Bitmap.createBitmap(src.getWidth(), src.getHeight(), Bitmap.Config.ARGB_8888);
         Paint p = new Paint();
-        p.setColorFilter(new ColorMatrixColorFilter(m));
+        p.setColorFilter(new ColorMatrixColorFilter(matrix(o)));
         new Canvas(out).drawBitmap(src, 0, 0, p);
         return out;
     }
