@@ -483,7 +483,7 @@ public class MainActivity extends Activity {
     private View shapePicker(Layer l) {
         LinearLayout pick = row();
         pick.setGravity(android.view.Gravity.CENTER);
-        pick.setBackground(round(CHIP, 18));
+        pick.setBackground(round(Ui.CHIP, 18));
         pick.setPadding(dp(6), dp(6), dp(10), dp(6));
         View now = ShapeSheet.thumb(this, l.shape, .6f);
         now.setBackground(round(LIGHT, 14));
