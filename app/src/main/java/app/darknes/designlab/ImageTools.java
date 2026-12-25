@@ -1,5 +1,10 @@
 package app.darknes.designlab;
 
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import android.os.Looper;
+import android.os.Handler;
 import android.view.View;
 import android.graphics.drawable.GradientDrawable;
 import android.animation.ValueAnimator;
@@ -273,55 +278,153 @@ final class ImageTools {
 
     static void object3d(MainActivity a, Layer l) {
         Screen s = new Screen(a, "cube", "3D Object");
-        Solid solid = new Solid(l.image);
-        int[] o = {-22, -10, 0, 35, 60, 40};   // horizontal, vertical, roll, thickness, roundness, shading
-        boolean[] plain = {false};
-        BoardView v = new BoardView(a, solid.render(o, false));
-        Runnable update = () -> { v.bitmap = solid.render(o, plain[0]); v.invalidate(); };
+        Bitmap source = Fx.fitInside(l.image, 720);
+        Solid solid = new Solid(Fx.pixels(source), source.getWidth(), source.getHeight());
+        int[] o = Solid.defaults();
+        BoardView v = new BoardView(a, picture3d(solid, o, .5f));
+        v.margin = .96f;
+
+        // drawing happens off the UI thread: rough while the finger moves, sharp once it rests
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        AtomicInteger asked = new AtomicInteger();
+        Handler ui = new Handler(Looper.getMainLooper());
+        Runnable sharp = () -> {
+            int turn = asked.get();
+            int[] now = o.clone();
+            worker.execute(() -> {
+                if (turn != asked.get()) return;
+                Bitmap made = picture3d(solid, now, 1.3f);
+                ui.post(() -> { if (turn == asked.get()) { v.bitmap = made; v.invalidate(); } });
+            });
+        };
+        boolean[] busy = {false}, stale = {false};
+        Runnable[] rough = new Runnable[1];
+        rough[0] = () -> {
+            if (busy[0]) { stale[0] = true; return; }
+            busy[0] = true;
+            int[] now = o.clone();
+            worker.execute(() -> {
+                Bitmap made = picture3d(solid, now, .5f);
+                ui.post(() -> {
+                    busy[0] = false;
+                    v.bitmap = made;
+                    v.invalidate();
+                    if (stale[0]) { stale[0] = false; rough[0].run(); }
+                });
+            });
+        };
+        Runnable update = () -> {
+            asked.incrementAndGet();
+            rough[0].run();
+            ui.removeCallbacks(sharp);
+            ui.postDelayed(sharp, 250);
+        };
+        s.dialog.setOnDismissListener(x -> { ui.removeCallbacks(sharp); asked.incrementAndGet(); worker.shutdown(); });
+
         v.touch = new BoardView.Touch() {
             float x0, y0;
             public void on(int action, float x, float y) {
+                // in screen pixels, so that the turning speed does not depend on the preview's size
+                float sx = x * v.scale(), sy = y * v.scale();
                 if (action == MotionEvent.ACTION_MOVE) {
-                    o[0] = Math.max(-180, Math.min(180, o[0] + (int) ((x - x0) / 3)));
-                    o[1] = Math.max(-90, Math.min(90, o[1] - (int) ((y - y0) / 3)));
+                    o[Solid.YAW] = Math.max(-180, Math.min(180, o[Solid.YAW] + Math.round((sx - x0) / 4)));
+                    o[Solid.PITCH] = Math.max(-90, Math.min(90, o[Solid.PITCH] - Math.round((sy - y0) / 4)));
                     update.run();
                 }
-                x0 = x;
-                y0 = y;
+                x0 = sx;
+                y0 = sy;
             }
         };
         s.work.addView(v);
-        LinearLayout[] tabs = {s.column(), s.column()};
-        LinearLayout root = s.controls;
-        s.chips(new String[]{"Rotate", "Form"}, i -> {
-            tabs[0].setVisibility(i == 0 ? android.view.View.VISIBLE : android.view.View.GONE);
-            tabs[1].setVisibility(i == 1 ? android.view.View.VISIBLE : android.view.View.GONE);
-        });
-        root.addView(tabs[0]);
-        root.addView(tabs[1]);
-        s.into = tabs[0];
-        String[] views = {"Front", "3/4 left", "3/4 right", "Left", "Right"};
-        int[] angles = {0, -35, 35, -75, 75};
-        s.chips(views, i -> { o[0] = angles[i]; o[1] = 0; o[2] = 0; update.run(); });
-        s.slider("Horizontal", -180, 180, o[0], p -> { o[0] = p; update.run(); });
-        s.slider("Vertical", -90, 90, o[1], p -> { o[1] = p; update.run(); });
-        s.slider("Roll", -180, 180, o[2], p -> { o[2] = p; update.run(); });
-        s.into = tabs[1];
-        s.slider("Thickness", 0, 100, o[3], p -> { o[3] = p; update.run(); });
-        s.slider("Roundness", 0, 100, o[4], p -> { o[4] = p; update.run(); });
-        s.slider("Shading", 0, 100, o[5], p -> { o[5] = p; update.run(); });
-        s.chips(new String[]{"Back: mirrored", "Back: plain"}, i -> { plain[0] = i == 1; update.run(); });
-        tabs[1].setVisibility(android.view.View.GONE);
-        float source = Math.min(1, 480f / Math.max(l.image.getWidth(), l.image.getHeight())) * l.image.getWidth();
+
+        LinearLayout tabs = s.column(), page = s.column();
+        s.controls.addView(tabs);
+        s.controls.addView(page);
+        String[] names = {"Döndür", "Biçim", "Işık", "Malzeme"};
+        String[] materials = {"Kendi rengi", "Altın", "Krom", "Parlak plastik", "Kil"};
+        String[] profiles = {"Yuvarlak", "Pahlı", "Düz blok"};
+        int[] tab = {0};
+        Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+            tabs.removeAllViews();
+            page.removeAllViews();
+            s.into = tabs;
+            s.chips(ticked(names, tab[0]), i -> { tab[0] = i; fill[0].run(); });
+            s.into = page;
+            if (tab[0] == 0) {
+                String[] views = {"Ön", "3/4 sol", "3/4 sağ", "Sol", "Sağ", "Üstten"};
+                int[][] angles = {{0, 0}, {-35, -10}, {35, -10}, {-75, 0}, {75, 0}, {0, -50}};
+                s.chips(views, i -> { o[Solid.YAW] = angles[i][0]; o[Solid.PITCH] = angles[i][1]; o[Solid.ROLL] = 0; update.run(); fill[0].run(); });
+                slider3d(s, "Horizontal", -180, 180, o, Solid.YAW, update);
+                slider3d(s, "Vertical", -90, 90, o, Solid.PITCH, update);
+                slider3d(s, "Roll", -180, 180, o, Solid.ROLL, update);
+                slider3d(s, "Perspektif", 0, 100, o, Solid.LENS, update);
+            } else if (tab[0] == 1) {
+                s.chips(ticked(profiles, o[Solid.PROFILE]), i -> { o[Solid.PROFILE] = i; update.run(); fill[0].run(); });
+                slider3d(s, "Thickness", 0, 100, o, Solid.THICK, update);
+                if (o[Solid.PROFILE] != 2) slider3d(s, "Roundness", 0, 100, o, Solid.ROUND, update);
+                s.chips(ticked(new String[]{"Back: mirrored", "Back: plain"}, o[Solid.BACK]), i -> { o[Solid.BACK] = i; update.run(); fill[0].run(); });
+            } else if (tab[0] == 2) {
+                slider3d(s, "Işık yönü", -90, 90, o, Solid.LIGHT, update);
+                slider3d(s, "Shading", 0, 100, o, Solid.SHADE, update);
+                slider3d(s, "Parlaklık yansıması", 0, 100, o, Solid.GLOSS, update);
+                s.chips(ticked(new String[]{"Gölgesiz", "Yer gölgesi"}, o[Solid.SHADOW]), i -> { o[Solid.SHADOW] = i; update.run(); fill[0].run(); });
+            } else {
+                s.chips(ticked(materials, o[Solid.MATERIAL]), i -> { o[Solid.MATERIAL] = i; update.run(); fill[0].run(); });
+                page.addView(s.text("Altın ve krom yazılarda ve logolarda en iyi sonucu verir.", 12));
+            }
+        };
+        fill[0].run();
+        sharp.run();
+
+        float sourceWidth = source.getWidth();
         s.done = () -> {
-            float unit = l.w / source;
-            Bitmap out = v.bitmap;
-            a.replaceImage(l, out);
-            l.w = out.getWidth() * unit;
-            l.h = out.getHeight() * unit;
+            float unit = l.w / sourceWidth;                  // page units per pixel of the 3D picture at scale 1
+            Bitmap out = picture3d(solid, o, 1.3f);
+            Rect used = opaque(out);
+            if (used == null) return;
+            Bitmap trimmed = Bitmap.createBitmap(out, used.left, used.top, used.width(), used.height());
+            double turn = Math.toRadians(l.angle);
+            float dx = (used.exactCenterX() - out.getWidth() / 2f) * unit, dy = (used.exactCenterY() - out.getHeight() / 2f) * unit;
+            a.replaceImage(l, trimmed);
+            l.w = trimmed.getWidth() * unit;
+            l.h = trimmed.getHeight() * unit;
+            l.cx += (float) (dx * Math.cos(turn) - dy * Math.sin(turn));
+            l.cy += (float) (dx * Math.sin(turn) + dy * Math.cos(turn));
+            a.refreshCanvas();
             a.toast("3D view applied");
         };
         s.show();
+    }
+
+    private static String[] ticked(String[] names, int on) {
+        String[] out = new String[names.length];
+        for (int i = 0; i < names.length; i++) out[i] = (i == on ? "✓ " : "") + T.t(names[i]);
+        return out;
+    }
+
+    private static void slider3d(Screen s, String label, int min, int max, int[] o, int key, Runnable update) {
+        s.slider(label, min, max, o[key], p -> { o[key] = p; update.run(); });
+    }
+
+    /** scale 1 = the solid's natural size; above 1 it is drawn larger and shrunk for smooth edges. */
+    private static Bitmap picture3d(Solid solid, int[] o, float scale) {
+        int side = Math.max(8, Math.round(solid.side() * scale));
+        Bitmap b = Bitmap.createBitmap(solid.render(o, scale), side, side, Bitmap.Config.ARGB_8888);
+        return scale > 1 ? Bitmap.createScaledBitmap(b, solid.side(), solid.side(), true) : b;
+    }
+
+    private static Rect opaque(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = Fx.pixels(b);
+        Rect r = new Rect(w, h, 0, 0);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                if ((px[y * w + x] >>> 24) > 4) {
+                    r.left = Math.min(r.left, x); r.top = Math.min(r.top, y);
+                    r.right = Math.max(r.right, x + 1); r.bottom = Math.max(r.bottom, y + 1);
+                }
+        return r.right > r.left ? r : null;
     }
 
     // ---------- erase, draw, filters, background ----------

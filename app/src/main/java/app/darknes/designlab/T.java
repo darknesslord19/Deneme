@@ -91,6 +91,7 @@ final class T {
         {"Fill in the content first", "Önce içeriği doldur"},
         {"Fill", "Dolgu"},
         {"Filters", "Filtreler"},
+        {"Magnetic Cut", "Mıknatıslı Kesim"},
         {"Flatten all", "Tümünü Birleştir"},
         {"Form", "Biçim"},
         {"Four", "Dörtlü"},

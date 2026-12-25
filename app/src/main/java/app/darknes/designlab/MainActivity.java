@@ -190,6 +190,7 @@ public class MainActivity extends Activity {
                 tool("text", "Style", this::textPanel);
                 tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
             } else if (!picture) tool("edit", "Edit", this::shapePanel);
+            onPicture(l, "lasso", "Magnetic Cut", x -> LassoScreen.open(this, x));
             onPicture(l, "bg_ai", "BG R. Auto", x -> CutoutScreen.open(this, x, CutoutScreen.AUTO));
             onPicture(l, "erase", "BG R. Manual", x -> CutoutScreen.open(this, x, CutoutScreen.ERASE));
             onPicture(l, "select", "Piece Eraser", x -> CutoutScreen.open(this, x, CutoutScreen.PIECE));
@@ -1043,6 +1044,19 @@ public class MainActivity extends Activity {
     float textSize(Layer l) { return 100 * l.h / textHeight(l); }
 
     void refreshCanvas() { redraw(); }
+
+    /** Result of a selection: a new piece above the layer, a new picture for it, or a replacement for it. */
+    void useSelection(Layer l, Layer added, Bitmap rest, Layer instead) {
+        page.snapshot();
+        int at = page.layers.indexOf(l);
+        if (rest != null) l.image = rest;
+        if (instead != null) page.layers.set(at, instead);
+        if (added != null) page.layers.add(at + 1, added);
+        editor.selected = added != null ? added : instead != null ? instead : l;
+        panel.removeAllViews();
+        refresh();
+        redraw();
+    }
 
     /** Every text that uses this font takes the new letters. */
     void updateFont(String name) {
