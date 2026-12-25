@@ -246,28 +246,11 @@ final class Render {
             paintColors(p, l.fill, l.w, l.h);
             p.setAlpha(Math.round(l.opacity * 2.55f));
             c.drawPath(path, p);
-            if (l.strokeWidth > 0) {
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(l.strokeWidth);
-                p.setStrokeJoin(Paint.Join.ROUND);
-                paintColors(p, l.stroke, l.w, l.h);
-                p.setAlpha(Math.round(l.opacity * 2.55f));
-                c.drawPath(path, p);
-            }
+            Stroke.draw(c, l, path, Math.round(l.opacity * 2.55f));
         } else {
-            if (l.strokeWidth > 0) {          // outline that follows the picture's own shape
-                Bitmap alpha = l.image.extractAlpha();
-                Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-                edge.setColor(l.stroke[0]);
-                for (int i = 0; i < 24; i++) {
-                    double a = Math.PI * i / 12;
-                    float ox = (float) Math.cos(a) * l.strokeWidth, oy = (float) Math.sin(a) * l.strokeWidth;
-                    c.drawBitmap(alpha, null, new RectF(box.left + ox, box.top + oy, box.right + ox, box.bottom + oy), edge);
-                }
-                alpha.recycle();
-            }
             p.setAlpha(Math.round(l.opacity * 2.55f));
             c.drawBitmap(l.image, null, box, p);
+            if (l.strokeWidth > 0) Stroke.draw(c, l, Stroke.contour(l), Math.round(l.opacity * 2.55f));
         }
         c.restore();
     }

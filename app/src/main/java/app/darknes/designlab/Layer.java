@@ -10,6 +10,7 @@ final class Layer {
     int[] fill = {0xFFFFFFFF};          // one colour, or two for a gradient
     int[] stroke = {0xFF000000};
     int strokeWidth = 0;
+    int strokeStyle = 0, strokePos = 0, strokeShape = 0;   // see Stroke
     boolean shadow = false, visible = true, locked = false;
     int shadowColor = 0xFF000000, blur = 18, dx = 0, dy = 10;
 
@@ -30,7 +31,7 @@ final class Layer {
         l.radius = radius; l.opacity = opacity; l.fill = fill.clone(); l.stroke = stroke.clone();
         l.strokeWidth = strokeWidth; l.shadow = shadow; l.visible = visible; l.locked = locked;
         l.shadowColor = shadowColor; l.blur = blur; l.dx = dx; l.dy = dy;
-        l.text = text; l.font = font; l.glyphs = glyphs; l.fontName = fontName; l.outline = outline; l.depth = depth; l.bold = bold; l.reflection = reflection;
+        l.text = text; l.font = font; l.glyphs = glyphs; l.fontName = fontName; l.outline = outline; l.strokeStyle = strokeStyle; l.strokePos = strokePos; l.strokeShape = strokeShape; l.depth = depth; l.bold = bold; l.reflection = reflection;
         l.blend = blend; l.inner = inner; l.bevel = bevel; l.light = light;
         return l;
     }

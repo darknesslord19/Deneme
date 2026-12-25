@@ -216,9 +216,7 @@ public class MainActivity extends Activity {
             tool("opacity", "Opacity", () -> { open("Opacity"); slider("Opacity", 0, 100, l.opacity, v -> l.opacity = v); });
             onPicture(l, "tint", "Color Filters", x -> ImageTools.filters(this, x));
             onPicture(l, "filter", "Filters", x -> ImageTools.filters(this, x));
-            tool("stroke", "Stroke", () -> { open("Stroke");
-                slider("Stroke Width", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
-                swatches("Stroke Color", l.stroke, false, c -> l.stroke = c); });
+            tool("stroke", "Stroke", () -> strokePanel(l));
             onPicture(l, "erase", "Eraser", x -> MoreTools.brush(this, x, "erase", "Eraser", new String[]{"Erase", "Restore"}));
             onPicture(l, "mask", "Mask", x -> MoreTools.brush(this, x, "mask", "Mask", new String[]{"Erase", "Restore"}));
             onPicture(l, "erasecolor", "Erase Color", x -> MoreTools.colorTool(this, x, "erasecolor", "Erase Color", "erase"));
@@ -247,14 +245,16 @@ public class MainActivity extends Activity {
             tool("palette", "Palette", () -> PaletteScreen.open(this, Render.bitmap(page, 400)));
             tool("qr", "QR", () -> QrScreen.open(this));
             tool("draw", "Draw", () -> DrawScreen.open(this));
+            tool("gradient", "Silk", () -> SilkScreen.open(this));
         } else if (tab.equals("image")) {
             tool("palette", "Color", this::backgroundPanel);
+            tool("gradient", "Silk", () -> SilkScreen.open(this));
             tool("opacity", "Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
             tool("image", "From Gallery", this::pick);
         } else {
             tool("shapes", "Shapes", this::shapeSheet);
             tool("image", "Import", this::pick);
-            tool("sticker", "Stickers", this::stickers);
+            tool("sticker", "Stickers", () -> Stickers.show(this));
             tool("draw", "Draw", () -> DrawScreen.open(this));
             tool("bezier", "Bezier", () -> MoreTools.bezier(this));
             tool("arrow", "Arrow", () -> { Layer n = new Layer(); n.shape = "arrow"; n.fill = new int[]{GREEN}; n.h = 260; insert(n); });
@@ -373,6 +373,50 @@ public class MainActivity extends Activity {
         swatches("Fill", l.fill, true, c -> l.fill = c);
         slider("Stroke Width", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
         swatches("Stroke Color", l.stroke, true, c -> l.stroke = c);
+    }
+
+    private void strokePanel(Layer l) {
+        LinearLayout body = open("Stroke");
+        if (l.strokeWidth == 0) l.strokeWidth = 14;
+        body.addView(Ui.segmented(this, Stroke.PLACES, null, l.strokePos, i -> { l.strokePos = i; editor.invalidate(); }));
+        choices(body, Stroke.STYLES, l.strokeStyle, i -> { l.strokeStyle = i; editor.invalidate(); });
+        body.addView(text("Nokta şekli (Noktalar ve Noktalı için)", 11));
+        choices(body, Stroke.MARKS, l.strokeShape, i -> { l.strokeShape = i; editor.invalidate(); });
+        slider("Stroke Width", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
+        swatches("Stroke Color", l.stroke, true, c -> l.stroke = c);
+        editor.invalidate();
+    }
+
+    /** A row of chips with one of them lit. */
+    private void choices(LinearLayout into, String[] names, int selected, IntConsumer pick) {
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout r = row();
+        TextView[] all = new TextView[names.length];
+        for (int i = 0; i < names.length; i++) {
+            final int k = i;
+            all[i] = pill(names[i], false, () -> {
+                for (int j = 0; j < all.length; j++) all[j].setBackground(j == k ? round(LIGHT, 14) : outline(BAR, 14));
+                pick.accept(k);
+            });
+            all[i].setPadding(dp(14), dp(8), dp(14), dp(8));
+            all[i].setBackground(i == selected ? round(LIGHT, 14) : outline(BAR, 14));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.setMargins(0, dp(3), dp(6), dp(3));
+            r.addView(all[i], p);
+        }
+        hs.addView(r);
+        into.addView(hs);
+    }
+
+    /** A picture that fills the canvas, behind every other layer. */
+    void addBackdrop(Bitmap b) {
+        page.snapshot();
+        Layer l = new Layer();
+        l.image = b;
+        l.w = l.h = Page.SIZE;
+        page.layers.add(0, l);
+        drop();
     }
 
     private void shadowPanel() {
@@ -871,18 +915,6 @@ public class MainActivity extends Activity {
         String[] q = {"Sadelik tasarımın ruhudur", "Hayalini gerçeğe dönüştür", "Büyük düşün, küçük başla",
                 "Her g\u00fcn yeni bir ba\u015flang\u0131\u00e7", "Hayal et, tasarla, payla\u015f", "Az, \u00e7oktur"};
         new AlertDialog.Builder(this).setTitle("Sözler").setItems(q, (d, i) -> addText(q[i])).show();
-    }
-
-    private void stickers() {
-        String[] e = {"\u2b50", "\u2764\ufe0f", "\ud83d\udd25", "\ud83c\udf89", "\ud83c\udf84", "\ud83e\udd8c", "\ud83c\udf81", "\u2744\ufe0f", "\ud83d\ude0e", "\ud83d\ude80", "\ud83c\udf3f", "\ud83d\udcf7"};
-        new AlertDialog.Builder(this).setTitle("Çıkartmalar").setItems(e, (d, i) -> {
-            Bitmap b = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setTextSize(240);
-            p.setTextAlign(Paint.Align.CENTER);
-            new Canvas(b).drawText(e[i], 150, 235, p);
-            addImage(b, 300);
-        }).show();
     }
 
     void addImage(Bitmap b, float longest) {
