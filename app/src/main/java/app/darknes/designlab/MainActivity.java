@@ -604,13 +604,22 @@ public class MainActivity extends Activity {
         m.show();
     }
 
-    private void pick() {
-        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*")
-                .addCategory(Intent.CATEGORY_OPENABLE), 1);
+    private void pick() { gallery(1); }
+
+    /** Opens the phone's gallery app; the file browser is only the last resort. */
+    private void gallery(int request) {
+        Intent app = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        app.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
+        try {
+            startActivityForResult(app, request);
+        } catch (android.content.ActivityNotFoundException none) {
+            startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
+                    .addCategory(Intent.CATEGORY_OPENABLE), request);
+        }
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
-        if (result != RESULT_OK || data == null) return;
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
         try {
             Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), data.getData()),
                     (dec, info, src) -> {
@@ -1041,12 +1050,12 @@ public class MainActivity extends Activity {
 
     private void pickReplace(Layer l) {
         target = l;
-        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 2);
+        gallery(2);
     }
 
     private void pickTexture(Layer l) {
         target = l;
-        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 3);
+        gallery(3);
     }
 
     @Override protected void onStop() {
