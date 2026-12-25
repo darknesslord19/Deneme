@@ -1,0 +1,29 @@
+package app.darknes.designlab;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+
+final class Page {
+    static final int SIZE = 1080;
+    ArrayList<Layer> layers = new ArrayList<>();
+    int[] bg = {0xFFEBF0E5};
+    private final ArrayDeque<State> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
+
+    private static final class State {
+        final ArrayList<Layer> layers = new ArrayList<>();
+        final int[] bg;
+        State(Page p) { for (Layer l : p.layers) layers.add(l.copy()); bg = p.bg == null ? null : p.bg.clone(); }
+    }
+
+    /** Call before every change. */
+    void snapshot() {
+        undo.push(new State(this));
+        if (undo.size() > 40) undo.removeLast();
+        redo.clear();
+    }
+    private void restore(State s) { layers = s.layers; bg = s.bg; }
+    boolean canUndo() { return !undo.isEmpty(); }
+    boolean canRedo() { return !redo.isEmpty(); }
+    void undo() { if (canUndo()) { redo.push(new State(this)); restore(undo.pop()); } }
+    void redo() { if (canRedo()) { undo.push(new State(this)); restore(redo.pop()); } }
+}

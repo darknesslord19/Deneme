@@ -1,0 +1,24 @@
+package app.darknes.designlab;
+
+import android.graphics.Bitmap;
+
+final class Layer {
+    String shape = "square";
+    Bitmap image;                       // null for a shape
+    float cx = 540, cy = 540, w = 500, h = 500, angle = 0;
+    int radius = 0, opacity = 100;
+    int[] fill = {0xFFFFFFFF};          // one colour, or two for a gradient
+    int[] stroke = {0xFF000000};
+    int strokeWidth = 0;
+    boolean shadow = false, visible = true, locked = false;
+    int shadowColor = 0xFF000000, blur = 18, dx = 0, dy = 10;
+
+    Layer copy() {
+        Layer l = new Layer();
+        l.shape = shape; l.image = image; l.cx = cx; l.cy = cy; l.w = w; l.h = h; l.angle = angle;
+        l.radius = radius; l.opacity = opacity; l.fill = fill.clone(); l.stroke = stroke.clone();
+        l.strokeWidth = strokeWidth; l.shadow = shadow; l.visible = visible; l.locked = locked;
+        l.shadowColor = shadowColor; l.blur = blur; l.dx = dx; l.dy = dy;
+        return l;
+    }
+}

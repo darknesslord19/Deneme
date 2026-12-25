@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.darknes.designlab'
+    compileSdk 34
+    defaultConfig { applicationId 'app.darknes.designlab'; minSdk 29; targetSdk 34; versionCode 1; versionName '0.1' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
