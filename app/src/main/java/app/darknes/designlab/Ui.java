@@ -14,13 +14,22 @@ import java.util.function.IntConsumer;
 /** The controls shared by the editor and the tool screens. */
 final class Ui {
     static final int BG = 0xFFF8FBF3, BAR = 0xFFEDEFE6, GREEN = 0xFF46693F, LIGHT = 0xFFDAE7D1,
-            CHIP = 0xFFE4E8DE, LINE = 0xFFC3C9BC, INK = 0xFF22291F, ACCENT = 0xFFC9F0BC;
+            CHIP = 0xFFE4E8DE, LINE = 0xFFC3C9BC, EDGE = 0xFF747C6F, INK = 0xFF22291F, ACCENT = 0xFFC9F0BC;
     static final int[] COLORS = {0xFF31645B, 0xFF000000, 0xFFFFFFFF, 0xFFEA3323, 0xFFE0533F, 0xFFF7CFD4, 0xFFA92C24,
             0xFFD6005F, 0xFFF4B3CF, 0xFF7A0048, 0xFF8E12A8, 0xFF5B2AB0, 0xFF0000EE, 0xFF4A90E2, 0xFF33E89E,
             0xFF46693F, 0xFF9ACD32, 0xFFFFD43B, 0xFFF49343, 0xFF795548, 0xFF808080};
     static final int[][] GRADIENTS = {{0xFF000000, 0xFFFFFFFF, 1}, {0xFF000000, 0xFFFFFFFF, 0}, {0xFFC2416A, 0xFF25206E, 1},
-            {0xFFF09A3E, 0xFFFFD93B, 1}, {0xFF6FE6A8, 0xFF152E3E, 1}, {0xFFE8E870, 0xFF4CAF50, 0}, {0xFF9E9E9E, 0xFF3B8CF0, 0},
-            {0xFFA6CE55, 0xFF2F7782, 0}};
+            {0xFFF09A3E, 0xFFFFD93B, 1}, {0xFF6FE6A8, 0xFF152E3E, 1}, {0xFFE8E870, 0xFF4CAF50, 0},
+            {0xFF9E9E9E, 0xFF3B8CF0, 0}, {0xFFA6CE55, 0xFF2F7782, 0}, {0xFFFF512F, 0xFFDD2476, 2},
+            {0xFFFF9966, 0xFFFF5E62, 1}, {0xFFF7971E, 0xFFFFD200, 2}, {0xFF11998E, 0xFF38EF7D, 2},
+            {0xFF2193B0, 0xFF6DD5ED, 1}, {0xFF1A2980, 0xFF26D0CE, 2}, {0xFF4776E6, 0xFF8E54E9, 2},
+            {0xFF8E2DE2, 0xFF4A00E0, 1}, {0xFFEC008C, 0xFFFC6767, 0}, {0xFFF953C6, 0xFFB91D73, 1},
+            {0xFFFBD3E9, 0xFFBB377D, 1}, {0xFFFFDEE9, 0xFFB5FFFC, 2}, {0xFFA8EDEA, 0xFFFED6E3, 0},
+            {0xFF84FAB0, 0xFF8FD3F4, 2}, {0xFFD4FC79, 0xFF96E6A1, 0}, {0xFF232526, 0xFF414345, 1},
+            {0xFF0F2027, 0xFF2C5364, 1}, {0xFF141E30, 0xFF243B55, 2}, {0xFF870000, 0xFF190A05, 1},
+            {0xFFC31432, 0xFF240B36, 2}, {0xFFBF953F, 0xFFFCF6BA, 2}, {0xFFD7D2CC, 0xFF304352, 1},
+            {0xFF00C6FF, 0xFF0072FF, 1}, {0xFFF4D03F, 0xFF16A085, 2}, {0xFFFF0099, 0xFF493240, 0},
+            {0xFF3E5151, 0xFFDECBA4, 1}};
     static final String[] KINDS = {"Linear", "Vertical", "Diagonal", "Radial", "Radial top", "Radial side", "Angle"};
 
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
@@ -85,33 +94,40 @@ final class Ui {
     /** Joined buttons with one selected; icons may be null. */
     static LinearLayout segmented(Context c, String[] names, String[] icons, int selected, IntConsumer pick) {
         LinearLayout r = row(c);
-        r.setBackground(border(c, BAR, 26));
-        r.setClipToOutline(true);
-        r.setPadding(dp(c, 1), dp(c, 1), dp(c, 1), dp(c, 1));
         LinearLayout[] cells = new LinearLayout[names.length];
+        float end = dp(c, 25);
         IntConsumer paint = k -> {
-            for (int i = 0; i < cells.length; i++) cells[i].setBackgroundColor(i == k ? LIGHT : BAR);
+            for (int i = 0; i < cells.length; i++) {
+                GradientDrawable g = round(c, i == k ? LIGHT : BAR, 0);
+                float left = i == 0 ? end : 0, right = i == cells.length - 1 ? end : 0;
+                g.setCornerRadii(new float[]{left, left, right, right, right, right, left, left});
+                cells[i].setBackground(g);
+            }
         };
         for (int i = 0; i < names.length; i++) {
             final int k = i;
             LinearLayout cell = row(c);
             cell.setGravity(Gravity.CENTER);
-            if (icons != null) cell.addView(icon(c, icons[i]), dp(c, 20), dp(c, 20));
-            TextView t = text(c, (icons != null ? "  " : "") + T.t(names[i]), 13);
+            if (icons != null) cell.addView(icon(c, icons[i]), dp(c, 21), dp(c, 21));
+            TextView t = text(c, (icons != null ? "  " : "") + T.t(names[i]), 14);
             t.setSingleLine();
             cell.addView(t);
             cell.setOnClickListener(v -> { paint.accept(k); pick.accept(k); });
             cells[i] = cell;
             if (i > 0) {
                 View line = new View(c);
-                line.setBackgroundColor(LINE);
-                r.addView(line, dp(c, 1), dp(c, 42));
+                line.setBackgroundColor(EDGE);
+                r.addView(line, dp(c, 1), dp(c, 48));
             }
-            r.addView(cell, new LinearLayout.LayoutParams(0, dp(c, 42), 1));
+            r.addView(cell, new LinearLayout.LayoutParams(0, dp(c, 48), 1));
         }
         paint.accept(selected);
+        // the outline is drawn on top so no cell can cover it
+        GradientDrawable frame = round(c, 0, 25);
+        frame.setStroke(Math.max(2, dp(c, 1.3f)), EDGE);
+        r.setForeground(frame);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.setMargins(0, dp(c, 8), 0, dp(c, 8));
+        p.setMargins(0, dp(c, 10), 0, dp(c, 14));
         r.setLayoutParams(p);
         return r;
     }
@@ -186,7 +202,7 @@ final class Ui {
             hs.setBackground(round(c, CHIP, 30));
             hs.setClipToOutline(true);
             LinearLayout r = row(c);
-            r.setPadding(dp(c, 8), dp(c, 6), dp(c, 8), dp(c, 6));
+            r.setPadding(dp(c, 8), dp(c, 8), dp(c, 8), dp(c, 8));
             if (!grad) {
                 TextView t = text(c, "Project", 12);
                 t.setTextColor(GREEN);
@@ -202,7 +218,7 @@ final class Ui {
             }
             hs.addView(r);
             line.addView(hs, new LinearLayout.LayoutParams(0, -2, 1));
-            ImageView add = round(c, "plus", 44, CHIP, v -> picker(c, now[0][0], first -> {
+            ImageView add = round(c, "plus", 52, CHIP, v -> picker(c, now[0][0], first -> {
                 if (!grad) { now[0] = new int[]{first}; set.accept(now[0].clone()); fill[0].run(); }
                 else picker(c, now[0].length > 1 ? now[0][1] : 0xFFFFFFFF, second -> {
                     now[0] = new int[]{first, second, 1};
@@ -275,7 +291,7 @@ final class Ui {
             }
         };
         v.setOnClickListener(l);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(c, 40), dp(c, 40));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44));
         p.setMargins(dp(c, 4), 0, dp(c, 4), 0);
         v.setLayoutParams(p);
         return v;

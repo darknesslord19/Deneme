@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#FF46693F</item>
+        <item name="android:colorPrimary">#FF46693F</item>
+        <item name="android:colorControlHighlight">#33467A3F</item>
+        <item name="android:popupMenuStyle">@style/Menu</item>
+        <item name="android:alertDialogTheme">@style/Alert</item>
+    </style>
+    <style name="Menu" parent="android:Widget.Material.Light.PopupMenu">
+        <item name="android:popupBackground">@drawable/menu_bg</item>
+        <item name="android:popupElevation">8dp</item>
+    </style>
+    <style name="Alert" parent="android:Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/dialog_bg</item>
+        <item name="android:colorAccent">#FF46693F</item>
+        <item name="android:colorControlHighlight">#33467A3F</item>
+    </style>
+</resources>

@@ -174,6 +174,7 @@ public class MainActivity extends Activity {
         layerButtons.setVisibility(l != null ? View.VISIBLE : View.GONE);
         titlePill.setVisibility(l != null ? View.GONE : View.VISIBLE);
         toolScroll.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
+        tabs.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         if (l != null) {
             boolean picture = l.image != null, words = !picture && l.shape.equals("text");
             tool("replace", "Replace", () -> pickReplace(l));
@@ -341,11 +342,17 @@ public class MainActivity extends Activity {
         head.setPadding(dp(6), 0, dp(2), dp(6));
         panel.addView(head);
         toolScroll.setVisibility(View.GONE);
-        ScrollView sv = new ScrollView(this);
+        tabs.setVisibility(View.GONE);
+        // as tall as its content, and scrolls only past the limit
+        ScrollView sv = new ScrollView(this) {
+            @Override protected void onMeasure(int w, int h) {
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(dp(250), MeasureSpec.AT_MOST));
+            }
+        };
         LinearLayout body = column();
         sv.addView(body);
         body.setPadding(dp(6), 0, dp(6), dp(6));
-        panel.addView(sv, -1, dp(215));
+        panel.addView(sv, -1, -2);
         redraw();
         return body;
     }
