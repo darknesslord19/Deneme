@@ -1,3 +1,7 @@
 .gradle/
 build/
 local.properties
+*.pk8
+*.jks
+*.keystore
+*base64*.txt

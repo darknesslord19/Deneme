@@ -165,12 +165,12 @@ final class Render {
         p.setShader(shader(colors, new RectF(-w / 2, -h / 2, w / 2, h / 2)));
     }
 
-    static void background(Canvas c, int[] bg, float size) {
+    static void background(Canvas c, int[] bg, float w, float h) {
         Paint p = new Paint();
         if (bg == null) return;
         p.setColor(bg[0]);
-        p.setShader(shader(bg, new RectF(0, 0, size, size)));
-        c.drawRect(0, 0, size, size, p);
+        p.setShader(shader(bg, new RectF(0, 0, w, h)));
+        c.drawRect(0, 0, w, h, p);
     }
 
     /** scale = output pixels per page unit; blur radius and offset follow it. */
@@ -263,12 +263,13 @@ final class Render {
         c.restore();
     }
 
+    /** size = the longer side of the result. */
     static Bitmap bitmap(Page page, int size) {
-        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        float k = size / (float) Math.max(page.w, page.h);
+        Bitmap b = Bitmap.createBitmap(Math.max(1, Math.round(page.w * k)), Math.max(1, Math.round(page.h * k)), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        float k = size / (float) Page.SIZE;
         c.scale(k, k);
-        background(c, page.bg, Page.SIZE);
+        background(c, page.bg, page.w, page.h);
         for (Layer l : page.layers) layer(c, l, k);
         return b;
     }

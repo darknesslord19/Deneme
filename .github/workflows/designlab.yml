@@ -12,8 +12,29 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.9' }
-      - run: gradle --no-daemon :app:assembleDebug
+      - run: gradle --no-daemon :app:assembleRelease
+      # Signed with the owner's key from the repository secret DARKNES_KEY (base64 of the .pk8).
+      # Without the secret the build is signed with a throw-away debug key.
+      - name: Sign
+        env:
+          DARKNES_KEY: ${{ secrets.DARKNES_KEY }}
+        run: |
+          mkdir -p out
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk=$(ls app/build/outputs/apk/release/*.apk)
+          "$tools/zipalign" -p -f 4 "$apk" aligned.apk
+          if [ -n "$DARKNES_KEY" ]; then
+            printf '%s' "$DARKNES_KEY" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/key.pk8"
+            "$tools/apksigner" sign --key "$RUNNER_TEMP/key.pk8" --cert certs/darkneslord.x509.pem --out out/DesignLab.apk aligned.apk
+            rm -f "$RUNNER_TEMP/key.pk8"
+            echo "İmza: Darknes lord anahtarı" >> "$GITHUB_STEP_SUMMARY"
+          else
+            keytool -genkeypair -keystore d.jks -storepass android -keypass android -alias d -keyalg RSA -validity 30 -dname CN=Debug
+            "$tools/apksigner" sign --ks d.jks --ks-pass pass:android --out out/DesignLab-deneme.apk aligned.apk
+            echo "İmza: geçici deneme anahtarı (DARKNES_KEY gizli değişkeni yok)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          "$tools/apksigner" verify --print-certs out/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: DesignLab-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: out/*.apk

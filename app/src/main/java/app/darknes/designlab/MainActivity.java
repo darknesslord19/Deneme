@@ -85,7 +85,7 @@ public class MainActivity extends Activity {
         top.setPadding(dp(5), dp(5), dp(5), dp(5));
         top.addView(circle("add", v -> addCanvas()));
         top.addView(Ui.divider(this));
-        top.addView(circle("export", v -> export()));
+        top.addView(circle("export", v -> Export.open(this)));
         FrameLayout middle = new FrameLayout(this);
         LinearLayout title = row();
         title.setGravity(Gravity.CENTER);
@@ -337,6 +337,7 @@ public class MainActivity extends Activity {
 
     private void insert(Layer l) {
         page.snapshot();
+        if (l.cx == 540 && l.cy == 540) { l.cx = page.w / 2f; l.cy = page.h / 2f; }
         page.layers.add(l);
         editor.selected = l;
         panel.removeAllViews();
@@ -448,7 +449,10 @@ public class MainActivity extends Activity {
         page.snapshot();
         Layer l = new Layer();
         l.image = b;
-        l.w = l.h = Page.SIZE;
+        l.w = page.w;
+        l.h = page.h;
+        l.cx = page.w / 2f;
+        l.cy = page.h / 2f;
         page.layers.add(0, l);
         drop();
     }
@@ -676,7 +680,11 @@ public class MainActivity extends Activity {
 
     private void menu(View anchor) {
         PopupMenu m = new PopupMenu(this, anchor);
-        m.getMenu().add(T.t("Save as PNG")).setOnMenuItemClickListener(i -> { export(); return true; });
+        m.getMenu().add("Kaydet / Paylaş").setOnMenuItemClickListener(i -> { Export.open(this); return true; });
+        m.getMenu().add("Projelerim").setOnMenuItemClickListener(i -> { Library.open(this); return true; });
+        m.getMenu().add("Dosya aç (.design, .psd)").setOnMenuItemClickListener(i -> { openFile(); return true; });
+        m.getMenu().add("Tuval boyutu").setOnMenuItemClickListener(i -> { chooseSize(false); return true; });
+        m.getMenu().add("Katmanları grupla").setOnMenuItemClickListener(i -> { groupDialog(); return true; });
         m.getMenu().add(T.t("New canvas")).setOnMenuItemClickListener(i -> { addCanvas(); return true; });
         m.getMenu().add(T.t("Clear canvas")).setOnMenuItemClickListener(i -> {
             new AlertDialog.Builder(this).setMessage(T.t("Remove all layers?"))
@@ -868,6 +876,8 @@ public class MainActivity extends Activity {
 
     void applyLook(Page look) {
         page.snapshot();
+        page.w = look.w;
+        page.h = look.h;
         page.bg = look.bg == null ? null : look.bg.clone();
         page.layers.clear();
         for (Layer l : look.layers) page.layers.add(l.copy());
@@ -893,6 +903,171 @@ public class MainActivity extends Activity {
         one.add(page);
         Store.save(this, one, "looks/" + name);
         toast(name + " kaydedildi");
+    }
+
+    // ---------- projects, files and canvas size ----------
+
+    ArrayList<Page> allPages() { return pages; }
+
+    /** Shows other canvases; the ones on screen are kept as a project first. */
+    void openPages(ArrayList<Page> next) {
+        boolean work = false;
+        for (Page p : pages) work |= !p.layers.isEmpty();
+        if (work) {
+            Library.keep(this, "Otomatik yedek");
+            toast("Açık çalışma \"Otomatik yedek\" adıyla Projelerim'e kaydedildi");
+        }
+        pages.clear();
+        pages.addAll(next);
+        show(pages.get(0));
+    }
+
+    private void show(Page p) {
+        page = p;
+        editor.page = p;
+        side.setVisibility(View.GONE);
+        drop();
+    }
+
+    void openFile() {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), 20);
+    }
+
+    void backup() {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, "DesignLab_yedek_" + System.currentTimeMillis() + ".zip");
+        v.put(MediaStore.MediaColumns.MIME_TYPE, "application/zip");
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/DesignLab");
+        Store.save(this, pages);
+        try (OutputStream out = getContentResolver().openOutputStream(
+                getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v))) {
+            Design.backup(this, out);
+            toast("Yedek Download/DesignLab klasörüne kaydedildi");
+        } catch (Exception e) {
+            toast("Yedeklenemedi");
+        }
+    }
+
+    void restoreBackup() {
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), 21);
+    }
+
+    private void fileChosen(int request, Uri uri) {
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (request == 21) {
+                int n = Design.restore(this, in);
+                toast(n > 0 ? n + " proje geri yüklendi: Projelerim'e bak" : "Bu dosyada proje bulunamadı");
+                return;
+            }
+            java.io.BufferedInputStream b = new java.io.BufferedInputStream(in);
+            b.mark(4);
+            int first = b.read(), second = b.read();
+            b.reset();
+            if (first == '8' && second == 'B') {
+                Psd.File f = Psd.read(b);
+                Page p = new Page();
+                float k = Math.min(1, 2048f / Math.max(f.w, f.h));
+                float unit = 1080f / Math.max(f.w, f.h);
+                p.w = Math.round(f.w * unit);
+                p.h = Math.round(f.h * unit);
+                p.bg = null;
+                for (Psd.Part part : f.parts) {
+                    Layer l = new Layer();
+                    Bitmap full = Bitmap.createBitmap(part.argb, part.w, part.h, Bitmap.Config.ARGB_8888);
+                    l.image = k < 1 ? Bitmap.createScaledBitmap(full, Math.max(1, Math.round(part.w * k)), Math.max(1, Math.round(part.h * k)), true) : full;
+                    l.w = part.w * unit;
+                    l.h = part.h * unit;
+                    l.cx = (part.left + part.w / 2f) * unit;
+                    l.cy = (part.top + part.h / 2f) * unit;
+                    l.opacity = Math.round(part.opacity / 2.55f);
+                    l.visible = part.visible;
+                    l.blend = part.blend;
+                    p.layers.add(l);
+                }
+                ArrayList<Page> one = new ArrayList<>();
+                one.add(p);
+                openPages(one);
+            } else openPages(Design.unpack(this, b));
+        } catch (Exception | OutOfMemoryError e) {
+            toast(e instanceof java.io.IOException && e.getMessage() != null ? e.getMessage() : "Dosya açılamadı");
+        }
+    }
+
+    private static final String[] SIZE_NAMES = {"Kare 1080×1080", "Gönderi 1080×1350", "Hikâye 1080×1920", "Kapak / video 1920×1080",
+            "A4 dikey", "A4 yatay", "Logo 1024×1024", "Özel boyut…"};
+    private static final int[][] SIZES = {{1080, 1080}, {1080, 1350}, {1080, 1920}, {1920, 1080}, {1240, 1754}, {1754, 1240}, {1024, 1024}};
+
+    /** A new canvas of a chosen size, or the open one resized with its content. */
+    void chooseSize(boolean fresh) {
+        new AlertDialog.Builder(this).setTitle(fresh ? "Yeni tuval" : "Tuval boyutu")
+                .setItems(SIZE_NAMES, (d, i) -> {
+                    if (i < SIZES.length) { sized(fresh, SIZES[i][0], SIZES[i][1]); return; }
+                    Library.ask(this, "Genişlik x yükseklik (ör. 1200x800)", page.w + "x" + page.h, t -> {
+                        String[] p = t.toLowerCase(java.util.Locale.ROOT).split("[x×* ]+");
+                        try {
+                            int w = Integer.parseInt(p[0].trim()), h = Integer.parseInt(p[1].trim());
+                            if (w < 64 || h < 64 || w > 4096 || h > 4096) toast("64 ile 4096 arasında olmalı");
+                            else sized(fresh, w, h);
+                        } catch (RuntimeException e) {
+                            toast("Örnek: 1200x800");
+                        }
+                    });
+                }).show();
+    }
+
+    private void sized(boolean fresh, int w, int h) {
+        if (fresh) {
+            Page p = new Page();
+            p.w = w;
+            p.h = h;
+            pages.add(p);
+            show(p);
+            return;
+        }
+        page.snapshot();
+        float k = Math.min(w / (float) page.w, h / (float) page.h);
+        for (Layer l : page.layers) {
+            boolean covers = l.w >= page.w - 1 && l.h >= page.h - 1;      // a background picture keeps covering
+            float grow = covers ? Math.max(w / l.w, h / l.h) : k;
+            l.cx = w / 2f + (l.cx - page.w / 2f) * k;
+            l.cy = h / 2f + (l.cy - page.h / 2f) * k;
+            l.w *= grow;
+            l.h *= grow;
+        }
+        page.w = w;
+        page.h = h;
+        drop();
+    }
+
+    private void groupDialog() {
+        if (page.layers.size() < 2) { toast("En az iki katman gerekli"); return; }
+        ArrayList<Layer> list = new ArrayList<>(page.layers);
+        java.util.Collections.reverse(list);
+        String[] names = new String[list.size()];
+        boolean[] on = new boolean[list.size()];
+        for (int i = 0; i < names.length; i++) {
+            Layer l = list.get(i);
+            names[i] = (l.image != null ? "Resim" : l.shape.equals("text") ? l.text : "Şekil") + " " + (names.length - i)
+                    + (l.group != 0 ? "  (grup " + l.group + ")" : "");
+            on[i] = l == editor.selected;
+        }
+        new AlertDialog.Builder(this).setTitle("Birlikte hareket edecek katmanlar")
+                .setMultiChoiceItems(names, on, (d, i, c) -> on[i] = c)
+                .setPositiveButton("Grupla", (d, i) -> group(list, on, true))
+                .setNeutralButton("Grubu çöz", (d, i) -> group(list, on, false))
+                .setNegativeButton("İptal", null).show();
+    }
+
+    private void group(java.util.List<Layer> list, boolean[] on, boolean join) {
+        page.snapshot();
+        int number = 0;
+        if (join) {
+            for (Layer l : page.layers) number = Math.max(number, l.group);
+            number++;
+        }
+        for (int i = 0; i < on.length; i++) if (on[i]) list.get(i).group = number;
+        redraw();
+        toast(join ? "Gruplandı: birini sürükleyince hepsi gelir" : "Grup çözüldü");
     }
 
     /** The person chooses where the picture comes from. */
@@ -924,6 +1099,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         if (result != RESULT_OK || data == null) return;
+        if (request >= 20) { if (data.getData() != null) fileChosen(request, data.getData()); return; }
         if (request == 6 || request == 7) { fontsChosen(request, data); return; }
         if (request >= 4) { deliver(data, request == 5 ? 60 : 1); return; }
         if (data.getData() == null) return;
@@ -947,20 +1123,6 @@ public class MainActivity extends Activity {
             else addImage(b, 800);
         } catch (Exception e) {
             toast(T.t("Could not open the picture"));
-        }
-    }
-
-    private void export() {
-        ContentValues v = new ContentValues();
-        v.put(MediaStore.Images.Media.DISPLAY_NAME, "DesignLab_" + System.currentTimeMillis() + ".png");
-        v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
-        v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/DesignLab");
-        Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
-        try (OutputStream out = getContentResolver().openOutputStream(uri)) {
-            Render.bitmap(page, 2160).compress(Bitmap.CompressFormat.PNG, 100, out);
-            toast("Saved to Pictures/DesignLab");
-        } catch (Exception e) {
-            toast("Could not save");
         }
     }
 
@@ -1350,8 +1512,8 @@ public class MainActivity extends Activity {
 
     private void positionPanel(Layer l) {
         open("Position");
-        slider("X", 0, 1080, (int) l.cx, v -> l.cx = v);
-        slider("Y", 0, 1080, (int) l.cy, v -> l.cy = v);
+        slider("X", 0, page.w, (int) l.cx, v -> l.cx = v);
+        slider("Y", 0, page.h, (int) l.cy, v -> l.cy = v);
     }
 
     private void alignPanel(Layer l) {
@@ -1362,8 +1524,8 @@ public class MainActivity extends Activity {
             if (i % 3 == 0) { r = row(); body.addView(r); }
             final int col = i % 3, line = i / 3;
             TextView t = pill(names[i], false, () -> {
-                l.cx = col == 0 ? l.w / 2 : col == 1 ? 540 : 1080 - l.w / 2;
-                l.cy = line == 0 ? l.h / 2 : line == 1 ? 540 : 1080 - l.h / 2;
+                l.cx = col == 0 ? l.w / 2 : col == 1 ? page.w / 2f : page.w - l.w / 2;
+                l.cy = line == 0 ? l.h / 2 : line == 1 ? page.h / 2f : page.h - l.h / 2;
                 editor.invalidate();
             });
             t.setGravity(Gravity.CENTER);
@@ -1414,7 +1576,10 @@ public class MainActivity extends Activity {
         page.bg = null;
         Layer n = new Layer();
         n.image = all;
-        n.w = n.h = 1080;
+        n.w = page.w;
+        n.h = page.h;
+        n.cx = page.w / 2f;
+        n.cy = page.h / 2f;
         page.layers.add(n);
         drop();
     }

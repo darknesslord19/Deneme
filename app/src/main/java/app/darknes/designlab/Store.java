@@ -16,16 +16,19 @@ import java.util.IdentityHashMap;
 final class Store {
     static ArrayList<Page> load(Context c) { return load(c, "project"); }
 
-    static ArrayList<Page> load(Context c, String folder) {
+    static ArrayList<Page> load(Context c, String folder) { return loadFrom(new File(c.getFilesDir(), folder)); }
+
+    static ArrayList<Page> loadFrom(File dir) {
         ArrayList<Page> pages = new ArrayList<>();
         try {
-            File dir = new File(c.getFilesDir(), folder);
             JSONArray all = new JSONArray(new String(Files.readAllBytes(new File(dir, "project.json").toPath()),
                     StandardCharsets.UTF_8));
             for (int i = 0; i < all.length(); i++) {
                 JSONObject o = all.getJSONObject(i);
                 Page p = new Page();
                 p.bg = o.has("bg") ? ints(o.getJSONArray("bg")) : null;
+                p.w = o.optInt("w", Page.SIZE);
+                p.h = o.optInt("h", Page.SIZE);
                 JSONArray layers = o.getJSONArray("layers");
                 for (int j = 0; j < layers.length(); j++) {
                     JSONObject x = layers.getJSONObject(j);
@@ -41,19 +44,20 @@ final class Store {
                     l.bold = x.getBoolean("bold"); l.reflection = x.getBoolean("reflection");
                     l.shadowClear = x.optInt("shadowClear", 30); l.shadowColor = x.getInt("shadowColor"); l.blur = x.getInt("blur");
                     l.dx = x.getInt("dx"); l.dy = x.getInt("dy");
+                    l.warp = x.optInt("warp"); l.bend = x.optInt("bend", 50); l.group = x.optInt("group");
                     l.blend = x.optString("blend", "Normal"); l.inner = x.optInt("inner");
                     l.bevel = x.optInt("bevel"); l.light = x.optInt("light", 135);
                     l.glyphs = x.optString("glyphs"); l.fontName = x.optString("fontName"); l.outline = x.optString("outline"); l.strokeStyle = x.optInt("strokeStyle");
                     l.strokePos = x.optInt("strokePos"); l.strokeShape = x.optInt("strokeShape");
                     if (x.has("image")) {
-                        l.image = BitmapFactory.decodeFile(new File(dir, x.getString("image")).getPath());
+                        l.image = BitmapFactory.decodeFile(new File(dir, new File(x.getString("image")).getName()).getPath());
                         if (l.image == null) continue;
                     }
                     l.device = x.optString("device");
                     l.screenZoom = (float) x.optDouble("screenZoom", 1);
                     l.screenX = (float) x.optDouble("screenX", 0);
                     l.screenY = (float) x.optDouble("screenY", 0);
-                    if (x.has("screen")) l.screen = BitmapFactory.decodeFile(new File(dir, x.getString("screen")).getPath());
+                    if (x.has("screen")) l.screen = BitmapFactory.decodeFile(new File(dir, new File(x.getString("screen")).getName()).getPath());
                     p.layers.add(l);
                 }
                 pages.add(p);
@@ -66,15 +70,17 @@ final class Store {
 
     static void save(Context c, ArrayList<Page> pages) { save(c, pages, "project"); }
 
-    static void save(Context c, ArrayList<Page> pages, String folder) {
+    static void save(Context c, ArrayList<Page> pages, String folder) { saveTo(new File(c.getFilesDir(), folder), pages); }
+
+    static void saveTo(File dir, ArrayList<Page> pages) {
         try {
-            File dir = new File(c.getFilesDir(), folder);
             dir.mkdirs();
             IdentityHashMap<Bitmap, String> names = new IdentityHashMap<>();
             JSONArray all = new JSONArray();
             long stamp = System.currentTimeMillis();
             for (Page p : pages) {
                 JSONObject o = new JSONObject();
+                o.put("w", p.w).put("h", p.h);
                 if (p.bg != null) o.put("bg", array(p.bg));
                 JSONArray layers = new JSONArray();
                 for (Layer l : p.layers) {
@@ -88,6 +94,7 @@ final class Store {
                             .put("bold", l.bold).put("reflection", l.reflection)
                             .put("shadowColor", l.shadowColor).put("shadowClear", l.shadowClear).put("blur", l.blur).put("dx", l.dx).put("dy", l.dy)
                             .put("glyphs", l.glyphs).put("fontName", l.fontName).put("outline", l.outline).put("strokeStyle", l.strokeStyle).put("strokePos", l.strokePos).put("strokeShape", l.strokeShape).put("blend", l.blend).put("inner", l.inner).put("bevel", l.bevel).put("light", l.light);
+                    x.put("warp", l.warp).put("bend", l.bend).put("group", l.group);
                     if (l.image != null) {
                         String name = names.get(l.image);
                         if (name == null) {

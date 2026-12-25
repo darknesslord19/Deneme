@@ -12,6 +12,7 @@ final class EditorView extends View {
     boolean grid;
     private float scale = 1, left, top, downX, downY, startX, startY, startW, startH;
     private boolean moving, saved;
+    private float snapX = Float.NaN, snapY = Float.NaN;
     private int handle = 0;             // 0 none, 1 corner, 2 width, 3 height, 4 rotate
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float d = getResources().getDisplayMetrics().density;
@@ -23,28 +24,28 @@ final class EditorView extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        float side = Math.min(getWidth(), getHeight()) - 6 * d;
-        scale = side / Page.SIZE;
-        left = (getWidth() - side) / 2;
-        top = (getHeight() - side) / 2;
+        scale = Math.min((getWidth() - 6 * d) / page.w, (getHeight() - 6 * d) / page.h);
+        float wide = page.w * scale, tall = page.h * scale;
+        left = (getWidth() - wide) / 2;
+        top = (getHeight() - tall) / 2;
         c.save();
         c.translate(left, top);
-        c.clipRect(0, 0, side, side);
-        if (page.bg == null) checker(c, side);
+        c.clipRect(0, 0, wide, tall);
+        if (page.bg == null) checker(c, wide, tall);
         c.scale(scale, scale);
-        Render.background(c, page.bg, Page.SIZE);
+        Render.background(c, page.bg, page.w, page.h);
         for (Layer l : page.layers) Render.layer(c, l, scale);
         c.restore();
         if (grid) {
             line(0x66000000, 1);
             for (int i = 1; i < 3; i++) {
-                c.drawLine(left + side * i / 3, top, left + side * i / 3, top + side, paint);
-                c.drawLine(left, top + side * i / 3, left + side, top + side * i / 3, paint);
+                c.drawLine(left + wide * i / 3, top, left + wide * i / 3, top + tall, paint);
+                c.drawLine(left, top + tall * i / 3, left + wide, top + tall * i / 3, paint);
             }
         }
         if (selected == null) return;
         float x = sx(selected.cx), y = sy(selected.cy), w = selected.w * scale / 2, h = selected.h * scale / 2;
-        if (moving) guides(c, x, y, w, h, side);
+        if (moving) guides(c, x, y, w, h, wide, tall);
         c.save();
         c.rotate(selected.angle, x, y);
         line(0xCCFFFFFF, 1.5f);
@@ -76,21 +77,40 @@ final class EditorView extends View {
         return 0;
     }
 
-    private void guides(Canvas c, float x, float y, float w, float h, float side) {
+    private void guides(Canvas c, float x, float y, float w, float h, float wide, float tall) {
         line(0xFF3B82F6, 1);
         c.drawLine(x, top, x, y - h, paint);
-        c.drawLine(x, y + h, x, top + side, paint);
+        c.drawLine(x, y + h, x, top + tall, paint);
         c.drawLine(left, y, x - w, y, paint);
-        c.drawLine(x + w, y, left + side, y, paint);
+        c.drawLine(x + w, y, left + wide, y, paint);
         line(0xFFE11D74, 1);
         paint.setPathEffect(new DashPathEffect(new float[]{5 * d, 4 * d}, 0));
-        if (Math.abs(selected.cx - 540) < 1) c.drawLine(x, top, x, top + side, paint);
-        if (Math.abs(selected.cy - 540) < 1) c.drawLine(left, y, left + side, y, paint);
+        if (!Float.isNaN(snapX)) c.drawLine(sx(snapX), top, sx(snapX), top + tall, paint);
+        if (!Float.isNaN(snapY)) c.drawLine(left, sy(snapY), left + wide, sy(snapY), paint);
         paint.setPathEffect(null);
         chip(c, x, (top + y - h) / 2, selected.cy - selected.h / 2);
-        chip(c, x, (top + side + y + h) / 2, 1080 - selected.cy - selected.h / 2);
+        chip(c, x, (top + tall + y + h) / 2, page.h - selected.cy - selected.h / 2);
         chip(c, (left + x - w) / 2, y, selected.cx - selected.w / 2);
-        chip(c, (left + side + x + w) / 2, y, 1080 - selected.cx - selected.w / 2);
+        chip(c, (left + wide + x + w) / 2, y, page.w - selected.cx - selected.w / 2);
+    }
+
+    /** Pulls the centre so that a side or the middle meets the canvas or another layer. */
+    private float snap(float centre, float size, boolean across) {
+        float full = across ? page.w : page.h, reach = 7 * d / scale, best = reach, out = centre, line = Float.NaN;
+        java.util.ArrayList<Float> lines = new java.util.ArrayList<>();
+        lines.add(0f); lines.add(full / 2); lines.add(full);
+        for (Layer l : page.layers) {
+            if (l == selected || !l.visible || (selected.group != 0 && l.group == selected.group)) continue;
+            float c = across ? l.cx : l.cy, s = across ? l.w : l.h;
+            lines.add(c - s / 2); lines.add(c); lines.add(c + s / 2);
+        }
+        for (float target : lines)
+            for (float part : new float[]{-size / 2, 0, size / 2}) {
+                float off = Math.abs(centre + part - target);
+                if (off < best) { best = off; out = target - part; line = target; }
+            }
+        if (across) snapX = line; else snapY = line;
+        return out;
     }
 
     private void chip(Canvas c, float x, float y, float value) {
@@ -109,11 +129,11 @@ final class EditorView extends View {
         paint.setColor(color);
     }
 
-    private void checker(Canvas c, float side) {
+    private void checker(Canvas c, float wide, float tall) {
         Paint p = new Paint();
         float s = 8 * d;
-        for (int i = 0; i * s < side; i++)
-            for (int j = 0; j * s < side; j++) {
+        for (int i = 0; i * s < wide; i++)
+            for (int j = 0; j * s < tall; j++) {
                 p.setColor((i + j) % 2 == 0 ? Color.WHITE : 0xFFDDDDDD);
                 c.drawRect(i * s, j * s, (i + 1) * s, (j + 1) * s, p);
             }
@@ -164,8 +184,15 @@ final class EditorView extends View {
                     selected.angle = Math.abs(angle - nearest) < 4 ? nearest % 360 : angle;
                 } else {
                     moving = true;
-                    selected.cx = snap(startX + (x - downX) / scale);
-                    selected.cy = snap(startY + (y - downY) / scale);
+                    float ox = selected.cx, oy = selected.cy;
+                    selected.cx = snap(startX + (x - downX) / scale, selected.w, true);
+                    selected.cy = snap(startY + (y - downY) / scale, selected.h, false);
+                    if (selected.group != 0)
+                        for (Layer l : page.layers)
+                            if (l != selected && l.group == selected.group && !l.locked) {
+                                l.cx += selected.cx - ox;
+                                l.cy += selected.cy - oy;
+                            }
                 }
                 break;
             }
@@ -177,5 +204,4 @@ final class EditorView extends View {
         return true;
     }
 
-    private static float snap(float v) { return Math.abs(v - 540) < 12 ? 540 : v; }
 }
