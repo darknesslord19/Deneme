@@ -69,7 +69,7 @@ final class Icons {
             @Override protected void onDraw(Canvas canvas) {
                 p.setColor(color);
                 float s = Math.min(getWidth(), getHeight());
-                draw(canvas, data, (getWidth() - s) / 2, (getHeight() - s) / 2, s, p);
+                Icons.draw(canvas, data, (getWidth() - s) / 2, (getHeight() - s) / 2, s, p);
             }
         };
     }
