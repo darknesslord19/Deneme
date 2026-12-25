@@ -354,7 +354,7 @@ final class Ui {
         if (v instanceof ViewGroup) v.setPadding(0, 0, 0, 0);
         fields(v);
         FrameLayout out = new FrameLayout(c);
-        out.setPadding(dp(c, 36), dp(c, 8), dp(c, 36), dp(c, 4));
+        out.setPadding(dp(c, 22), dp(c, 10), dp(c, 22), dp(c, 4));
         out.addView(v, new FrameLayout.LayoutParams(-1, -2));
         return out;
     }
