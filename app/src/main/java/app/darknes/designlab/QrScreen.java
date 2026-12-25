@@ -383,7 +383,9 @@ final class QrScreen {
             cell.setPadding(0, s.dp(7), 0, s.dp(6));
             cell.setBackground(tile(kind == i));
             cell.addView(Ui.icon(a, ICONS[i]), s.dp(20), s.dp(20));
-            cell.addView(s.text(KINDS[i], 11));
+            TextView name = s.text(KINDS[i], 11);
+            name.setGravity(Gravity.CENTER);
+            cell.addView(name, -1, -2);
             cell.setOnClickListener(v -> { kind = k; showPanel(); update(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
             p.setMargins(s.dp(3), s.dp(3), s.dp(3), s.dp(3));

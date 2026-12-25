@@ -273,7 +273,9 @@ final class DrawScreen {
             LinearLayout cell = Ui.column(a);
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.addView(preview(i, Ui.GREEN), dp(96), dp(58));
-            cell.addView(Ui.text(a, (String) BRUSHES[i][0], 11));
+            TextView name = Ui.text(a, (String) BRUSHES[i][0], 11);
+            name.setGravity(Gravity.CENTER);
+            cell.addView(name, -1, -2);
             cell.setOnClickListener(v -> { choose(k); fillPanel(); });
             pr.addView(cell, dp(104), -2);
         }
