@@ -190,6 +190,7 @@ public class MainActivity extends Activity {
                 tool("text", "Style", this::textPanel);
                 tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
             } else if (!picture) tool("edit", "Edit", this::shapePanel);
+            tool("magic", "Glow", () -> glowPanel(l));
             tool("bezier", "Follow Outline", () -> Outline.open(this, l));
             onPicture(l, "copy", "Clone Stamp", x -> Retouch.clone(this, x));
             onPicture(l, "face", "Makeup", x -> Retouch.makeup(this, x));
@@ -407,7 +408,14 @@ public class MainActivity extends Activity {
         Layer l = editor.selected;
         LinearLayout body = open("Shapes");
         if (l.image == null && !l.shape.equals("text") && !l.shape.equals("letter")) body.addView(shapePicker(l));
-        if (l.shape.equals("square")) slider("Radius", 0, 100, l.radius, v -> l.radius = v);
+        if (l.shape.equals("square") || l.shape.equals("ln_frame") || l.shape.equals("ln_double"))
+            slider("Radius", 0, 100, l.radius, v -> l.radius = v);
+        if (LineShapes.is(l.shape)) {
+            slider("Çizgi kalınlığı", 1, 80, l.thick, v -> l.thick = v);
+            if (LineShapes.counted(l.shape)) slider("Göz / çizgi sayısı", 1, 16, l.cells, v -> l.cells = v);
+            slider("Genişlik", 40, page.w * 2, (int) l.w, v -> l.w = v);
+            slider("Yükseklik", 40, page.h * 2, (int) l.h, v -> l.h = v);
+        }
         slider("Opacity", 0, 100, l.opacity, v -> l.opacity = v);
         swatches("Fill Color", l.fill, true, c -> l.fill = c);
         slider("Stroke Width", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
@@ -490,6 +498,22 @@ public class MainActivity extends Activity {
         slider("Offset Y", -80, 80, l.dy, v -> l.dy = v);
     }
 
+    private void glowPanel(Layer l) {
+        open("Glow");
+        if (l.glow == 0) l.glow = 20;
+        glowControls(l);
+        editor.invalidate();
+    }
+
+    private void glowControls(Layer l) {
+        slider("Kenar parlaklığı", 0, 80, l.glow, v -> l.glow = v);
+        slider("Parlaklık gücü", 1, 4, l.glowPower, v -> l.glowPower = v);
+        swatches("Parlaklık rengi", new int[]{l.glowColor}, false, c -> {
+            l.glowColor = c[0];
+            if (l.glow == 0) l.glow = 20;
+        });
+    }
+
     private void backgroundPanel() {
         open("Color");
         swatches("", page.bg, true, c -> page.bg = c);
@@ -499,6 +523,7 @@ public class MainActivity extends Activity {
         ShapeSheet.show(this, kind -> {
             Layer l = new Layer();
             l.shape = kind;
+            if (LineShapes.is(kind)) l.fill = new int[]{INK};
             insert(l);
             shapePanel();
         });
@@ -1355,6 +1380,7 @@ public class MainActivity extends Activity {
     private void textPanel() {
         Layer l = editor.selected;
         LinearLayout body = open("Text");
+        glowControls(l);
         body.addView(text("Yazı şekli", 13));
         choices(body, Warp.NAMES, l.warp, i -> {
             float size = textSize(l);

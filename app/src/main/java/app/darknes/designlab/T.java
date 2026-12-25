@@ -94,6 +94,7 @@ final class T {
         {"Magnetic Cut", "Mıknatıslı Kesim"},
         {"Pattern Dress", "Desen Giydir"},
         {"Follow Outline", "Dış Hattı İzle"},
+        {"Glow", "Parlaklık"},
         {"Clone Stamp", "Klon Damgası"},
         {"Makeup", "Makyaj"},
         {"Change Sky", "Gökyüzü"},

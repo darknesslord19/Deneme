@@ -3,10 +3,11 @@ package app.darknes.designlab;
 import android.graphics.*;
 
 final class Render {
-    static final String[] SHAPES = new String[ShapeData.ALL.length];
+    static final String[] SHAPES = new String[ShapeData.ALL.length + LineShapes.NAMES.length];
     private static final java.util.HashMap<String, Path> UNIT = new java.util.HashMap<>();
     static {
-        for (int i = 0; i < SHAPES.length; i++) SHAPES[i] = ShapeData.ALL[i][0];
+        for (int i = 0; i < ShapeData.ALL.length; i++) SHAPES[i] = ShapeData.ALL[i][0];
+        System.arraycopy(LineShapes.NAMES, 0, SHAPES, ShapeData.ALL.length, LineShapes.NAMES.length);
     }
 
     /** A library shape built in the -1..1 box. */
@@ -35,6 +36,7 @@ final class Render {
     }
 
     static Path path(String kind, float w, float h, int radius) {
+        if (LineShapes.is(kind)) return LineShapes.path(kind, w, h, radius, Math.min(w, h) * .08f, 3);
         Path p = new Path();
         float x = w / 2, y = h / 2;
         switch (kind) {
@@ -122,6 +124,7 @@ final class Render {
 
     static Path outlineOf(Layer l) {
         if (l.shape.equals("letter")) return sized(Glyphs.path(Shape2.read(l.outline), 1), l);
+        if (LineShapes.is(l.shape)) return LineShapes.path(l.shape, l.w, l.h, l.radius, l.thick, l.cells);
         if (!l.shape.equals("text")) return path(l.shape, l.w, l.h, l.radius);
         Path p = textPath(l);
         RectF r = new RectF();
@@ -237,6 +240,7 @@ final class Render {
             }
             c.restore();
         }
+        if (l.glow > 0) glow(c, l, path, box, scale);
         if (path != null) {
             if (l.depth > 0) {
                 Paint side = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -262,6 +266,23 @@ final class Render {
             if (l.strokeWidth > 0) Stroke.draw(c, l, Stroke.contour(l), Math.round(l.opacity * 2.55f));
         }
         c.restore();
+    }
+
+    /** Light spilling from the edges: a wide soft halo and a tight bright one. */
+    private static void glow(Canvas c, Layer l, Path path, RectF box, float scale) {
+        Paint g = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        g.setColor(l.glowColor);
+        g.setAlpha(Math.round(l.opacity * 2.55f));
+        Bitmap alpha = path == null ? l.image.extractAlpha() : null;
+        for (int ring = 0; ring < 2; ring++) {
+            float radius = l.glow * scale * (ring == 0 ? 1 : .3f);
+            g.setMaskFilter(new BlurMaskFilter(Math.max(.5f, radius), BlurMaskFilter.Blur.NORMAL));
+            for (int i = 0; i < l.glowPower; i++) {
+                if (path != null) c.drawPath(path, g);
+                else c.drawBitmap(alpha, null, box, g);
+            }
+        }
+        if (alpha != null) alpha.recycle();
     }
 
     /** size = the longer side of the result. */

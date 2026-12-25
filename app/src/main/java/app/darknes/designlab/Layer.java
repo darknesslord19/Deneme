@@ -27,6 +27,8 @@ final class Layer {
     boolean bold = true, reflection = false;
 
     int warp = 0, bend = 50;           // text shaping, see Warp
+    int thick = 14, cells = 5;         // line thickness and count of LineShapes
+    int glow = 0, glowColor = 0xFFFFE066, glowPower = 2;
     int group = 0;                     // layers with the same number move together
     String blend = "Normal";
     int inner = 0, bevel = 0, light = 135;
@@ -38,6 +40,7 @@ final class Layer {
         l.strokeWidth = strokeWidth; l.shadow = shadow; l.visible = visible; l.locked = locked;
         l.shadowColor = shadowColor; l.shadowClear = shadowClear; l.blur = blur; l.dx = dx; l.dy = dy;
         l.text = text; l.font = font; l.glyphs = glyphs; l.fontName = fontName; l.outline = outline; l.strokeStyle = strokeStyle; l.strokePos = strokePos; l.strokeShape = strokeShape; l.depth = depth; l.bold = bold; l.reflection = reflection;
+        l.thick = thick; l.cells = cells; l.glow = glow; l.glowColor = glowColor; l.glowPower = glowPower;
         l.warp = warp; l.bend = bend; l.group = group;
         l.blend = blend; l.inner = inner; l.bevel = bevel; l.light = light;
         return l;
