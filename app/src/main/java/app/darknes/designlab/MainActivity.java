@@ -663,7 +663,10 @@ public class MainActivity extends Activity {
                 one.bg = null;
                 one.layers.add(l);
                 LinearLayout r = card(list, l == sel);
-                r.addView(icon("drag"), dp(14), dp(22));
+                ImageView grip = icon("drag");
+                grip.setPadding(dp(2), dp(10), dp(2), dp(10));
+                r.addView(grip, dp(20), dp(42));
+                reorder(r, grip, list, sv, l);
                 r.addView(thumb(one), dp(42), dp(42));
                 String kind = l.image != null ? "Picture" : l.shape.equals("text") ? "Text" : "Shape";
                 TextView label = text(" Katman " + (i + 1) + "\n " + T.t(kind), 11);
@@ -699,11 +702,93 @@ public class MainActivity extends Activity {
                 Page p = pages.get(i);
                 LinearLayout r = card(list, p == page);
                 r.addView(thumb(p), dp(60), dp(60));
-                r.addView(text("  Tuval " + (i + 1), 13));
+                r.addView(text("  Tuval " + (i + 1), 13), new LinearLayout.LayoutParams(0, -2, 1));
+                r.addView(Ui.round(this, "trash", 34, Ui.CHIP, v -> deleteCanvas(p)));
                 r.setOnClickListener(v -> show(p));
             }
             side.addView(pill("+  Yeni tuval", true, this::addCanvas));
         }
+    }
+
+    /** Deletes a canvas; one with work on it only after asking, as this cannot be undone. */
+    private void deleteCanvas(Page p) {
+        Runnable go = () -> {
+            int at = pages.indexOf(p);
+            if (at < 0) return;
+            pages.remove(at);
+            if (pages.isEmpty()) pages.add(new Page());
+            show(p == page ? pages.get(Math.min(at, pages.size() - 1)) : page);
+        };
+        if (p.layers.isEmpty()) go.run();
+        else new AlertDialog.Builder(this).setMessage("Tuval " + (pages.indexOf(p) + 1) + " silinsin mi? Geri alınamaz.")
+                .setPositiveButton("Sil", (d, i) -> go.run()).setNegativeButton("İptal", null).show();
+    }
+
+    /**
+     * Moving a layer up or down in the list: drag it by the dots, or press and hold anywhere on its row.
+     * The list shows the top layer first.
+     */
+    private void reorder(LinearLayout row, View grip, LinearLayout list, ScrollView sv, Layer l) {
+        float[] start = new float[2];                  // finger and scroll position at the start
+        boolean[] dragging = {false};
+        int[] to = {0};
+        Runnable lift = () -> {
+            dragging[0] = true;
+            to[0] = list.indexOfChild(row);
+            start[1] = sv.getScrollY();
+            row.getParent().requestDisallowInterceptTouchEvent(true);
+            row.setPressed(false);
+            row.setElevation(dp(8));
+            row.setAlpha(.92f);
+            row.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        };
+        View.OnTouchListener touch = (v, e) -> {
+            int action = e.getActionMasked(), from = list.indexOfChild(row);
+            if (action == MotionEvent.ACTION_DOWN) {
+                start[0] = e.getRawY();
+                if (v == grip) lift.run();
+                else row.postDelayed(lift, 450);
+                return v == grip;
+            }
+            if (!dragging[0]) {
+                if (action != MotionEvent.ACTION_MOVE || Math.abs(e.getRawY() - start[0]) > dp(10)) row.removeCallbacks(lift);
+                return v == grip;
+            }
+            if (action == MotionEvent.ACTION_MOVE) {
+                int[] box = new int[2];
+                sv.getLocationOnScreen(box);
+                if (e.getRawY() < box[1] + dp(30)) sv.scrollBy(0, -dp(8));
+                else if (e.getRawY() > box[1] + sv.getHeight() - dp(30)) sv.scrollBy(0, dp(8));
+                float moved = e.getRawY() - start[0] + sv.getScrollY() - start[1];
+                row.setTranslationY(moved);
+                float middle = row.getTop() + row.getHeight() / 2f + moved;
+                int place = 0;
+                for (int i = 0; i < list.getChildCount(); i++) {
+                    View other = list.getChildAt(i);
+                    if (other != row && other.getTop() + other.getHeight() / 2f < middle) place++;
+                }
+                to[0] = place;
+                float step = row.getHeight() + dp(6);
+                for (int i = 0; i < list.getChildCount(); i++) {
+                    View other = list.getChildAt(i);
+                    if (other != row) other.setTranslationY(i > from && i <= place ? -step : i < from && i >= place ? step : 0);
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                dragging[0] = false;
+                row.setElevation(0);
+                row.setAlpha(1);
+                for (int i = 0; i < list.getChildCount(); i++) list.getChildAt(i).setTranslationY(0);
+                if (action == MotionEvent.ACTION_UP && to[0] != from && page.layers.contains(l)) {
+                    page.snapshot();
+                    page.layers.remove(l);
+                    page.layers.add(Math.max(0, page.layers.size() - to[0]), l);
+                    redraw();
+                }
+            }
+            return true;
+        };
+        row.setOnTouchListener(touch);
+        grip.setOnTouchListener(touch);
     }
 
     private void item(PopupMenu m, String name, Runnable action) {
