@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
         LinearLayout top = row();
         top.setBackground(outline(BAR, 34));
         top.setPadding(dp(5), dp(5), dp(5), dp(5));
+        Ui.eyedropper = done -> Eyedropper.open(this, done);
         top.addView(circle("add", v -> addCanvas()));
         top.addView(Ui.divider(this));
         top.addView(circle("export", v -> Export.open(this)));
@@ -196,6 +197,7 @@ public class MainActivity extends Activity {
                     onPicture(l, "sliders", "Ayarla", x -> PhotoStudio.open(this, x, PhotoStudio.ADJUST));
                     onPicture(l, "tint", "Filtreler", x -> PhotoStudio.open(this, x, PhotoStudio.LOOKS));
                     onPicture(l, "glow", "Efektler", x -> PhotoStudio.open(this, x, PhotoStudio.EFFECTS));
+                    onPicture(l, "wand", "Sihirli Seçim", x -> Select.open(this, x));
                     onPicture(l, "palette", "Renk", x -> PhotoStudio.open(this, x, PhotoStudio.COLOUR));
                     folder("face", "Rötuş");
                     folder("scissors", "Kesme");
@@ -225,7 +227,7 @@ public class MainActivity extends Activity {
                     break;
                 case "Kesme":
                     back();
-                    onPicture(l, "select", "Seçim", x -> Select.open(this, x));
+                    onPicture(l, "wand", "Sihirli Seçim", x -> Select.open(this, x));
                     onPicture(l, "lasso", "Magnetic Cut", x -> LassoScreen.open(this, x));
                     onPicture(l, "erase", "Eraser", x -> MoreTools.brush(this, x, "erase", "Eraser", new String[]{"Erase", "Restore"}));
                     onPicture(l, "mask", "Mask", x -> MoreTools.brush(this, x, "mask", "Mask", new String[]{"Erase", "Restore"}));

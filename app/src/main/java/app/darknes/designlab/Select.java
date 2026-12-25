@@ -19,7 +19,7 @@ final class Select {
     private final Bitmap tint;
     private final BoardView view;
     private final ArrayDeque<byte[]> undo = new ArrayDeque<>();
-    private int tool = 1, tolerance = 40, size = 30, step = 4;
+    private int tool = 1, tolerance = 40, size = 30, step = 4, colour = 0xFF46693F;
     private float x0, y0, lx, ly;
     private byte[] held, subject;
 
@@ -28,7 +28,7 @@ final class Select {
     private Select(MainActivity a, Layer l) {
         this.a = a;
         layer = l;
-        s = new Screen(a, "select", "Seçim");
+        s = new Screen(a, "wand", "Sihirli Seçim");
         small = Fx.fitInside(l.image, 1200).copy(Bitmap.Config.ARGB_8888, false);
         w = small.getWidth();
         h = small.getHeight();
@@ -66,7 +66,11 @@ final class Select {
             s.controls.addView(view.liftSlider());
         }
         s.controls.addView(s.text("Seçimle yap", 13));
-        s.chips(new String[]{"Yeni katmana kopyala", "Kes, ayrı katman yap", "Seçimi sil", "Yalnız seçim kalsın"}, this::act);
+        s.chips(new String[]{"Seçimi sil", "Kes, ayrı katman yap", "Yeni katmana kopyala", "Yalnız seçim kalsın"},
+                i -> act(new int[]{2, 1, 0, 3}[i]));
+        s.controls.addView(s.text("Renk", 13));
+        s.chips(new String[]{"Renkle doldur", "Renklendir (doku kalsın)"}, i -> act(4 + i));
+        s.controls.addView(Ui.colors(a, new int[]{colour}, false, c -> colour = c[0]));
         s.controls.addView(s.text("Seçimi düzenle", 13));
         s.chips(new String[]{"Ters çevir", "Genişlet", "Daralt", "Kenarı yumuşat", "Tümünü seç", "Seçimi kaldır"}, this::change);
         s.slider("Genişletme / yumuşatma miktarı", 1, 30, step, v -> step = v);
@@ -117,7 +121,16 @@ final class Select {
 
     private void paint() {
         int[] out = new int[w * h];
-        for (int i = 0; i < out.length; i++) out[i] = ((mask[i] & 255) * 150 / 255) << 24 | 0x2196F3;
+        for (int i = 0; i < out.length; i++) out[i] = ((mask[i] & 255) * 110 / 255) << 24 | 0x2196F3;
+        for (int y = 1; y < h - 1; y++)                       // a dashed border, as in desktop editors
+            for (int x = 1; x < w - 1; x++) {
+                int i = y * w + x;
+                if ((mask[i] & 255) < 128) continue;
+                if ((mask[i - 1] & 255) < 128 || (mask[i + 1] & 255) < 128 || (mask[i - w] & 255) < 128 || (mask[i + w] & 255) < 128) {
+                    int dash = ((x + y) / 7 & 1) == 0 ? 0xFF000000 : 0xFFFFFFFF;
+                    out[i] = out[i + 1] = out[i + w] = dash;
+                }
+            }
         tint.setPixels(out, 0, w, 0, 0, w, h);
         view.invalidate();
     }
@@ -252,12 +265,56 @@ final class Select {
             made.group = 0;
         }
         s.dialog.dismiss();
+        if (what >= 4) {
+            colourIn(full, what == 5);
+            a.replaceKeepingSize(layer, full);
+            return;
+        }
         if (what != 0) {
             full.setHasAlpha(true);
             apply(full, stencil, what == 3 ? PorterDuff.Mode.DST_IN : PorterDuff.Mode.DST_OUT);
             a.replaceKeepingSize(layer, full);
         }
         if (made != null) a.addLayers(new ArrayList<>(java.util.Collections.singletonList(made)));
+    }
+
+    /** Paints the selection flat, or recolours it while folds and shadows stay. */
+    private void colourIn(Bitmap full, boolean keepShade) {
+        int fw = full.getWidth(), fh = full.getHeight();
+        int[] pixels = Fx.pixels(full);
+        double sum = 0, weight = 0;
+        for (int y = 0; y < fh; y++)
+            for (int x = 0; x < fw; x++) {
+                int m = mask[y * h / fh * w + x * w / fw] & 255, c = pixels[y * fw + x];
+                if (m == 0 || c >>> 24 == 0) continue;
+                sum += m * (.299 * (c >> 16 & 255) + .587 * (c >> 8 & 255) + .114 * (c & 255));
+                weight += m;
+            }
+        float mean = (float) Math.max(1, sum / Math.max(1, weight));
+        for (int y = 0; y < fh; y++) {
+            float my = Math.max(0, Math.min(h - 1, (y + .5f) * h / fh - .5f));
+            int y0 = (int) my, y1 = Math.min(h - 1, y0 + 1);
+            for (int x = 0; x < fw; x++) {
+                float mx = Math.max(0, Math.min(w - 1, (x + .5f) * w / fw - .5f));
+                int x0 = (int) mx, x1 = Math.min(w - 1, x0 + 1);
+                float top = (mask[y0 * w + x0] & 255) * (1 - (mx - x0)) + (mask[y0 * w + x1] & 255) * (mx - x0);
+                float low = (mask[y1 * w + x0] & 255) * (1 - (mx - x0)) + (mask[y1 * w + x1] & 255) * (mx - x0);
+                float m = (top * (1 - (my - y0)) + low * (my - y0)) / 255f;
+                if (m <= 0) continue;
+                int i = y * fw + x, c = pixels[i], a = c >>> 24;
+                float light = keepShade ? (.299f * (c >> 16 & 255) + .587f * (c >> 8 & 255) + .114f * (c & 255)) / mean : 1;
+                int out = 0;
+                for (int shift = 16; shift >= 0; shift -= 8) {
+                    int old = c >> shift & 255, ink = colour >> shift & 255;
+                    float v = light <= 1 ? ink * light : ink + (255 - ink) * Math.min(1, (light - 1) * .8f);
+                    out |= Math.round(old + (v - old) * m) << shift;
+                }
+                int alpha = keepShade ? a : Math.round(a + (255 - a) * m);      // filling also covers erased places
+                pixels[i] = alpha << 24 | out;
+            }
+        }
+        full.setHasAlpha(true);
+        full.setPixels(pixels, 0, fw, 0, 0, fw, fh);
     }
 
     private static void apply(Bitmap to, Bitmap stencil, PorterDuff.Mode mode) {

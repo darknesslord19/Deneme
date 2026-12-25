@@ -195,6 +195,26 @@ final class Ui {
     }
 
     /** "Color | Gradient" switch, a swatch pill with + and, for gradients, the direction tiles. */
+    /** Set by the main screen: lets the user take a colour out of the canvas. */
+    static Consumer<IntConsumer> eyedropper;
+
+    /** Colours the user picked, newest first; long press removes one. */
+    private static java.util.List<Integer> kept(Context c) {
+        java.util.ArrayList<Integer> out = new java.util.ArrayList<>();
+        for (String x : c.getSharedPreferences("colours", Context.MODE_PRIVATE).getString("kept", "").split(","))
+            if (!x.isEmpty()) out.add((int) Long.parseLong(x, 16));
+        return out;
+    }
+
+    private static void keep(Context c, int colour, boolean add) {
+        java.util.List<Integer> all = kept(c);
+        all.remove((Integer) colour);
+        if (add) all.add(0, colour);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < Math.min(18, all.size()); i++) b.append(Integer.toHexString(all.get(i))).append(',');
+        c.getSharedPreferences("colours", Context.MODE_PRIVATE).edit().putString("kept", b.toString()).apply();
+    }
+
     static LinearLayout colors(Context c, int[] current, boolean gradients, Consumer<int[]> set) {
         LinearLayout box = column(c), content = column(c);
         int[][] now = {current == null || current.length == 0 ? new int[]{0xFF000000} : current.clone()};
@@ -217,6 +237,13 @@ final class Ui {
                 r.addView(dot(c, now[0].length == 1 ? now[0] : new int[]{now[0][0]}, true, null));
                 r.addView(divider(c));
             }
+            if (!grad) for (int colour : kept(c)) {          // the user's own colours come first
+                int[] value = {colour};
+                View mine = dot(c, value, java.util.Arrays.equals(value, now[0]), v -> { now[0] = value.clone(); set.accept(value.clone()); fill[0].run(); });
+                mine.setOnLongClickListener(v -> { keep(c, colour, false); fill[0].run(); return true; });
+                r.addView(mine);
+            }
+            if (!grad && !kept(c).isEmpty()) r.addView(divider(c));
             int n = grad ? GRADIENTS.length : COLORS.length;
             for (int i = 0; i < n; i++) {
                 int[] value = grad ? GRADIENTS[i] : new int[]{COLORS[i]};
@@ -226,6 +253,7 @@ final class Ui {
             hs.addView(r);
             line.addView(hs, new LinearLayout.LayoutParams(0, -2, 1));
             ImageView add = round(c, "plus", 52, CHIP, v -> picker(c, now[0][0], first -> {
+                keep(c, first, true);
                 if (!grad) { now[0] = new int[]{first}; set.accept(now[0].clone()); fill[0].run(); }
                 else picker(c, now[0].length > 1 ? now[0][1] : 0xFFFFFFFF, second -> {
                     now[0] = new int[]{first, second, 1};
@@ -233,6 +261,20 @@ final class Ui {
                     fill[0].run();
                 });
             }));
+            if (eyedropper != null) {
+                ImageView drop = round(c, "dropper", 52, CHIP, v -> eyedropper.accept(first -> {
+                    keep(c, first, true);
+                    if (!grad) { now[0] = new int[]{first}; set.accept(now[0].clone()); fill[0].run(); }
+                    else eyedropper.accept(second -> {
+                        keep(c, second, true);
+                        now[0] = new int[]{first, second, now[0].length > 2 ? now[0][2] : 1};
+                        set.accept(now[0].clone());
+                        fill[0].run();
+                    });
+                }));
+                line.addView(drop);
+                ((LinearLayout.LayoutParams) drop.getLayoutParams()).leftMargin = dp(c, 8);
+            }
             line.addView(add);
             ((LinearLayout.LayoutParams) add.getLayoutParams()).leftMargin = dp(c, 8);
             content.addView(line);
