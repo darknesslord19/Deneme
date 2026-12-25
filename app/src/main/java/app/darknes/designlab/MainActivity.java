@@ -22,6 +22,7 @@ import java.util.function.Consumer;
 
 public class MainActivity extends Activity {
     static final String[] FONTS = {"sans-serif", "sans-serif-black", "sans-serif-condensed", "serif", "monospace", "cursive", "casual"};
+    static final int CHECK = 0xFFDDDDDD;             // stands for "transparent" in thumbnails
     static final int BG = 0xFFF8FBF3, BAR = 0xFFEDEFE6, GREEN = 0xFF46693F, LIGHT = 0xFFDAE7D1, INK = 0xFF22291F;
     static final int[] COLORS = {0xFF000000, 0xFFFFFFFF, 0xFFE60000, 0xFF0000EE, 0xFFF9C6CF, 0xFFA30F1F,
             0xFFD6005F, 0xFFF4B3CF, 0xFF7A0048, 0xFF8E12A8, 0xFF2E7D32, 0xFF33E89E};
@@ -545,6 +546,8 @@ public class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(0, -2, 1));
             r.addView(Ui.round(this, "lock", 34, sel.locked ? Ui.ACCENT : BAR, v -> { sel.locked = !sel.locked; redraw(); }));
             r.addView(Ui.round(this, "canvases", 34, BAR, v -> { Layer n = sel.copy(); n.cx += 40; n.cy += 40; insert(n); }));
+            for (int i = 1; i < r.getChildCount(); i++)
+                ((LinearLayout.LayoutParams) r.getChildAt(i).getLayoutParams()).leftMargin = dp(6);
             box.addView(r);
             box.addView(Ui.slider(this, "Opacity", 0, 100, sel.opacity, v -> { sel.opacity = v; editor.invalidate(); }));
             side.addView(box);
@@ -577,7 +580,10 @@ public class MainActivity extends Activity {
             LinearLayout back = card(side, false);
             Page plain = new Page();
             plain.bg = page.bg;
-            back.addView(thumb(plain), dp(42), dp(42));
+            ImageView ground = thumb(plain);
+            ground.setBackground(outline(page.bg == null ? CHECK : BG, 8));
+            ground.setPadding(dp(2), dp(2), dp(2), dp(2));
+            back.addView(ground, dp(42), dp(42));
             String kind = T.t(page.bg == null ? "Transparent" : page.bg.length > 1 ? "Gradient" : "Colour");
             back.addView(text(" Zemin\n " + kind, 11), new LinearLayout.LayoutParams(0, -2, 1));
             back.addView(Ui.round(this, "more", 30, Ui.CHIP, this::backMenu));
@@ -586,6 +592,11 @@ public class MainActivity extends Activity {
             bottom.addView(Ui.round(this, "plus", 38, Ui.CHIP, v -> pick()));
             bottom.addView(Ui.round(this, "merge", 38, Ui.CHIP, v -> flatten()));
             bottom.addView(Ui.round(this, "trash", 38, Ui.CHIP, v -> remove()));
+            bottom.setPadding(0, dp(10), 0, dp(2));
+            for (int i = 0; i < bottom.getChildCount(); i++) {
+                LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) bottom.getChildAt(i).getLayoutParams();
+                p.setMargins(dp(7), 0, dp(7), 0);
+            }
             side.addView(bottom);
         } else {
             for (int i = 0; i < pages.size(); i++) {
