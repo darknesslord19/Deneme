@@ -53,7 +53,7 @@ final class PhotoStudio {
         view.overlay = this::histogramOverlay;
         view.touch = this::touch;
         s.work.addView(view);
-        s.headButton("eye", () -> { before = !before; draw(); });
+        s.headButton("eye", () -> { before = !before; redraw(); });
         s.headButton("reset", this::reset);
         options = s.column();
         s.controls.addView(options);
@@ -61,7 +61,7 @@ final class PhotoStudio {
         s.dialog.setOnDismissListener(x -> worker.shutdown());
         fill();
         s.show();
-        draw();
+        redraw();
     }
 
     // ---------- controls ----------
@@ -75,22 +75,22 @@ final class PhotoStudio {
                 else if (i == 1) flip(true);
                 else if (i == 2) flip(false);
                 else showHistogram = !showHistogram;
-                draw();
+                redraw();
             });
             for (int i = 0; i < Tone.ADJUST.length; i++) {
                 final int k = i;
-                s.slider(Tone.ADJUST[i], Tone.LOW[i], Tone.HIGH[i], state.adj[i], v -> { state.adj[k] = v; draw(); });
+                s.slider(Tone.ADJUST[i], Tone.LOW[i], Tone.HIGH[i], state.adj[i], v -> { state.adj[k] = v; redraw(); });
             }
         } else if (tab == LOOKS) {
             options.addView(cards(Tone.LOOKS, state.look, false));
-            if (state.look >= 0) s.slider("Yoğunluk", 0, 100, state.lookAmount, v -> { state.lookAmount = v; draw(); });
+            if (state.look >= 0) s.slider("Yoğunluk", 0, 100, state.lookAmount, v -> { state.lookAmount = v; redraw(); });
         } else if (tab == EFFECTS) {
             options.addView(cards(Tone.EFFECTS, state.effect, true));
             int e = state.effect;
             if (e < 0) return;
-            s.slider("Güç", 0, 100, state.amount, v -> { state.amount = v; draw(); });
-            if (e == Tone.MOTION || e == Tone.SPLIT || e == Tone.LEAK) s.slider("Açı", -180, 180, state.angle, v -> { state.angle = v; draw(); });
-            if (e == Tone.GLITCH || e == Tone.BOKEH) s.slider("Desen", 0, 60, state.angle, v -> { state.angle = v; draw(); });
+            s.slider("Güç", 0, 100, state.amount, v -> { state.amount = v; redraw(); });
+            if (e == Tone.MOTION || e == Tone.SPLIT || e == Tone.LEAK) s.slider("Açı", -180, 180, state.angle, v -> { state.angle = v; redraw(); });
+            if (e == Tone.GLITCH || e == Tone.BOKEH) s.slider("Desen", 0, 60, state.angle, v -> { state.angle = v; redraw(); });
             if (e == Tone.FLARE) options.addView(s.text("Işığın yerini resme dokunup sürükleyerek seç.", 12));
             if (e == Tone.DOUBLE) s.chips(new String[]{"İkinci resmi seç"}, i -> pickSecond());
         } else colourControls();
@@ -135,7 +135,7 @@ final class PhotoStudio {
                 fill();
                 View again = options.getChildAt(0);
                 again.post(() -> again.scrollTo(at, 0));
-                draw();
+                redraw();
             });
             row.addView(cell, s.dp(80), -2);
         }
@@ -159,13 +159,13 @@ final class PhotoStudio {
             String[] labels = tool == 1 ? new String[]{"Ton", "Doygunluk", "Açıklık"} : new String[]{"Cyan", "Magenta", "Sarı", "Siyah"};
             for (int i = 0; i < labels.length; i++) {
                 final int k = i;
-                s.slider(labels[i], -100, 100, v[i], p -> { v[k] = p; draw(); });
+                s.slider(labels[i], -100, 100, v[i], p -> { v[k] = p; redraw(); });
             }
         } else if (tool == 2) {
             String[] labels = {"Kırmızı kanalı", "Yeşil kanalı", "Mavi kanalı"};
             for (int i = 0; i < 3; i++) {
                 final int k = i;
-                s.slider(labels[i], -100, 100, state.channels[i], p -> { state.channels[k] = p; draw(); });
+                s.slider(labels[i], -100, 100, state.channels[i], p -> { state.channels[k] = p; redraw(); });
             }
         } else if (tool == 3) {
             String[] ranges = {"Gölgeler", "Orta tonlar", "Aydınlıklar"};
@@ -174,7 +174,7 @@ final class PhotoStudio {
             String[] labels = {"Cyan  ↔  Kırmızı", "Magenta  ↔  Yeşil", "Sarı  ↔  Mavi"};
             for (int i = 0; i < 3; i++) {
                 final int k = i;
-                s.slider(labels[i], -100, 100, state.balance[range][i], p -> { state.balance[range][k] = p; draw(); });
+                s.slider(labels[i], -100, 100, state.balance[range][i], p -> { state.balance[range][k] = p; redraw(); });
             }
         } else if (tool == 5) {
             s.chips(new String[]{"Otomatik", "Gri noktaya dokun", "Sıfırla"}, i -> {
@@ -182,29 +182,29 @@ final class PhotoStudio {
                 if (i == 0) state.white = Tone.neutral(source);
                 else if (i == 2) state.white = new float[]{1, 1, 1};
                 else a.toast("Resimde beyaz veya gri olması gereken yere dokun");
-                draw();
+                redraw();
             });
         } else if (tool == 6) {
             int[][] maps = {null, {0x1B0A40, 0xFF5E7E, 0xFFE29A}, {0x001F3F, 0x39CCCC, 0xF4FFFF}, {0x14240F, 0x4C6B3A, 0xE9F5C8},
                     {0x000000, 0xB3001B, 0xFFD166}, {0x2B1055, 0x7597DE}, {0x0F2027, 0xD4AF37, 0xFFF8E7}};
             String[] labels = {"Yok", "Gün batımı", "Okyanus", "Orman", "Ateş", "Gece", "Altın"};
-            s.chips(labels, i -> { state.map = maps[i]; draw(); });
-            s.slider("Güç", 0, 100, state.mapAmount, p -> { state.mapAmount = p; draw(); });
+            s.chips(labels, i -> { state.map = maps[i]; redraw(); });
+            s.slider("Güç", 0, 100, state.mapAmount, p -> { state.mapAmount = p; redraw(); });
         } else if (tool == 7) {
             options.addView(s.text("Renklerini beğendiğin bir resim seç; bu resim ona benzetilir.", 12));
             s.chips(new String[]{"Örnek resim seç", "Kaldır"}, i -> {
-                if (i == 1) { state.match = null; draw(); return; }
+                if (i == 1) { state.match = null; redraw(); return; }
                 a.pickPictures(false, list -> {
                     if (list.isEmpty()) return;
                     state.match = Tone.stats(Fx.pixels(Fx.fitInside(list.get(0), 500).copy(Bitmap.Config.ARGB_8888, false)));
-                    draw();
+                    redraw();
                 });
             });
-            s.slider("Güç", 0, 100, state.matchAmount, p -> { state.matchAmount = p; draw(); });
+            s.slider("Güç", 0, 100, state.matchAmount, p -> { state.matchAmount = p; redraw(); });
         } else {
             options.addView(s.text(state.lut == null ? "Bir .cube LUT dosyası yükle." : "LUT yüklü.", 12));
             s.chips(new String[]{".cube dosyası seç", "Kaldır"}, i -> {
-                if (i == 1) { state.lut = null; fill(); draw(); return; }
+                if (i == 1) { state.lut = null; fill(); redraw(); return; }
                 a.pickText(text -> {
                     int[] size = {0};
                     float[] table = Tone.cube(text, size);
@@ -212,10 +212,10 @@ final class PhotoStudio {
                     state.lut = table;
                     state.lutSize = size[0];
                     fill();
-                    draw();
+                    redraw();
                 });
             });
-            s.slider("Güç", 0, 100, state.lutAmount, p -> { state.lutAmount = p; draw(); });
+            s.slider("Güç", 0, 100, state.lutAmount, p -> { state.lutAmount = p; redraw(); });
         }
     }
 
@@ -315,7 +315,7 @@ final class PhotoStudio {
                     pts[held][1] = Math.max(0, Math.min(1, y));
                 }
                 invalidate();
-                draw();
+                redraw();
             }
             return true;
         }
@@ -328,11 +328,11 @@ final class PhotoStudio {
         if (picking && action == MotionEvent.ACTION_UP && x >= 0 && y >= 0 && x < w && y < h) {
             state.white = Tone.neutral(source[(int) y * w + (int) x]);
             picking = false;
-            draw();
+            redraw();
         } else if (tab == EFFECTS && state.effect == Tone.FLARE) {
             state.x = Math.max(0, Math.min(1, x / w));
             state.y = Math.max(0, Math.min(1, y / h));
-            draw();
+            redraw();
         }
     }
 
@@ -355,7 +355,7 @@ final class PhotoStudio {
             if (list.isEmpty()) return;
             secondPicture = list.get(0);
             state.second = Fx.pixels(cover(secondPicture, w, h));
-            draw();
+            redraw();
         });
     }
 
@@ -370,7 +370,7 @@ final class PhotoStudio {
     }
 
     /** Works off the UI thread; while one picture is being made, later changes fold into the next. */
-    private void draw() {
+    private void redraw() {
         if (busy) { stale = true; return; }
         if (worker.isShutdown()) return;
         busy = true;
@@ -386,7 +386,7 @@ final class PhotoStudio {
                 shown.setPixels(out, 0, width, 0, 0, width, height);
                 histogram = count;
                 view.invalidate();
-                if (stale) { stale = false; draw(); }
+                if (stale) { stale = false; redraw(); }
             });
         });
     }
@@ -417,7 +417,7 @@ final class PhotoStudio {
         state.balance = fresh.balance; state.channels = fresh.channels; state.white = fresh.white;
         state.map = null; state.match = null; state.lut = null; state.look = -1; state.effect = -1; state.auto = false;
         fill();
-        draw();
+        redraw();
     }
 
     /** The full picture is made in the background so the screen closes at once. */
