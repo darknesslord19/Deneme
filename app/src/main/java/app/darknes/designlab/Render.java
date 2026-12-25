@@ -224,7 +224,7 @@ final class Render {
         if (l.shadow) {
             Paint s = new Paint(Paint.ANTI_ALIAS_FLAG);
             s.setColor(l.shadowColor);
-            s.setAlpha(Math.round(l.opacity * 2.55f * .7f));
+            s.setAlpha(Math.round(l.opacity * 2.55f * (100 - l.shadowClear) / 100f));
             if (l.blur > 0) s.setMaskFilter(new BlurMaskFilter(Math.max(.1f, l.blur * scale), BlurMaskFilter.Blur.NORMAL));
             c.save();
             c.translate(l.dx, l.dy);

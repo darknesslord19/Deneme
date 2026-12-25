@@ -460,6 +460,7 @@ public class MainActivity extends Activity {
         hs.addView(r);
         body.addView(hs);
         swatches("Color", new int[]{l.shadowColor}, false, c -> l.shadowColor = c[0]);
+        slider("Şeffaflık", 0, 100, l.shadowClear, v -> { l.shadowClear = v; l.shadow = true; on.setChecked(true); });
         slider("Blur Radius", 0, 80, l.blur, v -> l.blur = v);
         slider("Offset X", -80, 80, l.dx, v -> l.dx = v);
         slider("Offset Y", -80, 80, l.dy, v -> l.dy = v);
