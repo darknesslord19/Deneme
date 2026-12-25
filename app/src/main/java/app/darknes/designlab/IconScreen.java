@@ -110,6 +110,7 @@ final class IconScreen {
         foot.addView(Ui.slider(a, "Boyut (px)", 24, 2048, size[0], v -> size[0] = v));
         foot.addView(colorRow(a, s, color, () -> show.invalidate()));
         LinearLayout buttons = s.row();
+        buttons.setPadding(0, s.dp(6), 0, s.dp(4));
         pair(s, buttons, "İkon yap", () -> make(a, picked[0], s.dialog), "＋ Tuvale ekle", () -> {
             Layer l = layer(a, picked[0], color[0], Math.min(size[0], 1000));
             s.dialog.dismiss();
@@ -327,7 +328,7 @@ final class IconScreen {
     private static void pair(Screen s, LinearLayout row, String left, Runnable a, String right, Runnable b) {
         for (int i = 0; i < 2; i++) {
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-            p.setMargins(i == 0 ? 0 : s.dp(8), s.dp(4), 0, 0);
+            p.setMargins(i == 0 ? 0 : s.dp(8), 0, 0, 0);   // a top margin here would cut the buttons off below
             row.addView(s.button(i == 0 ? left : right, i == 1, i == 0 ? a : b), p);
         }
     }

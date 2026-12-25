@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
                 tool("text", "Style", this::textPanel);
                 tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
             } else if (!picture) tool("edit", "Edit", this::shapePanel);
-            tool("magic", "Glow", () -> glowPanel(l));
+            tool("glow", "Glow", () -> glowPanel(l));
             tool("bezier", "Follow Outline", () -> Outline.open(this, l));
             onPicture(l, "copy", "Clone Stamp", x -> Retouch.clone(this, x));
             onPicture(l, "face", "Makeup", x -> Retouch.makeup(this, x));
