@@ -18,6 +18,9 @@ final class Layer {
     int depth = 0;                      // 3D extrusion
     boolean bold = true, reflection = false;
 
+    String blend = "Normal";
+    int inner = 0, bevel = 0, light = 135;
+
     Layer copy() {
         Layer l = new Layer();
         l.shape = shape; l.image = image; l.cx = cx; l.cy = cy; l.w = w; l.h = h; l.angle = angle;
@@ -25,6 +28,7 @@ final class Layer {
         l.strokeWidth = strokeWidth; l.shadow = shadow; l.visible = visible; l.locked = locked;
         l.shadowColor = shadowColor; l.blur = blur; l.dx = dx; l.dy = dy;
         l.text = text; l.font = font; l.depth = depth; l.bold = bold; l.reflection = reflection;
+        l.blend = blend; l.inner = inner; l.bevel = bevel; l.light = light;
         return l;
     }
 }

@@ -122,6 +122,26 @@ final class Render {
     /** scale = output pixels per page unit; blur radius and offset follow it. */
     static void layer(Canvas c, Layer l, float scale) {
         if (!l.visible) return;
+        if (!l.blend.equals("Normal")) {
+            Paint mode = new Paint();
+            mode.setBlendMode(BlendMode.valueOf(l.blend));
+            c.saveLayer(null, mode);
+            Layer plain = l.copy();
+            plain.blend = "Normal";
+            layer(c, plain, scale);
+            c.restore();
+            return;
+        }
+        if (l.inner > 0 || l.bevel > 0) {
+            Layer flat = l.copy();
+            flat.image = Fx.styled(l);
+            flat.inner = 0;
+            flat.bevel = 0;
+            flat.depth = 0;
+            flat.strokeWidth = l.image != null ? l.strokeWidth : 0;
+            layer(c, flat, scale);
+            return;
+        }
         if (l.reflection) {
             RectF area = new RectF(-l.w, l.h / 2, l.w, l.h * 1.5f);
             c.save();
@@ -189,6 +209,17 @@ final class Render {
                 c.drawPath(path, p);
             }
         } else {
+            if (l.strokeWidth > 0) {          // outline that follows the picture's own shape
+                Bitmap alpha = l.image.extractAlpha();
+                Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+                edge.setColor(l.stroke[0]);
+                for (int i = 0; i < 24; i++) {
+                    double a = Math.PI * i / 12;
+                    float ox = (float) Math.cos(a) * l.strokeWidth, oy = (float) Math.sin(a) * l.strokeWidth;
+                    c.drawBitmap(alpha, null, new RectF(box.left + ox, box.top + oy, box.right + ox, box.bottom + oy), edge);
+                }
+                alpha.recycle();
+            }
             p.setAlpha(Math.round(l.opacity * 2.55f));
             c.drawBitmap(l.image, null, box, p);
         }

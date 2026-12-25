@@ -7,6 +7,7 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.BlendMode;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -150,33 +151,72 @@ public class MainActivity extends Activity {
         tools.removeAllViews();
         Layer l = editor.selected;
         if (l != null) {
-            tool("copy", "Copy", () -> { clipboard = l.copy(); toast("Layer copied"); });
-            tool("canvases", "Duplicate", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
-            if (l.image == null && !l.shape.equals("text")) tool("edit", "Edit", this::shapePanel);
-            if (l.shape.equals("text") && l.image == null) {
+            boolean picture = l.image != null, words = !picture && l.shape.equals("text");
+            tool("replace", "Replace", () -> pickReplace(l));
+            if (words) {
                 tool("edit", "Edit", () -> editText(l));
                 tool("text", "Style", this::textPanel);
-            }
-            if (l.image != null) {
-                tool("crop", "Crop", () -> ImageTools.crop(this, l));
-                tool("warp", "Warp", () -> ImageTools.warp(this, l));
-                tool("cube", "3D Object", () -> ImageTools.object3d(this, l));
-                tool("magic", "BG R. Auto", () -> replaceImage(l, ImageTools.removeBackground(l.image)));
-                tool("erase", "BG R. Manual", () -> ImageTools.erase(this, l));
-                tool("opacity", "Filters", () -> ImageTools.filters(this, l));
-                tool("palette", "Palette", () -> PaletteScreen.open(this, l.image));
-            } else {
-                tool("cube", "Rasterize", () -> rasterize(l));
-            }
-            tool("shadow", "Shadow", this::shadowPanel);
-            tool("opacity", "Opacity", () -> { open("Opacity"); slider("Opacity", 0, 100, l.opacity, v -> l.opacity = v); });
-            tool("rotate", "Rotate", () -> { open("Rotate"); slider("Angle", 0, 360, (int) l.angle, v -> l.angle = v); });
+            } else if (!picture) tool("edit", "Edit", this::shapePanel);
+            onPicture(l, "bg_ai", "BG R. Auto", x -> Ai.subject(this, x.image, b -> replaceImage(x, b),
+                    () -> replaceImage(x, ImageTools.removeBackground(x.image))));
+            onPicture(l, "erase", "BG R. Manual", x -> MoreTools.brush(this, x, "erase", "BG R. Manual", new String[]{"Erase", "Restore"}));
+            onPicture(l, "cube", "3D Object", x -> ImageTools.object3d(this, x));
+            onPicture(l, "select", "Smart select", x -> MoreTools.colorTool(this, x, "select", "Smart select", "select"));
+            onPicture(l, "enhance", "Auto Enhance", x -> replaceImage(x, Fx.autoEnhance(x.image)));
+            onPicture(l, "watermark", "Watermark", x -> MoreTools.watermark(this, x));
+            onPicture(l, "trace", "Image Trace", x -> MoreTools.adjust(this, x, "trace", "Image Trace", "Colour levels", 2, 8, 4, Fx::trace));
+            onPicture(l, "liquify", "Liquify", x -> MoreTools.brush(this, x, "liquify", "Liquify", new String[]{"Push", "Bloat", "Pinch", "Restore"}));
+            onPicture(l, "warp", "Warp", x -> ImageTools.warp(this, x));
+            onPicture(l, "crop", "Crop", x -> ImageTools.crop(this, x));
+            onPicture(l, "depth", "Depth Blur", this::depthBlur);
+            onPicture(l, "blur", "Blur", x -> MoreTools.adjust(this, x, "blur", "Blur", "Strength", 0, 100, 20, Fx::blur));
+            onPicture(l, "dodge", "Dodge / Burn", x -> MoreTools.brush(this, x, "dodge", "Dodge / Burn", new String[]{"Lighten", "Darken"}));
+            onPicture(l, "effect", "Effect Brush", x -> MoreTools.brush(this, x, "effect", "Effect Brush", new String[]{"Blur", "Pixelate", "Restore"}));
+            onPicture(l, "drop", "Replace Colour", x -> MoreTools.colorTool(this, x, "drop", "Replace Colour", "replace"));
+            onPicture(l, "heal", "Healing Brush", x -> MoreTools.brush(this, x, "heal", "Healing Brush", new String[]{"Heal", "Restore"}));
+            tool("trash", "Delete", this::remove);
+            tool("copy", "Copy", () -> { clipboard = l.copy(); toast("Layer copied: Paste puts it in this or any other canvas"); refresh(); });
+            tool("scissors", "Cut", () -> { clipboard = l.copy(); remove(); });
+            tool("canvases", "Duplicate", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
             tool("front", "To Front", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
             tool("back", "To Back", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(0, l); redraw(); });
-            tool("trash", "Delete", this::remove);
+            tool("position", "Position", () -> positionPanel(l));
+            tool("align", "Relative Position", () -> alignPanel(l));
+            tool("size", "Relative size", () -> sizePanel(l));
+            tool("palette", "Color", () -> { open("Color"); swatches("Fill", c -> {
+                if (l.image == null) l.fill = c;
+                else l.image = tinted(l.image, c);
+            }); });
+            tool("texture", "Texture", () -> pickTexture(l));
+            tool("opacity", "Opacity", () -> { open("Opacity"); slider("Opacity", 0, 100, l.opacity, v -> l.opacity = v); });
+            onPicture(l, "tint", "Color Filters", x -> ImageTools.filters(this, x));
+            onPicture(l, "filter", "Filters", x -> ImageTools.filters(this, x));
+            tool("stroke", "Stroke", () -> { open("Stroke");
+                slider("Stroke Width", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
+                swatches("Stroke Color", c -> l.stroke = c); });
+            onPicture(l, "erase", "Eraser", x -> MoreTools.brush(this, x, "erase", "Eraser", new String[]{"Erase", "Restore"}));
+            onPicture(l, "mask", "Mask", x -> MoreTools.brush(this, x, "mask", "Mask", new String[]{"Erase", "Restore"}));
+            onPicture(l, "erasecolor", "Erase Color", x -> MoreTools.colorTool(this, x, "erasecolor", "Erase Color", "erase"));
+            tool("rotate", "Rotate", () -> { open("Rotate"); slider("Angle", 0, 360, (int) l.angle, v -> l.angle = v); });
+            onPicture(l, "cube", "3d Rotate", x -> ImageTools.object3d(this, x));
+            onPicture(l, "perspective", "Perspective", x -> ImageTools.warp(this, x));
+            tool("shadow", "Shadow", this::shadowPanel);
+            tool("inner", "Inner Shadow", () -> { open("Inner Shadow");
+                slider("Size", 0, 80, l.inner, v -> l.inner = v);
+                slider("Light angle", 0, 360, l.light, v -> l.light = v); });
+            tool("bevel", "Bevel & Emboss", () -> bevelPanel(l));
+            tool("blend", "Layer blend mode", () -> blendDialog(l));
+            tool("merge", "Flatten all", this::flatten);
+            if (picture) {
+                tool("resize", "Smart Resize", () -> sizePanel(l));
+                tool("palette", "Palette", () -> PaletteScreen.open(this, l.image));
+                tool("read", "Read Text", () -> readText(l.image));
+            }
         } else if (tab.equals("text")) {
             tool("add", "Text", () -> editText(null));
             tool("quote", "Quotes", this::quotes);
+            tool("read", "Read Text", () -> readText(Render.bitmap(page, 1600)));
+            tool("table", "Table", () -> MoreTools.table(this));
             tool("qr", "QR", () -> QrScreen.open(this));
         } else if (tab.equals("magic")) {
             tool("palette", "Palette", () -> PaletteScreen.open(this, Render.bitmap(page, 400)));
@@ -191,6 +231,9 @@ public class MainActivity extends Activity {
             tool("image", "Import", this::pick);
             tool("sticker", "Stickers", this::stickers);
             tool("draw", "Draw", () -> ImageTools.draw(this));
+            tool("bezier", "Bezier", () -> MoreTools.bezier(this));
+            tool("arrow", "Arrow", () -> { Layer n = new Layer(); n.shape = "arrow"; n.fill = new int[]{GREEN}; n.h = 260; insert(n); });
+            tool("merge", "Flatten all", this::flatten);
             if (clipboard != null) tool("paste", "Paste", () -> insert(clipboard.copy()));
         }
         tabs.removeAllViews();
@@ -345,6 +388,20 @@ public class MainActivity extends Activity {
         on.setChecked(l.shadow);
         on.setOnCheckedChangeListener((v, c) -> { l.shadow = c; editor.invalidate(); });
         body.addView(on);
+        String[] looks = {"Soft", "Hard", "Lifted", "Glow", "Neon", "Long"};
+        int[][] values = {{18, 0, 10, 0xFF000000}, {0, 14, 14, 0xFF000000}, {36, 0, 40, 0xFF000000},
+                {40, 0, 0, 0xFFFFFFFF}, {28, 0, 0, 0xFF33E89E}, {4, 60, 60, 0xFF000000}};
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        LinearLayout r = row();
+        for (int i = 0; i < looks.length; i++) {
+            final int[] v = values[i];
+            r.addView(pill(looks[i], false, () -> {
+                l.blur = v[0]; l.dx = v[1]; l.dy = v[2]; l.shadowColor = v[3];
+                on.setChecked(true); editor.invalidate();
+            }));
+        }
+        hs.addView(r);
+        body.addView(hs);
         swatches("Color", c -> l.shadowColor = c[0]);
         slider("Blur Radius", 0, 80, l.blur, v -> l.blur = v);
         slider("Offset X", -80, 80, l.dx, v -> l.dx = v);
@@ -491,7 +548,7 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
-        if (request != 1 || result != RESULT_OK || data == null) return;
+        if (result != RESULT_OK || data == null) return;
         try {
             Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), data.getData()),
                     (dec, info, src) -> {
@@ -499,7 +556,16 @@ public class MainActivity extends Activity {
                         int big = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
                         if (big > 2048) dec.setTargetSampleSize((big + 2047) / 2048);
                     });
-            addImage(b, 800);
+            if (request == 2 && target != null) replaceImage(target, b);
+            else if (request == 3 && target != null) {
+                if (target.image == null) rasterize(target);
+                Bitmap shape = target.image;
+                Bitmap out = shape.copy(Bitmap.Config.ARGB_8888, true);
+                Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+                p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
+                new Canvas(out).drawBitmap(b, null, new Rect(0, 0, out.getWidth(), out.getHeight()), p);
+                replaceImage(target, out);
+            } else addImage(b, 800);
         } catch (Exception e) {
             toast("Could not open the picture");
         }
@@ -522,7 +588,7 @@ public class MainActivity extends Activity {
     // ---------- small view helpers ----------
 
     private int dp(int v) { return Math.round(v * d); }
-    private void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
     private LinearLayout column() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); return v; }
     private LinearLayout row() { LinearLayout v = new LinearLayout(this); v.setGravity(Gravity.CENTER_VERTICAL); return v; }
 
@@ -702,6 +768,126 @@ public class MainActivity extends Activity {
         l.strokeWidth = 0;
         panel.removeAllViews();
         refresh();
+    }
+
+    /** Picture tools also work on shapes and text: the layer is turned into a picture first. */
+    private void onPicture(Layer l, String icon, String label, Consumer<Layer> action) {
+        tool(icon, label, () -> {
+            if (l.image == null) rasterize(l);
+            action.accept(l);
+        });
+    }
+
+    private void depthBlur(Layer l) {
+        Bitmap original = l.image;
+        Ai.subject(this, original, cut -> {
+            Bitmap out = Fx.blur(original, 30).copy(Bitmap.Config.ARGB_8888, true);
+            new Canvas(out).drawBitmap(cut, null, new Rect(0, 0, out.getWidth(), out.getHeight()), new Paint(Paint.FILTER_BITMAP_FLAG));
+            replaceImage(l, out);
+        }, () -> toast("Depth Blur needs the AI model"));
+    }
+
+    private void readText(Bitmap b) {
+        Ai.readText(this, b, found -> {
+            if (found.trim().isEmpty()) toast("No text found");
+            else addText(found);
+        });
+    }
+
+    private Bitmap tinted(Bitmap src, int[] colors) {
+        Bitmap out = Bitmap.createBitmap(src.getWidth(), src.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        c.drawBitmap(src, 0, 0, null);
+        Paint p = new Paint();
+        p.setColor(colors[0]);
+        if (colors.length > 1)
+            p.setShader(new LinearGradient(0, 0, 0, src.getHeight(), colors[0], colors[1], Shader.TileMode.CLAMP));
+        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
+        c.drawRect(0, 0, src.getWidth(), src.getHeight(), p);
+        return out;
+    }
+
+    private void positionPanel(Layer l) {
+        open("Position");
+        slider("X", 0, 1080, (int) l.cx, v -> l.cx = v);
+        slider("Y", 0, 1080, (int) l.cy, v -> l.cy = v);
+    }
+
+    private void alignPanel(Layer l) {
+        LinearLayout body = open("Relative Position");
+        String[] names = {"Top left", "Top", "Top right", "Left", "Centre", "Right", "Bottom left", "Bottom", "Bottom right"};
+        LinearLayout r = null;
+        for (int i = 0; i < 9; i++) {
+            if (i % 3 == 0) { r = row(); body.addView(r); }
+            final int col = i % 3, line = i / 3;
+            TextView t = pill(names[i], false, () -> {
+                l.cx = col == 0 ? l.w / 2 : col == 1 ? 540 : 1080 - l.w / 2;
+                l.cy = line == 0 ? l.h / 2 : line == 1 ? 540 : 1080 - l.h / 2;
+                editor.invalidate();
+            });
+            t.setGravity(Gravity.CENTER);
+            r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+    }
+
+    private void sizePanel(Layer l) {
+        open("Relative size");
+        float w = l.w, h = l.h;
+        slider("Size %", 10, 300, 100, v -> { l.w = w * v / 100; l.h = h * v / 100; });
+        slider("Width %", 10, 300, 100, v -> l.w = w * v / 100);
+        slider("Height %", 10, 300, 100, v -> l.h = h * v / 100);
+    }
+
+    private void bevelPanel(Layer l) {
+        LinearLayout body = open("Bevel & Emboss");
+        String[] names = {"Off", "Soft emboss", "Sharp emboss", "Puffy", "Deep stamp"};
+        int[][] values = {{0, 135}, {18, 135}, {8, 135}, {60, 120}, {24, 315}};
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        LinearLayout r = row();
+        for (int i = 0; i < names.length; i++) {
+            final int[] v = values[i];
+            r.addView(pill(names[i], false, () -> { l.bevel = v[0]; l.light = v[1]; editor.invalidate(); }));
+        }
+        hs.addView(r);
+        body.addView(hs);
+        slider("Size", 0, 90, l.bevel, v -> l.bevel = v);
+        slider("Light angle", 0, 360, l.light, v -> l.light = v);
+    }
+
+    private void blendDialog(Layer l) {
+        String[] names = {"Normal", "Multiply", "Screen", "Overlay", "Darken", "Lighten", "Color Dodge", "Color Burn",
+                "Hard Light", "Soft Light", "Difference", "Exclusion", "Hue", "Saturation", "Color", "Luminosity"};
+        new AlertDialog.Builder(this).setTitle("Layer blend mode").setItems(names, (d, i) -> {
+            page.snapshot();
+            String mode = i == 0 ? "Normal" : names[i].toUpperCase(java.util.Locale.US).replace(' ', '_');
+            l.blend = mode;
+            redraw();
+        }).show();
+    }
+
+    private void flatten() {
+        if (page.layers.isEmpty()) return;
+        Bitmap all = Render.bitmap(page, 2160);
+        page.snapshot();
+        page.layers.clear();
+        page.bg = null;
+        Layer n = new Layer();
+        n.image = all;
+        n.w = n.h = 1080;
+        page.layers.add(n);
+        drop();
+    }
+
+    private Layer target;
+
+    private void pickReplace(Layer l) {
+        target = l;
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 2);
+    }
+
+    private void pickTexture(Layer l) {
+        target = l;
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE), 3);
     }
 
     @Override protected void onStop() {

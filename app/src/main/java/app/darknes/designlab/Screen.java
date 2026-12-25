@@ -16,6 +16,7 @@ final class Screen {
     final FrameLayout work;
     final LinearLayout controls;
     Runnable done = () -> {};
+    LinearLayout into;                 // where chips and sliders go
 
     Screen(MainActivity a, String icon, String title) {
         this.a = a;
@@ -43,6 +44,7 @@ final class Screen {
         ScrollView sv = new ScrollView(a);
         controls = column();
         controls.setPadding(dp(16), dp(10), dp(16), dp(14));
+        into = controls;
         sv.addView(controls);
         sv.setBackgroundColor(MainActivity.BAR);
         root.addView(sv, -1, dp(250));
@@ -98,12 +100,12 @@ final class Screen {
             r.addView(button(names[i], false, () -> pick.accept(k)), lp);
         }
         h.addView(r);
-        controls.addView(h);
+        into.addView(h);
     }
 
     void slider(String label, int min, int max, int value, IntConsumer set) {
         TextView t = text(label + "  " + value, 13);
-        controls.addView(t);
+        into.addView(t);
         SeekBar s = new SeekBar(a);
         s.setMin(min);
         s.setMax(max);
@@ -118,6 +120,6 @@ final class Screen {
             public void onStartTrackingTouch(SeekBar bar) {}
             public void onStopTrackingTouch(SeekBar bar) {}
         });
-        controls.addView(s, -1, dp(36));
+        into.addView(s, -1, dp(36));
     }
 }

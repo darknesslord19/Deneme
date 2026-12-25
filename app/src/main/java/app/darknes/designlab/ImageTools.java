@@ -2,6 +2,7 @@ package app.darknes.designlab;
 
 import android.graphics.*;
 import android.view.MotionEvent;
+import android.widget.LinearLayout;
 import java.util.ArrayList;
 
 /** Full-screen tools that work on one picture. */
@@ -269,19 +270,17 @@ final class ImageTools {
 
     static void object3d(MainActivity a, Layer l) {
         Screen s = new Screen(a, "cube", "3D Object");
-        int max = 600;
-        float k = Math.min(1, max / (float) Math.max(l.image.getWidth(), l.image.getHeight()));
-        Bitmap src = Bitmap.createScaledBitmap(l.image, Math.max(1, (int) (l.image.getWidth() * k)),
-                Math.max(1, (int) (l.image.getHeight() * k)), true);
-        int[] o = {-20, -10, 0, 35, 30};        // horizontal, vertical, roll, thickness, shading
-        BoardView v = new BoardView(a, render3d(src, o));
-        Runnable update = () -> { v.bitmap = render3d(src, o); v.invalidate(); };
+        Solid solid = new Solid(l.image);
+        int[] o = {-22, -10, 0, 35, 60, 40};   // horizontal, vertical, roll, thickness, roundness, shading
+        boolean[] plain = {false};
+        BoardView v = new BoardView(a, solid.render(o, false));
+        Runnable update = () -> { v.bitmap = solid.render(o, plain[0]); v.invalidate(); };
         v.touch = new BoardView.Touch() {
             float x0, y0;
             public void on(int action, float x, float y) {
                 if (action == MotionEvent.ACTION_MOVE) {
-                    o[0] = Math.max(-180, Math.min(180, o[0] + (int) ((x - x0) / 4)));
-                    o[1] = Math.max(-90, Math.min(90, o[1] - (int) ((y - y0) / 4)));
+                    o[0] = Math.max(-180, Math.min(180, o[0] + (int) ((x - x0) / 3)));
+                    o[1] = Math.max(-90, Math.min(90, o[1] - (int) ((y - y0) / 3)));
                     update.run();
                 }
                 x0 = x;
@@ -289,53 +288,37 @@ final class ImageTools {
             }
         };
         s.work.addView(v);
+        LinearLayout[] tabs = {s.column(), s.column()};
+        LinearLayout root = s.controls;
+        s.chips(new String[]{"Rotate", "Form"}, i -> {
+            tabs[0].setVisibility(i == 0 ? android.view.View.VISIBLE : android.view.View.GONE);
+            tabs[1].setVisibility(i == 1 ? android.view.View.VISIBLE : android.view.View.GONE);
+        });
+        root.addView(tabs[0]);
+        root.addView(tabs[1]);
+        s.into = tabs[0];
         String[] views = {"Front", "3/4 left", "3/4 right", "Left", "Right"};
         int[] angles = {0, -35, 35, -75, 75};
         s.chips(views, i -> { o[0] = angles[i]; o[1] = 0; o[2] = 0; update.run(); });
         s.slider("Horizontal", -180, 180, o[0], p -> { o[0] = p; update.run(); });
         s.slider("Vertical", -90, 90, o[1], p -> { o[1] = p; update.run(); });
         s.slider("Roll", -180, 180, o[2], p -> { o[2] = p; update.run(); });
-        s.slider("Thickness", 0, 80, o[3], p -> { o[3] = p; update.run(); });
-        s.slider("Shading", 0, 100, o[4], p -> { o[4] = p; update.run(); });
+        s.into = tabs[1];
+        s.slider("Thickness", 0, 100, o[3], p -> { o[3] = p; update.run(); });
+        s.slider("Roundness", 0, 100, o[4], p -> { o[4] = p; update.run(); });
+        s.slider("Shading", 0, 100, o[5], p -> { o[5] = p; update.run(); });
+        s.chips(new String[]{"Back: mirrored", "Back: plain"}, i -> { plain[0] = i == 1; update.run(); });
+        tabs[1].setVisibility(android.view.View.GONE);
+        float source = Math.min(1, 480f / Math.max(l.image.getWidth(), l.image.getHeight())) * l.image.getWidth();
         s.done = () -> {
-            float unit = l.w / src.getWidth();
+            float unit = l.w / source;
             Bitmap out = v.bitmap;
             a.replaceImage(l, out);
             l.w = out.getWidth() * unit;
             l.h = out.getHeight() * unit;
+            a.toast("3D view applied");
         };
         s.show();
-    }
-
-    /** Stacks darkened copies of the picture behind it to give it a side. */
-    private static Bitmap render3d(Bitmap src, int[] o) {
-        int w = src.getWidth(), h = src.getHeight();
-        int side = (int) (Math.hypot(w, h) * 1.3);
-        Bitmap out = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
-        Canvas c = new Canvas(out);
-        Camera cam = new Camera();
-        cam.setLocation(0, 0, -side / 36f);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        int steps = o[3];
-        boolean fromBack = Math.cos(Math.toRadians(o[0])) * Math.cos(Math.toRadians(o[1])) < 0;
-        for (int n = 0; n <= steps; n++) {
-            int i = fromBack ? n : steps - n;      // farthest slice first
-            cam.save();
-            cam.rotateX(o[1]);
-            cam.rotateY(o[0]);
-            cam.rotateZ(o[2]);
-            cam.translate(0, 0, i - steps / 2f);
-            Matrix m = new Matrix();
-            cam.getMatrix(m);
-            cam.restore();
-            m.preTranslate(-w / 2f, -h / 2f);
-            m.postTranslate(side / 2f, side / 2f);
-            float light = n == steps ? 1 - o[4] / 100f * (float) Math.abs(Math.sin(Math.toRadians(o[0]))) * .5f
-                    : .45f + .35f * n / Math.max(1, steps);
-            p.setColorFilter(new LightingColorFilter(Render.darker(Color.WHITE, Math.max(0, light)), 0));
-            c.drawBitmap(src, m, p);
-        }
-        return out;
     }
 
     // ---------- erase, draw, filters, background ----------
