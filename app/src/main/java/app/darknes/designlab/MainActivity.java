@@ -193,6 +193,7 @@ public class MainActivity extends Activity {
                         tool("text", "Style", this::textPanel);
                         tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
                     } else if (!picture) tool("edit", "Edit", this::shapePanel);
+                    tool("nudge", "Hassas Taşı", () -> nudgePanel(l));
                     if (!picture) folder("shadow", "Stil");
                     onPicture(l, "sliders", "Ayarla", x -> PhotoStudio.open(this, x, PhotoStudio.ADJUST));
                     onPicture(l, "tint", "Filtreler", x -> PhotoStudio.open(this, x, PhotoStudio.LOOKS));
@@ -1793,6 +1794,45 @@ public class MainActivity extends Activity {
         open("Position");
         slider("X", 0, page.w, (int) l.cx, v -> l.cx = v);
         slider("Y", 0, page.h, (int) l.cy, v -> l.cy = v);
+    }
+
+    private int nudge = 1;                        // step in canvas pixels, remembered
+
+    /** Moves the layer by an exact number of pixels; holding an arrow keeps it moving. */
+    private void nudgePanel(Layer l) {
+        if (l.locked) { toast("Katman kilitli"); return; }
+        LinearLayout body = open("Hassas Taşı");
+        TextView where = text("", 13);
+        where.setGravity(Gravity.CENTER);
+        Runnable show = () -> where.setText("X: " + Math.round(l.cx) + "   Y: " + Math.round(l.cy));
+        slider("Adım (px)", 1, 50, nudge, v -> nudge = v);
+        LinearLayout arrows = row();
+        arrows.setGravity(Gravity.CENTER);
+        String[] icons = {"go_left", "go_right", "go_up", "go_down"};
+        int[][] ways = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        for (int i = 0; i < 4; i++) {
+            final int[] way = ways[i];
+            Runnable step = () -> {
+                l.cx += way[0] * nudge;
+                l.cy += way[1] * nudge;
+                editor.invalidate();
+                show.run();
+            };
+            ImageView arrow = Ui.round(this, icons[i], 56, Ui.CHIP, v -> step.run());
+            Runnable repeat = new Runnable() {
+                public void run() {
+                    if (!arrow.isPressed() || !arrow.isAttachedToWindow()) return;
+                    step.run();
+                    arrow.postDelayed(this, 60);
+                }
+            };
+            arrow.setOnLongClickListener(v -> { repeat.run(); return true; });
+            arrows.addView(arrow);
+            ((LinearLayout.LayoutParams) arrow.getLayoutParams()).setMargins(dp(8), dp(6), dp(8), dp(4));
+        }
+        body.addView(arrows);
+        body.addView(where, new LinearLayout.LayoutParams(-1, -2));
+        show.run();
     }
 
     private void alignPanel(Layer l) {
