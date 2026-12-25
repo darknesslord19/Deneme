@@ -8,6 +8,7 @@ import android.view.Window;
 import android.widget.*;
 import java.util.ArrayList;
 import java.util.concurrent.*;
+
 import java.util.concurrent.atomic.AtomicInteger;
 
 /** Badges, words, ribbons, bubbles, comic bursts and emojis, all drawn in code. */
@@ -30,84 +31,104 @@ final class Stickers {
             {9, "speech", "Kaçırma!", 0xFFB8F2C2}, {9, "thought", "Acaba?", 0xFFCFE8FF},
             {10, "boom", "BOOM!", 0xFFFFD000}, {10, "boom", "POW!", 0xFFFF4D4D}, {10, "boom", "BAM!", 0xFF4DD2FF},
             {10, "boom", "VAY!", 0xFFB967FF}, {10, "boom", "ZAP!", 0xFF7CF25B},
+            {35, "word", "MAŞALLAH", 0xFF0F766E}, {35, "ribbon", "HAYIRLI CUMALAR", 0xFF0F766E}, {35, "ribbon", "HAYIRLI RAMAZANLAR", 0xFF7A5A12},
+            {35, "seal", "BAYRAMINIZ\nMÜBAREK", 0xFF155E52}, {35, "seal", "HAYIRLI\nKANDİLLER", 0xFF1E2A52},
             {11, "emoji", "😀", 0}, {11, "emoji", "😂", 0}, {11, "emoji", "🥰", 0}, {11, "emoji", "😍", 0}, {11, "emoji", "😎", 0}, {11, "emoji", "🤩", 0}, {11, "emoji", "😘", 0}, {11, "emoji", "🥳", 0}, {11, "emoji", "😇", 0}, {11, "emoji", "🤔", 0}, {11, "emoji", "😴", 0}, {11, "emoji", "😭", 0}, {11, "emoji", "😡", 0}, {11, "emoji", "🤯", 0}, {11, "emoji", "🥺", 0}, {11, "emoji", "👍", 0}, {11, "emoji", "👏", 0}, {11, "emoji", "🙏", 0}, {11, "emoji", "💪", 0}, {11, "emoji", "👌", 0}, {11, "emoji", "✌️", 0}, {11, "emoji", "🤝", 0}, {11, "emoji", "❤️", 0}, {11, "emoji", "🧡", 0}, {11, "emoji", "💚", 0}, {11, "emoji", "💙", 0}, {11, "emoji", "💜", 0}, {11, "emoji", "🖤", 0}, {11, "emoji", "💔", 0}, {11, "emoji", "💕", 0}, {11, "emoji", "🔥", 0}, {11, "emoji", "✨", 0}, {11, "emoji", "⭐", 0}, {11, "emoji", "🌟", 0}, {11, "emoji", "💫", 0}, {11, "emoji", "🎉", 0}, {11, "emoji", "🎊", 0}, {11, "emoji", "🎁", 0}, {11, "emoji", "🎂", 0}, {11, "emoji", "🎈", 0}, {11, "emoji", "🌹", 0}, {11, "emoji", "🌸", 0}, {11, "emoji", "🌻", 0}, {11, "emoji", "🍀", 0}, {11, "emoji", "🌙", 0}, {11, "emoji", "☀️", 0}, {11, "emoji", "🌈", 0}, {11, "emoji", "⚡", 0}, {11, "emoji", "❄️", 0}, {11, "emoji", "🐱", 0}, {11, "emoji", "🐶", 0}, {11, "emoji", "🦋", 0}, {11, "emoji", "🐝", 0}, {11, "emoji", "🍎", 0}, {11, "emoji", "🍓", 0}, {11, "emoji", "🍕", 0}, {11, "emoji", "☕", 0}, {11, "emoji", "🚗", 0}, {11, "emoji", "✈️", 0}, {11, "emoji", "📷", 0}, {11, "emoji", "🎵", 0}, {11, "emoji", "📌", 0}, {11, "emoji", "✅", 0}, {11, "emoji", "❌", 0}, {11, "emoji", "💯", 0}, {11, "emoji", "👑", 0}};
-    static void show(MainActivity a) {
-        Dialog d = new Dialog(a);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout v = Ui.column(a);
-        v.setBackground(Ui.sheet(a, false));
-        v.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
+    private static final String[] TABS = {"Çıkartmalar+", "Çıkartmalar", "Emojiler", "Görseller"};
+    private static final String[][] NAMES = {
+            {"Tümü", "Sevimli", "Kutlama", "Yılbaşı", "Doğa", "Yiyecek", "Yazılar", "Çizgi roman"},
+            {"Tümü", "Kampanyalar", "Kurdeleler", "Konuşma balonları", "Karalamalar", "Kağıt", "Şekiller", "İslami"},
+            {"Tümü", "Yüzler", "Hayvanlar", "Doğa", "Nesneler"}, {}};
+    private static final int[][][] SETS = {
+            {{1, 2, 3, 4, 5, 7, 10}, {1}, {2}, {3}, {4}, {5}, {7}, {10}},
+            {{6, 8, 30, 9, 31, 32, 33, 34, 35}, {6}, {8, 30}, {9, 31}, {32}, {33}, {34}, {35}},
+            {{20, 21, 22, 23}, {20}, {21}, {22}, {23}}, {}};
+    private static int tab = 1;
+    private static final int[] chosen = new int[4];
+
+    /** "Çıkartmalar" below the canvas: it stays open, so several can be placed; ✕ takes them back. */
+    static void panel(MainActivity a) {
+        LinearLayout body = a.stickerHost();
+        ArrayList<Layer> added = new ArrayList<>();
+        LinearLayout head = Ui.row(a);
         TextView title = Ui.text(a, "Çıkartmalar", 16);
         title.setTextColor(Ui.GREEN);
-        v.addView(title);
-        HorizontalScrollView hs = new HorizontalScrollView(a);
-        hs.setHorizontalScrollBarEnabled(false);
-        LinearLayout tabs = Ui.row(a);
-        hs.addView(tabs);
-        v.addView(hs);
-        GridLayout grid = new GridLayout(a);
-        grid.setColumnCount(4);
-        ScrollView sv = new ScrollView(a);
-        sv.addView(grid);
-        v.addView(sv, -1, Ui.dp(a, 320));
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        head.addView(Ui.round(a, "close", 34, Ui.CHIP, x -> a.stickerDone(added, false)));
+        View gap = new View(a);
+        head.addView(gap, Ui.dp(a, 10), 1);
+        head.addView(Ui.round(a, "check", 34, Ui.LIGHT, x -> a.stickerDone(added, true)));
+        body.addView(head);
+        LinearLayout choice = Ui.column(a), chips = Ui.row(a), row = Ui.row(a);
+        body.addView(choice);
+        HorizontalScrollView chipScroll = new HorizontalScrollView(a), rowScroll = new HorizontalScrollView(a);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        rowScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.addView(chips);
+        rowScroll.addView(row);
+        body.addView(chipScroll);
+        body.addView(rowScroll, -1, Ui.dp(a, 76));
+        AtomicInteger shown = new AtomicInteger();
         Runnable[] fill = new Runnable[1];
-        int[] group = {0};
-        int cell = (a.getResources().getDisplayMetrics().widthPixels - Ui.dp(a, 28)) / 4 - Ui.dp(a, 6);
-        AtomicInteger shown = new AtomicInteger();                  // goes up when the list being filled is no longer on screen
         fill[0] = () -> {
             int turn = shown.incrementAndGet();
-            tabs.removeAllViews();
-            for (int i = 0; i < GROUPS.length; i++) {
+            choice.removeAllViews();
+            choice.addView(Ui.segmented(a, TABS, null, tab, i -> { tab = i; fill[0].run(); }));
+            chips.removeAllViews();
+            row.removeAllViews();
+            rowScroll.scrollTo(0, 0);
+            if (tab == 3) {
+                TextView from = Ui.text(a, "Galeriden resim ekle", 15);
+                from.setPadding(Ui.dp(a, 20), Ui.dp(a, 12), Ui.dp(a, 20), Ui.dp(a, 12));
+                from.setBackground(Ui.round(a, Ui.LIGHT, 22));
+                from.setOnClickListener(x -> a.pickPictures(true, list -> {
+                    for (Bitmap b : list) added.add(a.placeSticker(b, 520));
+                }));
+                row.addView(from);
+                return;
+            }
+            int now = chosen[tab];
+            for (int i = 0; i < NAMES[tab].length; i++) {
                 final int k = i;
-                TextView t = Ui.text(a, GROUPS[i], 13);
+                TextView t = Ui.text(a, NAMES[tab][i], 13);
                 t.setPadding(Ui.dp(a, 14), Ui.dp(a, 8), Ui.dp(a, 14), Ui.dp(a, 8));
-                t.setBackground(group[0] == i ? Ui.round(a, Ui.LIGHT, 16) : Ui.border(a, Ui.BAR, 16));
-                t.setOnClickListener(x -> { group[0] = k; fill[0].run(); });
+                t.setBackground(now == i ? Ui.round(a, Ui.LIGHT, 14) : Ui.border(a, Ui.BAR, 14));
+                t.setOnClickListener(x -> { chosen[tab] = k; fill[0].run(); });
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
                 p.setMargins(0, Ui.dp(a, 8), Ui.dp(a, 6), Ui.dp(a, 8));
-                tabs.addView(t, p);
+                chips.addView(t, p);
             }
-            grid.removeAllViews();
-            ArrayList<Object[]> items = new ArrayList<>();
-            for (int i = 0; i < StickerArt.ALL.length; i++) {
-                int g = Integer.parseInt(StickerArt.ALL[i][0]);
-                if (group[0] == 0 || group[0] == g) items.add(new Object[]{g, "art", String.valueOf(i), 0});
-            }
-            for (Object[] s : ALL) if (group[0] == 0 || (int) s[0] == group[0]) items.add(s);
-            for (Object[] s : items) {
-                ImageView i = new ImageView(a);
-                String key = s[1] + "/" + s[2] + "/" + s[3];
-                Bitmap ready = THUMBS.get(key);
-                if (ready != null) i.setImageBitmap(ready);
-                else WORKER.execute(() -> {
-                    if (turn != shown.get()) return;
-                    Bitmap made = draw((String) s[1], (String) s[2], (int) s[3], 200);
-                    THUMBS.put(key, made);
-                    i.post(() -> i.setImageBitmap(made));
-                });
-                i.setPadding(Ui.dp(a, 6), Ui.dp(a, 6), Ui.dp(a, 6), Ui.dp(a, 6));
-                i.setBackground(Ui.border(a, Ui.BG, 14));
-                i.setOnClickListener(x -> {
-                    a.addImage(draw((String) s[1], (String) s[2], (int) s[3], 600), 360);
-                    d.dismiss();
-                });
-                GridLayout.LayoutParams p = new GridLayout.LayoutParams();
-                p.width = p.height = cell;
-                p.setMargins(Ui.dp(a, 3), Ui.dp(a, 3), Ui.dp(a, 3), Ui.dp(a, 3));
-                grid.addView(i, p);
+            for (int group : SETS[tab][now]) {
+                ArrayList<Object[]> items = new ArrayList<>();
+                for (int i = 0; i < StickerArt.ALL.length; i++)
+                    if (Integer.parseInt(StickerArt.ALL[i][0]) == group)
+                        items.add(new Object[]{group, group >= 30 ? "plain" : "art", String.valueOf(i), 0});
+                for (Object[] s : ALL) if ((int) s[0] == group) items.add(s);
+                for (Object[] s : items) {
+                    ImageView i = new ImageView(a);
+                    String key = s[1] + "/" + s[2] + "/" + s[3];
+                    Bitmap ready = THUMBS.get(key);
+                    if (ready != null) i.setImageBitmap(ready);
+                    else WORKER.execute(() -> {
+                        if (turn != shown.get()) return;
+                        Bitmap made = draw((String) s[1], (String) s[2], (int) s[3], 160);
+                        THUMBS.put(key, made);
+                        i.post(() -> i.setImageBitmap(made));
+                    });
+                    i.setPadding(Ui.dp(a, 6), Ui.dp(a, 6), Ui.dp(a, 6), Ui.dp(a, 6));
+                    i.setBackground(Ui.border(a, Ui.BG, 14));
+                    i.setOnClickListener(x -> added.add(a.placeSticker(draw((String) s[1], (String) s[2], (int) s[3], 600), 360)));
+                    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Ui.dp(a, 70), Ui.dp(a, 70));
+                    p.setMargins(0, 0, Ui.dp(a, 8), 0);
+                    row.addView(i, p);
+                }
             }
         };
         fill[0].run();
-        d.setOnDismissListener(x -> shown.incrementAndGet());
-        d.setContentView(v);
-        d.show();
-        Window w = d.getWindow();
-        w.setBackgroundDrawableResource(android.R.color.transparent);
-        w.setGravity(Gravity.BOTTOM);
-        w.setLayout(-1, -2);
     }
 
     static Bitmap draw(String kind, String text, int color, int size) {
+        if (kind.equals("plain")) return art(Integer.parseInt(text), size);
         if (kind.equals("art")) return dieCut(art(Integer.parseInt(text), size * 86 / 100), size);
         return dieCut(flat(kind, text, color, size * 86 / 100), size);
     }

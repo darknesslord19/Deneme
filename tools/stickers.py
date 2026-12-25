@@ -183,6 +183,144 @@ add(YEM, F(rrect(22, 34, 56, 62, 10), 'FFE9F7FF', 'FFBFE3F7'), F('M24 48L76 48L7
     F(rrect(17, 26, 66, 13, 6), 'FF6B4A8F', 'FF3E2660'), L('M56 26L68 3', 'FFFF5C8A', 6),
     [F(ellipse(x, y, 4.5), 'FF2A1A14') for x, y in ((34, 84), (45, 87), (56, 83), (66, 86), (40, 76), (61, 74))], face(50, 61, 10))
 
+
+# ---- the + menu's tabs: blob faces, cats, bears, nature, objects, and the flat decorations ----
+def add_blob(c1, c2, *features):
+    add(20, F('M50 8C76 8 92 30 92 54C92 80 74 92 50 92C26 92 8 80 8 54C8 30 24 8 50 8Z', c1, c2), shine(32, 24, 11, 7), *features)
+
+def dot_eyes(y=50): return eye(36, y, 4.6) + eye(64, y, 4.6)
+def cheeks(y=62): return [blush(25, y), blush(75, y)]
+def arcs(y=50): return [happy(36, y, 7), happy(64, y, 7)]
+def cross(x, y): return L('M%s L%s M%s L%s' % (pt(x - 4, y - 4), pt(x + 4, y + 4), pt(x + 4, y - 4), pt(x - 4, y + 4)), INK, 3)
+def hearts(y=49): return [F(heart(36, y, 17, 15), 'FFFF3D6E', 'FFC9003F'), F(heart(64, y, 17, 15), 'FFFF3D6E', 'FFC9003F')]
+def shades(): return [F(rrect(20, 42, 26, 16, 7), 'FF3B3B55', 'FF0E0E18'), F(rrect(54, 42, 26, 16, 7), 'FF3B3B55', 'FF0E0E18'), L('M45 48Q50 45 55 48', INK, 3.5)]
+def wink(): return eye(36, 50, 4.6) + [L('M58 50L70 50', INK, 3.5)]
+def squint(): return [L('M30 45L40 50L30 55M70 45L60 50L70 55', INK, 3.5)]
+def zzz(): return L('M72 20L82 20L72 30L82 30M84 6L92 6L84 14L92 14', 'FF3457C9', 3)
+def wavy(y=66): return L('M42 %d Q46 %d 50 %d Q54 %d 58 %d' % (y, y - 5, y, y + 5, y), INK, 3)
+
+def moods():
+    return [dot_eyes() + cheeks() + [smile(50, 63, 8)], arcs() + cheeks() + mouth_open(50, 61, 9), hearts() + cheeks() + mouth_open(50, 64, 8),
+            wink() + cheeks() + [smile(50, 63, 9)], shades() + cheeks(66) + [smile(50, 68, 10)], squint() + cheeks() + mouth_open(50, 60, 9),
+            [cross(36, 50), cross(64, 50), wavy()] + cheeks(), dot_eyes() + cheeks() + [F(ellipse(50, 68, 6, 7), 'FF6B2436')]]
+
+for c1, c2 in (('FFFFAE7A', 'FFFF6F59'), ('FF7FEBD3', 'FF14B8A6')):
+    for m in moods():
+        add_blob(c1, c2, *m)
+
+def cat(*face_):
+    add(21, F(poly((15, 46), (17, 9), (45, 26)), 'FFB7BEDD', 'FF8089B5'), F(poly((85, 46), (83, 9), (55, 26)), 'FFB7BEDD', 'FF8089B5'),
+        F(poly((22, 33), (23, 18), (36, 27)), 'FFFF9DB4'), F(poly((78, 33), (77, 18), (64, 27)), 'FFFF9DB4'),
+        F(ellipse(50, 57, 40, 35), 'FFAAB2D6', 'FF737CAB'), L('M6 58L24 62M6 70L24 69M94 58L76 62M94 70L76 69', 'FF4B5280', 2), *face_)
+
+def bear(*face_):
+    add(21, F(ellipse(22, 24, 15), 'FFC9935C', 'FF9A6334'), F(ellipse(78, 24, 15), 'FFC9935C', 'FF9A6334'), F(ellipse(22, 24, 7), 'FFF2CBA0'),
+        F(ellipse(78, 24, 7), 'FFF2CBA0'), F(ellipse(50, 56, 40, 37), 'FFC9935C', 'FF9A6334'), F(ellipse(50, 70, 19, 15), 'FFFFEBD2'), *face_)
+
+nose = F(ellipse(50, 62, 5.5, 4), INK)
+for maker, up in ((cat, 0), (bear, 0)):
+    maker(*(dot_eyes() + cheeks(66) + [nose, smile(50, 71, 6)]))
+    maker(*(hearts(48) + cheeks(66) + [nose] + mouth_open(50, 71, 6)))
+    maker(*(arcs() + cheeks(66) + [nose, F(ellipse(50, 74, 3.5, 4), 'FF6B2436'), zzz()]))
+    maker(*(shades() + cheeks(66) + [nose, smile(50, 71, 7)]))
+    maker(*(squint() + cheeks(66) + [nose] + mouth_open(50, 70, 7)))
+    maker(*(wink() + cheeks(66) + [nose, smile(50, 71, 6)]))
+
+def petals(n, R, r, c1, c2, cx=50, cy=50):
+    return [F(ellipse(cx + R * math.cos(2 * math.pi * i / n), cy + R * math.sin(2 * math.pi * i / n), r), c1, c2) for i in range(n)]
+
+for a, b in (('FFFF9DC2', 'FFF4558F'), ('FFFFF2A6', 'FFFFC93C'), ('FFC7B2FF', 'FF8B6CF6')):
+    add(22, petals(6, 26, 17, a, b), F(ellipse(50, 50, 19), 'FFFFE259', 'FFFF9F1C'), *face(50, 46, 7))
+add(22, [F('M%sL%sL%sZ' % (pt(50 + 26 * math.cos(a - .2), 50 + 26 * math.sin(a - .2)), pt(50 + 46 * math.cos(a), 50 + 46 * math.sin(a)),
+            pt(50 + 26 * math.cos(a + .2), 50 + 26 * math.sin(a + .2))), 'FFFFC93C', 'FFFF9F1C') for a in [i * math.pi / 5 for i in range(10)]],
+    F(ellipse(50, 50, 28), 'FFFFE259', 'FFFFB000'), *face(50, 45, 11))
+add(22, F(ellipse(32, 58, 20), 'FFFFFFFF', 'FFCFE3FF'), F(ellipse(52, 45, 26), 'FFFFFFFF', 'FFCFE3FF'), F(ellipse(72, 58, 19), 'FFFFFFFF', 'FFCFE3FF'),
+    F(rrect(14, 54, 76, 24, 12), 'FFFFFFFF', 'FFCFE3FF'), *face(51, 54, 12))
+add(22, F('M50 6C50 6 82 46 82 64C82 82 68 94 50 94C32 94 18 82 18 64C18 46 50 6 50 6Z', 'FF8FDBFF', 'FF1E8FE0'), shine(35, 58, 6, 11), *face(50, 60, 11))
+add(22, F('M10 90C10 40 40 10 90 10C90 60 60 90 10 90Z', 'FF8BE05A', 'FF2F9A2E'), L('M12 88Q45 55 78 22', 'FF1F6B1F', 3), *face(52, 46, 11))
+add(22, F('M62 8C34 12 14 30 14 54C14 78 34 94 58 94C74 94 86 86 92 74C58 82 36 62 40 38C42 24 50 14 62 8Z', 'FFFFE9A0', 'FFFFC43C'),
+    happy(34, 52, 5), blush(30, 64), smile(42, 70, 5), sparkle(72, 30, 10), sparkle(84, 52, 6))
+
+add(23, F(heart(50, 52, 84, 76), 'FFFF6B8B', 'FFD6114A'), shine(31, 34, 10, 7), *face(50, 48, 14))
+add(23, F(star(50, 53, 5, 46, 24), 'FFFFE259', 'FFFF9F1C'), *face(50, 52, 9, True))
+add(23, F(rrect(14, 40, 72, 52, 8), 'FFFF7A9A', 'FFE0355F'), F(rrect(9, 30, 82, 18, 6), 'FFFF93AE', 'FFFF5C7E'), F(rrect(43, 30, 14, 62, 0), 'FFFFE259', 'FFFFB000'),
+    L('M50 29C30 2 14 24 50 29C86 24 70 2 50 29', 'FFFFC93C', 6))
+add(23, F('M50 6C74 6 86 24 86 42C86 62 68 74 50 76C32 74 14 62 14 42C14 24 26 6 50 6Z', 'FF9DD6FF', 'FF3A86F0'), F(poly((44, 74), (56, 74), (50, 84)), 'FF3A86F0'),
+    L('M50 84Q40 90 52 96', 'FF5B6B7A', 2), shine(31, 26, 7, 12), *face(50, 40, 12))
+add(23, F(rrect(18, 24, 56, 62, 12), 'FFFFF6EC', 'FFE8D9C6'), L('M74 40C98 38 98 72 72 70', 'FFE8D9C6', 9), L('M34 6Q28 12 34 18M48 4Q42 12 48 18M62 6Q56 12 62 18', 'FFB7C0CC', 3), *face(46, 52, 11))
+add(23, F(rrect(16, 16, 68, 74, 8), 'FF7C9CFF', 'FF3D5BD9'), F(rrect(26, 16, 58, 66, 4), 'FFFFFFFF', 'FFE7ECFF'), L('M36 30L72 30', 'FF9AA8D9', 4), *face(55, 52, 9))
+
+# ribbons, rosettes and price cards
+def rosette(c1, c2, centre):
+    add(30, F(poly((30, 56), (20, 96), (33, 88), (42, 98), (50, 62)), c2), F(poly((70, 56), (80, 96), (67, 88), (58, 98), (50, 62)), c2),
+        petals(16, 30, 8, c1, c2, 50, 40), F(ellipse(50, 40, 31), c1, c2), F(ellipse(50, 40, 21), centre, centre))
+rosette('FF4F9BFF', 'FF1B5FD0', 'FFFFFFFF'); rosette('FFFF6B6B', 'FFC81E3A', 'FFFFF3D6'); rosette('FFFFD45C', 'FFE09400', 'FFFFFFFF')
+add(30, F('M14 18L86 18L86 82L14 82Z', 'FFFFF0C8', 'FFF0D79A'), F(ellipse(14, 24, 9, 8), 'FFEFD08A', 'FFC99B4A'), F(ellipse(86, 76, 9, 8), 'FFEFD08A', 'FFC99B4A'),
+    L('M14 16L86 16M14 84L86 84', 'FFC99B4A', 4))
+add(30, F(poly((28, 24), (94, 24), (94, 76), (28, 76), (6, 50)), 'FFD9AE74', 'FFB9854A'), F(ellipse(26, 50, 6), 'FFFFFFFF'), L('M22 50Q4 40 8 62', 'FF7A5A32', 2.5))
+add(30, F('M6 24L94 24L94 40C84 40 84 60 94 60L94 76L6 76L6 60C16 60 16 40 6 40Z', 'FFFFB53C', 'FFFF8A00'), L('M68 30L68 70', 'B0FFFFFF', 2.5))
+add(30, petals(20, 38, 7, 'FF2A2A33', 'FF101015'), F(ellipse(50, 50, 40), 'FF2A2A33', 'FF101015'), L(ellipse(50, 50, 31), 'FFD9A93C', 2.5))
+add(30, F(poly((0, 30), (30, 30), (100, 100), (70, 100)), 'FFFF5A5A', 'FFC4162E'), L('M20 30L90 100', 'B0FFD0D0', 2))
+add(30, F(poly((4, 34), (96, 34), (82, 52), (96, 70), (4, 70), (18, 52)), 'FF7C5CFF', 'FF4A2FC0'))
+add(30, F(poly((24, 6), (76, 6), (76, 94), (50, 76), (24, 94)), 'FFFF5E7A', 'FFD11A4A'), F(star(50, 38, 5, 16, 7), 'FFFFFFFF'))
+
+# speech marks
+def bubble(c1, c2, *inside):
+    add(31, F('M20 14L80 14C90 14 94 22 94 32L94 58C94 70 88 76 78 76L46 76L26 92L30 76L20 76C10 76 6 68 6 58L6 32C6 22 10 14 20 14Z', c1, c2), *inside)
+bubble('FFFF5C7C', 'FFE11D55', F(heart(30, 45, 20, 18), 'FFFFFFFF'),
+    L('M58 41C58 34 45 34 45 41C45 48 58 48 58 41L58 45C58 54 50 56 46 53M78 41C78 34 65 34 65 41C65 48 78 48 78 41L78 45C78 54 70 56 66 53', 'FFFFFFFF', 4))
+bubble('FF8B6CF6', 'FF5B36D6', F(ellipse(36, 40, 9), 'FFFFFFFF'), F(ellipse(62, 40, 9), 'FFFFFFFF'), L('M44 40Q44 56 30 58M70 40Q70 56 56 58', 'FFFFFFFF', 6))
+bubble('FF2DD4BF', 'FF0F9488', F(ellipse(28, 45, 6), 'FFFFFFFF'), F(ellipse(50, 45, 6), 'FFFFFFFF'), F(ellipse(72, 45, 6), 'FFFFFFFF'))
+bubble('FFFFFFFF', 'FFE6ECF2', L('M24 34L76 34M24 46L70 46M24 58L56 58', 'FF9AA7B5', 5))
+bubble('FFFFD23F', 'FFFF9F1C', L('M50 30L50 50', 'FF3A2A10', 8), F(ellipse(50, 63, 5), 'FF3A2A10'))
+bubble('FF4F9BFF', 'FF1B5FD0', L('M28 46L44 60L74 30', 'FFFFFFFF', 8))
+
+# hand-drawn marks
+for c in ('FFFF4D6D', 'FF2F6BFF'):
+    add(32, L('M8 66C30 30 58 26 86 44', c, 5), L('M68 40L87 45L80 26', c, 5))
+add(32, L('M52 12C20 10 6 34 10 56C16 90 66 96 86 70C100 44 80 14 40 16', 'FFFF4D6D', 4.5))
+add(32, L('M6 52C30 44 64 42 94 46M14 64C40 56 62 56 86 58', 'FFFF9F1C', 5))
+add(32, L('M50 8L61 38L93 39L68 58L78 90L50 70L22 90L32 58L7 39L39 38Z', 'FFFFB000', 4.5))
+add(32, L('M50 86C10 60 8 26 30 18C42 14 50 24 50 32C50 24 60 12 74 18C96 30 86 62 50 86C46 90 40 88 36 84', 'FFFF3D6E', 4.5))
+add(32, L('M8 50Q18 30 28 50Q38 70 48 50Q58 30 68 50Q78 70 92 46', 'FF7B2FF7', 5.5))
+add(32, L('M50 12L50 30M50 70L50 88M12 50L30 50M70 50L88 50M23 23L35 35M65 65L77 77M23 77L35 65M65 35L77 23', 'FF14B8A6', 5.5))
+add(32, L('M10 80C40 70 20 30 46 30C72 30 50 76 76 66C92 58 86 34 88 20', 'FF2A2233', 4), L('M76 28L89 17L96 33', 'FF2A2233', 4))
+
+# paper
+for c1, c2, fold in (('FFFFF1A8', 'FFFFE066', 'FFE9C32E'), ('FFFFC9DD', 'FFFF9DC2', 'FFE86A9C'), ('FFC9F2FF', 'FF9DE0F5', 'FF4FB7DA')):
+    add(33, F('M10 10L90 10L90 70L70 92L10 92Z', c1, c2), F('M90 70L70 72L70 92Z', fold, fold))
+add(33, F('M8 20L20 14L32 22L46 13L60 21L74 12L92 20L90 78L78 86L64 77L50 87L36 78L22 86L10 80Z', 'FFFFFDF6', 'FFEDE6D6'))
+for c in ('C0FFD166', 'C07FDBDA', 'C0FF9AA2'):
+    add(33, F('M4 40L10 34L4 30L96 36L90 44L96 50L90 58L96 66L4 62L10 54L4 48Z', c, c))
+add(33, F(rrect(14, 16, 72, 78, 6), 'FFFFFFFF', 'FFF1F4F8'), L('M24 36L76 36M24 50L76 50M24 64L76 64M24 78L56 78', 'FFB8C6DA', 2.5), F(ellipse(50, 14, 9), 'FFE8483C', 'FFB31F17'))
+
+# geometric decorations
+T1, O1, N1 = 'FF14B8A6', 'FFFF7A2F', 'FF1E2A52'
+add(34, F('M6 30C6 6 48 6 48 30Z', T1, T1), F('M52 6C52 30 94 30 94 6Z', O1, O1), F('M6 38C6 62 48 62 48 38Z', O1, O1), F('M52 62C52 38 94 38 94 62Z', N1, N1),
+    F('M6 94C6 70 48 70 48 94Z', N1, N1), F(ellipse(73, 82, 12), T1, T1))
+add(34, L('M6 62L22 38L38 62L54 38L70 62L86 38L96 52', 'FFFFC93C', 7))
+add(34, L('M6 30Q17 18 28 30T50 30T72 30T94 30M6 50Q17 38 28 50T50 50T72 50T94 50M6 70Q17 58 28 70T50 70T72 70T94 70', 'FF2F80ED', 4.5) if False else
+    L(''.join('M6 %d' % y + ''.join('Q%d %d %d %d' % (12 + i * 11, y - 8 if i % 2 == 0 else y + 8, 17 + i * 11, y) for i in range(8)) for y in (30, 50, 70)), 'FF2F80ED', 4))
+add(34, L('M16 92L16 50C16 2 84 2 84 50L84 92', 'FFE07A5F', 13), L('M33 92L33 52C33 26 67 26 67 52L67 92', 'FFF2CC8F', 12))
+add(34, [F(rrect(10 + i * 16, 10 + j * 16, 16, 16, 0), N1, N1) for i in range(5) for j in range(5) if (i + j) % 2 == 0])
+add(34, [L('M%d %dL%d %dM%d %dL%d %d' % (x - 7, y, x + 7, y, x, y - 7, x, y + 7), c, 4.5) for y, c in ((20, 'FFFF5C7C'), (50, 'FF7B2FF7'), (80, T1)) for x in (20, 50, 80)])
+add(34, [F(ellipse(16 + i * 17, 16 + j * 17, 5), O1, O1) for i in range(5) for j in range(5)])
+add(34, [F('M50 50L%sL%sZ' % (pt(50 + 46 * math.cos(i * math.pi / 8), 50 + 46 * math.sin(i * math.pi / 8)), pt(50 + 46 * math.cos((i + 1) * math.pi / 8), 50 + 46 * math.sin((i + 1) * math.pi / 8))), 'FFFFC93C', 'FFFF9F1C') for i in range(0, 16, 2)])
+
+# islamic motifs
+G1, G2, TEAL1, TEAL2 = 'FFFFE08A', 'FFD39A1E', 'FF1C8C7C', 'FF0B5348'
+MOON = 'M58 8C30 10 8 28 8 52C8 76 28 94 52 94C68 94 80 86 88 74C56 80 34 62 36 40C37 26 45 14 58 8Z'
+add(35, F(MOON, G1, G2), F(star(68, 40, 5, 18, 8), G1, G2))
+add(35, L('M50 4L50 16', G2, 3), F(poly((34, 30), (50, 14), (66, 30)), G1, G2), F('M34 30L66 30L76 56L66 80L34 80L24 56Z', TEAL1, TEAL2),
+    F('M42 38L58 38L64 56L58 72L42 72L36 56Z', 'FFFFF3B8', 'FFFFC93C'), F(rrect(38, 80, 24, 9, 3), G1, G2), L('M50 89L50 97', G2, 3))
+add(35, F(rrect(12, 58, 76, 34, 3), TEAL1, TEAL2), F('M28 60C28 40 44 36 50 26C56 36 72 40 72 60Z', TEAL1, TEAL2), F(rrect(8, 30, 10, 62, 3), TEAL1, TEAL2), F(rrect(82, 30, 10, 62, 3), TEAL1, TEAL2),
+    F(poly((7, 30), (13, 16), (19, 30)), G1, G2), F(poly((81, 30), (87, 16), (93, 30)), G1, G2), L('M50 26L50 16', G2, 2.5), F(ellipse(50, 13, 4), G1, G2),
+    F('M42 92L42 78C42 70 50 66 50 66C50 66 58 70 58 78L58 92Z', 'FFFFF3B8', 'FFFFC93C'))
+add(35, F(rrect(20, 20, 60, 60, 2), TEAL1, TEAL2), F(poly((50, 8), (92, 50), (50, 92), (8, 50)), TEAL1, TEAL2), F(star(50, 50, 8, 28, 19), G1, G2), F(ellipse(50, 50, 10), TEAL2, TEAL2))
+add(35, [F(ellipse(50 + 30 * math.cos(math.radians(a)), 40 + 30 * math.sin(math.radians(a)), 5.4), TEAL1, TEAL2) for a in range(115, 426, 19)],
+    F(ellipse(50, 73, 7), G1, G2), L('M50 80L50 86M50 84L43 97M50 84L50 98M50 84L57 97', G2, 3))
+add(35, F(star(50, 50, 8, 46, 36), G1, G2), F(ellipse(50, 50, 33), TEAL1, TEAL2), F('M55 26C41 28 30 38 30 51C30 64 40 73 52 73C60 73 66 69 70 63C54 66 43 57 44 45C44 37 48 30 55 26Z', G1, G2), F(star(62, 42, 5, 9, 4), G1, G2))
+
 NAMES = {1: 'Sevimli', 2: 'Kutlama', 3: 'Yılbaşı', 4: 'Doğa', 5: 'Yiyecek'}
 
 with open('app/src/main/java/app/darknes/designlab/StickerArt.java', 'w') as out:

@@ -131,6 +131,8 @@ I["fold"] = [B(9,8,30,32,6), L("M9,27H39M16,16H32M16,21H27"), F(rr(9,31,30,9,4),
 I["envelope"] = [B(7,7,15,15,4), F(rr(26,26,15,15,4)), F(rr(7,28,13,13,4), H), L("M30,10Q39,11 39,20M35,17L39,21L43,17")]
 I["mesh"] = [L("M8,12Q24,6 40,12M8,24Q24,18 40,24M8,36Q24,30 40,36M12,8Q18,24 12,40M24,6V36M36,8Q30,24 36,40")]
 I["roller"] = [F(rr(8,9,27,11,4)), L("M35,14H40V25H23V31"), F(rr(19,31,8,11,3))]
+I["calendar"] = [B(8,11,32,29,7), L("M8,20H40M17,7V14M31,7V14"), D(17,27), D(24,27), D(31,27), D(17,33), D(24,33)]
+I["smile"] = [B(8,8,32,32,10), D(18,20,2.8), D(30,20,2.8), L("M16,29Q24,37 32,29")]
 HEAD = '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="48" android:viewportHeight="48">\n'
 here = os.path.dirname(os.path.abspath(__file__))
 for name, parts in I.items():

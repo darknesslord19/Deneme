@@ -85,7 +85,7 @@ public class MainActivity extends Activity {
         top.setBackground(outline(BAR, 34));
         top.setPadding(dp(5), dp(5), dp(5), dp(5));
         Ui.eyedropper = done -> Eyedropper.open(this, done);
-        top.addView(circle("add", v -> addCanvas()));
+        top.addView(circle("add", this::addMenu));
         top.addView(Ui.divider(this));
         top.addView(circle("export", v -> Export.open(this)));
         FrameLayout middle = new FrameLayout(this);
@@ -138,7 +138,10 @@ public class MainActivity extends Activity {
                 Render.fit(l, size);
             }
         };
-        editor.onChange = () -> { panel.removeAllViews(); refresh(); };
+        editor.onChange = () -> {
+            if (!stickers) panel.removeAllViews();          // the sticker panel stays while stickers are moved
+            refresh();
+        };
         stage.addView(editor, -1, -1);
         side = column();
         side.setBackground(round(BAR, 24));
@@ -337,7 +340,7 @@ public class MainActivity extends Activity {
             tool("shapes", "Shapes", this::shapeSheet);
             tool("sticker", "Icons", () -> IconScreen.open(this));
             tool("image", "Import", this::pick);
-            tool("sticker", "Stickers", () -> Stickers.show(this));
+            tool("sticker", "Stickers", () -> Stickers.panel(this));
             tool("draw", "Draw", () -> DrawScreen.open(this));
             tool("bezier", "Pen", () -> MoreTools.bezier(this));
             tool("arrow", "Arrow", () -> { Layer n = new Layer(); n.shape = "arrow"; n.fill = new int[]{GREEN}; n.h = 260; insert(n); });
@@ -352,6 +355,7 @@ public class MainActivity extends Activity {
             i.setOnClickListener(v -> {
                 tab = t;
                 editor.multi = null;
+                stickers = false;
                 toolScroll.setVisibility(View.VISIBLE);
                 Layer chosen = editor.selected;       // the T tab keeps the chosen words, with all their tools
                 if (!(t.equals("text") && chosen != null && chosen.image == null && chosen.shape.equals("text")))
@@ -668,6 +672,7 @@ public class MainActivity extends Activity {
 
     /** Opens an empty panel. One snapshot covers all changes made in it, so ✕ takes them back. */
     private LinearLayout open(String title) {
+        stickers = false;
         panel.removeAllViews();
         page.snapshot();
         LinearLayout head = row();
@@ -697,6 +702,7 @@ public class MainActivity extends Activity {
     }
 
     private void closePanel() {
+        stickers = false;
         panel.removeAllViews();
         refresh();
     }
@@ -1082,6 +1088,83 @@ public class MainActivity extends Activity {
         ImageView v = new ImageView(this);
         v.setImageBitmap(Render.bitmap(p, 160));
         return v;
+    }
+
+    private boolean stickers = false;                    // the sticker panel is open
+
+    /** The empty panel the stickers are built into. */
+    LinearLayout stickerHost() {
+        panel.removeAllViews();
+        stickers = true;
+        LinearLayout body = column();
+        panel.addView(body);
+        refresh();
+        return body;
+    }
+
+    Layer placeSticker(Bitmap b, float longSide) {
+        page.snapshot();
+        Layer l = new Layer();
+        l.image = b;
+        float k = longSide / Math.max(b.getWidth(), b.getHeight());
+        l.w = b.getWidth() * k;
+        l.h = b.getHeight() * k;
+        l.cx = page.w / 2f;
+        l.cy = page.h / 2f;
+        page.layers.add(l);
+        editor.selected = l;
+        refresh();
+        return l;
+    }
+
+    void stickerDone(java.util.List<Layer> added, boolean keep) {
+        if (!keep && !added.isEmpty()) {
+            page.snapshot();
+            page.layers.removeAll(added);
+            editor.selected = null;
+        }
+        stickers = false;
+        panel.removeAllViews();
+        refresh();
+        redraw();
+    }
+
+    /** The ＋ button: everything that can be put on the canvas. */
+    private void addMenu(View anchor) {
+        LinearLayout card = column();
+        card.setBackground(round(BAR, 24));
+        card.setPadding(dp(8), dp(10), dp(8), dp(10));
+        android.widget.PopupWindow popup = new android.widget.PopupWindow(card, dp(230), -2, true);
+        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji"};
+        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile"};
+        for (int i = 0; i < names.length; i++) {
+            final int k = i;
+            LinearLayout line = row();
+            line.setPadding(dp(8), dp(7), dp(8), dp(7));
+            ImageView mark = icon(icons[i]);
+            mark.setPadding(dp(7), dp(7), dp(7), dp(7));
+            mark.setBackground(round(LIGHT, 12));
+            line.addView(mark, dp(34), dp(34));
+            TextView name = text(names[i], 15);
+            name.setPadding(dp(14), 0, 0, 0);
+            line.addView(name);
+            line.setOnClickListener(v -> {
+                popup.dismiss();
+                stickers = false;
+                panel.removeAllViews();
+                editor.multi = null;
+                refresh();
+                if (k == 0) editText(null);
+                else if (k == 1) addText(new java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.US).format(new java.util.Date()));
+                else if (k == 2) Stickers.panel(this);
+                else if (k == 3) shapeSheet();
+                else if (k == 4) pick();
+                else EmojiSheet.show(this, e -> placeSticker(Stickers.draw("emoji", e, 0, 500), 320));
+            });
+            card.addView(line, -1, -2);
+        }
+        popup.setElevation(dp(8));
+        popup.showAsDropDown(anchor, -dp(4), dp(6));
     }
 
     private void addCanvas() {
