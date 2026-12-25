@@ -23,6 +23,8 @@ final class EditorView extends View {
         void width(Layer l, float size, float width);
     }
     Lettering text;
+    java.util.ArrayList<Layer> multi;             // null unless several layers are being chosen
+    private final java.util.HashMap<Layer, float[]> from = new java.util.HashMap<>();
     private Layer under;
     private float startSize;
 
@@ -52,6 +54,18 @@ final class EditorView extends View {
                 c.drawLine(left, top + tall * i / 3, left + wide, top + tall * i / 3, paint);
             }
         }
+        if (multi != null) {
+            line(0xFF3B82F6, 1.5f);
+            paint.setPathEffect(new DashPathEffect(new float[]{5 * d, 4 * d}, 0));
+            for (Layer l : multi) {
+                c.save();
+                c.rotate(l.angle, sx(l.cx), sy(l.cy));
+                c.drawRect(sx(l.cx - l.w / 2), sy(l.cy - l.h / 2), sx(l.cx + l.w / 2), sy(l.cy + l.h / 2), paint);
+                c.restore();
+            }
+            paint.setPathEffect(null);
+            return;
+        }
         if (selected == null) return;
         float x = sx(selected.cx), y = sy(selected.cy), w = selected.w * scale / 2, h = selected.h * scale / 2;
         if (moving) guides(c, x, y, w, h, wide, tall);
@@ -62,7 +76,11 @@ final class EditorView extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(Color.WHITE);
         paint.setShadowLayer(3 * d, 0, d, 0x66000000);
-        for (int i = -1; i <= 1; i++)
+        boolean words = selected.shape.equals("text");
+        if (words) {
+            c.drawCircle(x - w, y + h, 7.5f * d, paint);
+            c.drawCircle(x + w, y, 7.5f * d, paint);
+        } else for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++)
                 if ((i != 0 && j != 0) || (i != 0 && j == 0 && (h > 30 * d || (selected.shape.equals("text") && w > 30 * d)))
                         || (i == 0 && j != 0 && w > 30 * d && !selected.shape.equals("text")))
@@ -71,6 +89,38 @@ final class EditorView extends View {
         c.drawArc(x - 11 * d, y + h + 6 * d, x + 11 * d, y + h + 24 * d, 25, 130, false, paint);
         paint.clearShadowLayer();
         c.restore();
+    }
+
+    /** A tap adds or drops a layer; a drag moves all chosen ones together. */
+    private boolean several(MotionEvent e, float x, float y) {
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            downX = x;
+            downY = y;
+            saved = false;
+            under = null;
+            for (int i = page.layers.size() - 1; i >= 0 && under == null; i--) {
+                Layer l = page.layers.get(i);
+                if (l.visible && hit(l, x, y)) under = l;
+            }
+            from.clear();
+            for (Layer l : multi) from.put(l, new float[]{l.cx, l.cy});
+        } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            if (!saved && Math.hypot(x - downX, y - downY) < 6 * d) return true;
+            if (!saved) { page.snapshot(); saved = true; }
+            for (Layer l : multi) {
+                float[] at = from.get(l);
+                if (at == null || l.locked) continue;
+                l.cx = at[0] + (x - downX) / scale;
+                l.cy = at[1] + (y - downY) / scale;
+            }
+        } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+            if (!saved && under != null) {
+                if (!multi.remove(under)) multi.add(under);
+                onChange.run();
+            } else if (saved) onChange.run();
+        }
+        invalidate();
+        return true;
     }
 
     /** Which handle is under the finger, worked out in the layer's own rotated frame. */
@@ -84,6 +134,11 @@ final class EditorView extends View {
         // the inner part of the box (and all of a tiny one) always moves the layer
         if (Math.abs(x) < Math.max(w - 14 * d, w * .65f) && Math.abs(y) < Math.max(h - 14 * d, h * .65f)) return 0;
         float reach = 20 * d;
+        if (selected.shape.equals("text")) {
+            if (Math.hypot(x + w, y - h) < reach) return 1;
+            if (Math.hypot(x - w, y) < reach) return 2;
+            return 0;
+        }
         if (Math.hypot(Math.abs(x) - w, Math.abs(y) - h) < reach) return 1;
         if (w > 30 * d || h > 30 * d) {
             if (h > 30 * d || selected.shape.equals("text")) if (Math.hypot(Math.abs(x) - w, y) < reach) return 2;
@@ -166,6 +221,7 @@ final class EditorView extends View {
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         float x = e.getX(), y = e.getY();
+        if (multi != null) return several(e, x, y);
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
                 handle = handleAt(x, y);

@@ -156,6 +156,7 @@ final class Render {
             all.transform(lean);
         }
         all = Warp.apply(all, l.warp, l.bend);
+        all = Fx2.mesh(all, l.mesh);
         RectF r = new RectF();
         all.computeBounds(r, true);
         all.offset(-r.centerX(), -r.centerY());
@@ -166,8 +167,8 @@ final class Render {
     static void fit(Layer l, float size) {
         RectF r = new RectF();
         textPath(l).computeBounds(r, true);
-        l.w = Math.max(20, r.width() * size / 100);
-        l.h = Math.max(20, r.height() * size / 100);
+        l.w = Math.max(20, r.width() * size / 100) + l.padL + l.padR;
+        l.h = Math.max(20, r.height() * size / 100) + l.padT + l.padB;
     }
 
     static Path outlineOf(Layer l) {
@@ -186,7 +187,8 @@ final class Render {
         RectF r = new RectF();
         p.computeBounds(r, true);
         Matrix m = new Matrix();
-        m.setScale(l.w / Math.max(1, r.width()), l.h / Math.max(1, r.height()));
+        m.setScale(Math.max(1, l.w - l.padL - l.padR) / Math.max(1, r.width()), Math.max(1, l.h - l.padT - l.padB) / Math.max(1, r.height()));
+        m.postTranslate((l.padL - l.padR) / 2f, (l.padT - l.padB) / 2f);
         p.transform(m);
         return p;
     }
@@ -238,6 +240,7 @@ final class Render {
     /** scale = output pixels per page unit; blur radius and offset follow it. */
     static void layer(Canvas c, Layer l, float scale) {
         if (!l.visible) return;
+        if (Fx2.wraps(l) && l.blend.equals("Normal")) { Fx2.layer(c, l, scale); return; }
         if (!l.blend.equals("Normal")) {
             Paint mode = new Paint();
             mode.setBlendMode(BlendMode.valueOf(l.blend));

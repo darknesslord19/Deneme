@@ -173,13 +173,18 @@ public class MainActivity extends Activity {
     private void refresh() {
         if (editor.selected != null && !page.layers.contains(editor.selected)) editor.selected = null;
         tools.removeAllViews();
+        if (editor.multi != null) {
+            editor.multi.retainAll(page.layers);
+            editor.selected = null;
+        }
         Layer l = editor.selected;
         layerButtons.setVisibility(l != null ? View.VISIBLE : View.GONE);
         titlePill.setVisibility(l != null ? View.GONE : View.VISIBLE);
         toolScroll.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         tabs.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         if (l == null) groupedFor = null;
-        if (l != null) {
+        if (editor.multi != null) multiTools();
+        else if (l != null) {
             boolean picture = l.image != null, words = !picture && l.shape.equals("text");
             if (l != groupedFor) {
                 group = "";
@@ -346,6 +351,7 @@ public class MainActivity extends Activity {
             if (t.equals(tab)) i.setBackground(round(LIGHT, 20));
             i.setOnClickListener(v -> {
                 tab = t;
+                editor.multi = null;
                 toolScroll.setVisibility(View.VISIBLE);
                 Layer chosen = editor.selected;       // the T tab keeps the chosen words, with all their tools
                 if (!(t.equals("text") && chosen != null && chosen.image == null && chosen.shape.equals("text")))
@@ -364,18 +370,32 @@ public class MainActivity extends Activity {
 
     /** Everything that can be done to the chosen words, in one row. */
     private void textTools(Layer l) {
-        tool("add", "Yeni yazı", () -> editText(null));
+        tool("roller", "Stil", () -> styleSheet(l));
         tool("edit", "Düzenle", () -> editText(l));
-        tool("text", "Stil", () -> styleSheet(l));
-        tool("play", "Canlandır", () -> animPanel(l));
-        tool("read", "Yazı tipi", () -> fontPanel(l));
+        tool("trash", "Sil", this::remove);
+        tool("canvases", "Çoğalt", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
+        tool("multi", "Daha fazla seç", () -> startMulti(l));
+        tool("magic", "AI Design", () -> AiScreen.open(this));
+        tool("front", "Öne getir", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
+        tool("back", "Arkaya gönder", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(0, l); redraw(); });
+        tool("position", "Konum", () -> nudgePanel(l));
+        tool("align", "Göreli konum", () -> alignPanel(l));
         tool("size", "Boyut", () -> sizePanel(l));
-        tool("menu", "Hizalama", () -> linePanel(l));
+        tool("padding", "İç boşluk", () -> paddingPanel(l));
         tool("palette", "Renk", () -> { open("Renk"); swatches("", l.fill, true, c -> l.fill = c); });
-        tool("nudge", "Hassas Taşı", () -> nudgePanel(l));
-        tool("align", "Konum", () -> alignPanel(l));
-        tool("rotate", "Döndür", () -> { open("Döndür"); slider("Açı", 0, 360, (int) l.angle, v -> l.angle = v); });
+        tool("texture", "Doku", () -> pickTexture(l));
         tool("opacity", "Opaklık", () -> { open("Opaklık"); slider("Opaklık", 0, 100, l.opacity, v -> l.opacity = v); });
+        tool("rotate", "Döndür", () -> { open("Döndür"); slider("Açı", 0, 360, (int) l.angle, v -> l.angle = v); });
+        tool("mask", "Maske", () -> maskPanel(l));
+        tool("erase", "Silgi", () -> EraseScreen.open(this, l));
+        tool("text", "Yazı tipi", () -> fontPanel(l));
+        tool("bezier", "Harfleri yeniden çiz", () -> LetterScreen.open(this, l));
+        tool("fold", "Daralt", () -> foldPanel(l));
+        tool("blend", "Karıştırma", () -> blendDialog(l));
+        tool("envelope", "Zarf", () -> BendScreen.open(this, l, 4, 2, "Zarf"));
+        tool("mesh", "Ağ", () -> BendScreen.open(this, l, 4, 4, "Ağ"));
+        tool("play", "Canlandır", () -> animPanel(l));
+        tool("menu", "Hizalama", () -> linePanel(l));
         tool("stroke", "Kenarlık", () -> strokePanel(l));
         tool("shadow", "Gölge", this::shadowPanel);
         tool("glow", "Parlama", () -> glowPanel(l));
@@ -383,15 +403,152 @@ public class MainActivity extends Activity {
             slider("Boyut", 0, 80, l.inner, v -> l.inner = v);
             slider("Işık açısı", 0, 360, l.light, v -> l.light = v); });
         tool("bevel", "Kabartma", () -> bevelPanel(l));
-        tool("texture", "Doku", () -> pickTexture(l));
-        tool("blend", "Karıştırma", () -> blendDialog(l));
-        tool("bezier", "Harfleri çiz", () -> LetterScreen.open(this, l));
         tool("bezier", "Dış hat", () -> Outline.open(this, l));
-        tool("canvases", "Çoğalt", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
         tool("copy", "Kopyala", () -> { clipboard = l.copy(); toast("Kopyalandı"); refresh(); });
-        tool("front", "Öne getir", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
-        tool("back", "Arkaya gönder", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(0, l); redraw(); });
-        tool("trash", "Sil", this::remove);
+        tool("add", "Yeni yazı", () -> editText(null));
+    }
+
+    /** Room inside the box on each side; the letters keep their size. */
+    private void paddingPanel(Layer l) {
+        open("İç boşluk");
+        String[] names = {"Sol iç boşluk", "Üst iç boşluk", "Sağ iç boşluk", "Alt iç boşluk"};
+        int[] now = {l.padL, l.padT, l.padR, l.padB};
+        for (int i = 0; i < 4; i++) {
+            final int side = i;
+            slider(names[i], 0, 300, now[i], v -> {
+                float ox = (l.padL - l.padR) / 2f, oy = (l.padT - l.padB) / 2f;
+                refit(l, () -> {
+                    if (side == 0) l.padL = v;
+                    else if (side == 1) l.padT = v;
+                    else if (side == 2) l.padR = v;
+                    else l.padB = v;
+                });
+                l.cx -= (l.padL - l.padR) / 2f - ox;          // the letters stay where they are
+                l.cy -= (l.padT - l.padB) / 2f - oy;
+            });
+        }
+    }
+
+    private void maskPanel(Layer l) {
+        LinearLayout body = open("Maske");
+        String[] shapes = {"", "square", "circle", "heart", "star", "diamond", "hexagon", "triangle", "wave", "shield", "lib000", "lib080"};
+        String[] names = {"Yok", "Kare", "Daire", "Kalp", "Yıldız", "Eşkenar", "Altıgen", "Üçgen", "Dalga", "Kalkan", "Şekil 1", "Şekil 2"};
+        shapes[10] = ShapeLibrary.ALL[8][0][0];
+        shapes[11] = ShapeLibrary.ALL[8][9][0];
+        names[10] = "Leke";
+        names[11] = "Damla leke";
+        int now = java.util.Arrays.asList(shapes).indexOf(l.mask);
+        choices(body, names, now, i -> { l.mask = shapes[i]; editor.invalidate(); });
+        TextView more = text("Tüm şekillerden seç  ›", 14);
+        more.setPadding(dp(8), dp(10), dp(8), dp(10));
+        more.setOnClickListener(v -> ShapeSheet.show(this, kind -> { l.mask = kind; editor.invalidate(); }));
+        body.addView(more);
+        choices(body, new String[]{"İçini göster", "Dışını göster"}, l.maskOut ? 1 : 0, i -> { l.maskOut = i == 1; editor.invalidate(); });
+        slider("Maske boyutu %", 10, 200, l.maskSize, v -> l.maskSize = v);
+    }
+
+    private void foldPanel(Layer l) {
+        open("Katlama efekti");
+        slider("Katlar", 0, 8, l.fold, v -> l.fold = v);
+        slider("Katları kaydır %", 0, 100, l.foldShift, v -> l.foldShift = v);
+        slider("Gölge %", 0, 100, l.foldShade, v -> l.foldShade = v);
+    }
+
+    /** New control points: the box is laid out again so the letter size stays. */
+    void bend(Layer l, String mesh) {
+        page.snapshot();
+        refit(l, () -> l.mesh = mesh);
+        redraw();
+    }
+
+    void rubbed(Layer l, String strokes) {
+        page.snapshot();
+        l.erased = strokes;
+        redraw();
+    }
+
+    // ---------- choosing several layers ----------
+
+    private void startMulti(Layer first) {
+        editor.multi = new ArrayList<>();
+        editor.multi.add(first);
+        editor.selected = null;
+        panel.removeAllViews();
+        refresh();
+        toast("Eklemek için tuvaldeki diğer katmanlara dokun");
+    }
+
+    private void endMulti() {
+        editor.multi = null;
+        refresh();
+    }
+
+    /** Runs a change on every chosen layer as one undo step. */
+    private void each(Consumer<Layer> change) {
+        page.snapshot();
+        for (Layer l : editor.multi) if (!l.locked) change.accept(l);
+        redraw();
+        refresh();
+    }
+
+    /** side: 0 left, 1 middle, 2 right, 3 top, 4 middle, 5 bottom; one layer is placed on the canvas. */
+    private void alignMany(int side) {
+        float x0 = 0, y0 = 0, x1 = page.w, y1 = page.h;
+        if (editor.multi.size() > 1) {
+            x0 = y0 = Float.MAX_VALUE;
+            x1 = y1 = -Float.MAX_VALUE;
+            for (Layer l : editor.multi) {
+                x0 = Math.min(x0, l.cx - l.w / 2); x1 = Math.max(x1, l.cx + l.w / 2);
+                y0 = Math.min(y0, l.cy - l.h / 2); y1 = Math.max(y1, l.cy + l.h / 2);
+            }
+        }
+        float a0 = x0, b0 = y0, a1 = x1, b1 = y1;
+        each(l -> {
+            if (side == 0) l.cx = a0 + l.w / 2;
+            else if (side == 1) l.cx = (a0 + a1) / 2;
+            else if (side == 2) l.cx = a1 - l.w / 2;
+            else if (side == 3) l.cy = b0 + l.h / 2;
+            else if (side == 4) l.cy = (b0 + b1) / 2;
+            else l.cy = b1 - l.h / 2;
+        });
+    }
+
+    private void multiTools() {
+        int count = editor.multi.size();
+        tool("close", count + " seçili · Bitti", this::endMulti);
+        if (count == 0) return;
+        String[] names = {"Sola", "Ortaya", "Sağa", "Üste", "Dikey orta", "Alta"};
+        String[] icons = {"go_left", "align", "go_right", "go_up", "align", "go_down"};
+        for (int i = 0; i < 6; i++) {
+            final int side = i;
+            tool(icons[i], names[i], () -> alignMany(side));
+        }
+        tool("add", "Büyüt", () -> each(l -> { l.w *= 1.05f; l.h *= 1.05f; }));
+        tool("minus", "Küçült", () -> each(l -> { l.w /= 1.05f; l.h /= 1.05f; }));
+        tool("merge", "Grupla", () -> {
+            int free = 1;
+            for (Layer l : page.layers) free = Math.max(free, l.group + 1);
+            final int group = free;
+            each(l -> l.group = group);
+            toast("Gruplandı");
+        });
+        tool("layers", "Grubu çöz", () -> each(l -> l.group = 0));
+        tool("canvases", "Çoğalt", () -> {
+            page.snapshot();
+            ArrayList<Layer> made = new ArrayList<>();
+            for (Layer l : editor.multi) { Layer n = l.copy(); n.cx += 40; n.cy += 40; n.group = 0; page.layers.add(n); made.add(n); }
+            editor.multi.clear();
+            editor.multi.addAll(made);
+            redraw();
+            refresh();
+        });
+        tool("trash", "Sil", () -> {
+            page.snapshot();
+            page.layers.removeAll(editor.multi);
+            editor.multi.clear();
+            redraw();
+            refresh();
+        });
     }
 
     private void fontPanel(Layer l) {
@@ -1536,7 +1693,7 @@ public class MainActivity extends Activity {
                 .setNegativeButton("İptal", null).show();
     }
 
-    float textSize(Layer l) { return 100 * l.h / textHeight(l); }
+    float textSize(Layer l) { return 100 * Math.max(1, l.h - l.padT - l.padB) / textHeight(l); }
 
     void refreshCanvas() { redraw(); }
 
@@ -1682,10 +1839,10 @@ public class MainActivity extends Activity {
     private void refit(Layer l, Runnable change) {
         RectF r = new RectF();
         Render.textPath(l).computeBounds(r, true);
-        float size = textSize(l), stretch = l.w / Math.max(1, l.h) / Math.max(.001f, r.width() / Math.max(1, r.height()));
+        float size = textSize(l), stretch = Math.max(1, l.w - l.padL - l.padR) / Math.max(1, l.h - l.padT - l.padB) / Math.max(.001f, r.width() / Math.max(1, r.height()));
         change.run();
         Render.fit(l, size);
-        if (Math.abs(stretch - 1) > .03f) l.w *= stretch;
+        if (Math.abs(stretch - 1) > .03f) l.w = (l.w - l.padL - l.padR) * stretch + l.padL + l.padR;
     }
 
     private void addText(String t) {

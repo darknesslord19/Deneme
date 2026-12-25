@@ -46,7 +46,11 @@ final class Store {
                     l.dx = x.getInt("dx"); l.dy = x.getInt("dy");
                     l.thick = x.optInt("thick", 14); l.cells = x.optInt("cells", 5);
                     l.glow = x.optInt("glow"); l.glowColor = x.optInt("glowColor", 0xFFFFE066); l.glowPower = x.optInt("glowPower", 2);
-                    l.anim = x.optInt("anim"); l.animSpeed = x.optInt("animSpeed", 2); l.warp = x.optInt("warp"); l.bend = x.optInt("bend", 50); l.group = x.optInt("group");
+                    l.anim = x.optInt("anim"); l.animSpeed = x.optInt("animSpeed", 2); l.padL = x.optInt("padL"); l.padT = x.optInt("padT"); l.padR = x.optInt("padR"); l.padB = x.optInt("padB");
+                    l.mask = x.optString("mask"); l.maskOut = x.optBoolean("maskOut"); l.maskSize = x.optInt("maskSize", 100);
+                    l.erased = x.optString("erased"); l.mesh = x.optString("mesh"); l.fold = x.optInt("fold");
+                    l.foldShift = x.optInt("foldShift", 25); l.foldShade = x.optInt("foldShade", 45);
+                    l.warp = x.optInt("warp"); l.bend = x.optInt("bend", 50); l.group = x.optInt("group");
                     l.track = x.optInt("track"); l.leading = x.optInt("leading", 115); l.align = x.optInt("align"); l.slant = x.optInt("slant"); l.wrap = x.optInt("wrap");
                     l.blend = x.optString("blend", "Normal"); l.inner = x.optInt("inner");
                     l.bevel = x.optInt("bevel"); l.light = x.optInt("light", 135);
@@ -98,6 +102,9 @@ final class Store {
                             .put("shadowColor", l.shadowColor).put("shadowClear", l.shadowClear).put("blur", l.blur).put("dx", l.dx).put("dy", l.dy)
                             .put("glyphs", l.glyphs).put("fontName", l.fontName).put("outline", l.outline).put("strokeStyle", l.strokeStyle).put("strokePos", l.strokePos).put("strokeShape", l.strokeShape).put("blend", l.blend).put("inner", l.inner).put("bevel", l.bevel).put("light", l.light);
                     x.put("thick", l.thick).put("cells", l.cells).put("glow", l.glow).put("glowColor", l.glowColor).put("glowPower", l.glowPower);
+                    x.put("padL", l.padL).put("padT", l.padT).put("padR", l.padR).put("padB", l.padB).put("mask", l.mask)
+                            .put("maskOut", l.maskOut).put("maskSize", l.maskSize).put("erased", l.erased).put("mesh", l.mesh)
+                            .put("fold", l.fold).put("foldShift", l.foldShift).put("foldShade", l.foldShade);
                     x.put("anim", l.anim).put("animSpeed", l.animSpeed).put("warp", l.warp).put("bend", l.bend).put("group", l.group);
                     x.put("track", l.track).put("leading", l.leading).put("align", l.align).put("slant", l.slant).put("wrap", l.wrap);
                     if (l.image != null) {

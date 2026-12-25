@@ -32,6 +32,12 @@ final class Layer {
     int track = 0, leading = 115, align = 0, slant = 0;    // letter and line spacing, side, lean
     int wrap = 0;                      // longest line at text size 100 before words move down; 0 = never
     int anim = 0, animSpeed = 2;        // see Anim
+    int padL = 0, padT = 0, padR = 0, padB = 0;           // room kept free inside a lettering box
+    String mask = "";                   // shape that clips the layer
+    boolean maskOut = false;
+    int maskSize = 100;
+    String erased = "", mesh = "";      // see Fx2
+    int fold = 0, foldShift = 25, foldShade = 45;
     int group = 0;                     // layers with the same number move together
     String blend = "Normal";
     int inner = 0, bevel = 0, light = 135;
@@ -44,7 +50,8 @@ final class Layer {
         l.shadowColor = shadowColor; l.shadowClear = shadowClear; l.blur = blur; l.dx = dx; l.dy = dy;
         l.text = text; l.font = font; l.glyphs = glyphs; l.fontName = fontName; l.outline = outline; l.strokeStyle = strokeStyle; l.strokePos = strokePos; l.strokeShape = strokeShape; l.depth = depth; l.bold = bold; l.reflection = reflection;
         l.thick = thick; l.cells = cells; l.glow = glow; l.glowColor = glowColor; l.glowPower = glowPower;
-        l.anim = anim; l.animSpeed = animSpeed; l.warp = warp; l.bend = bend; l.group = group;
+        l.anim = anim; l.animSpeed = animSpeed; l.padL = padL; l.padT = padT; l.padR = padR; l.padB = padB; l.mask = mask; l.maskOut = maskOut; l.maskSize = maskSize;
+        l.erased = erased; l.mesh = mesh; l.fold = fold; l.foldShift = foldShift; l.foldShade = foldShade; l.warp = warp; l.bend = bend; l.group = group;
         l.track = track; l.leading = leading; l.align = align; l.slant = slant; l.wrap = wrap;
         l.blend = blend; l.inner = inner; l.bevel = bevel; l.light = light;
         return l;
