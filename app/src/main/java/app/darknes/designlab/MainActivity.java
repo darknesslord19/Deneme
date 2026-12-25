@@ -191,6 +191,7 @@ public class MainActivity extends Activity {
                 tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
             } else if (!picture) tool("edit", "Edit", this::shapePanel);
             onPicture(l, "lasso", "Magnetic Cut", x -> LassoScreen.open(this, x));
+            onPicture(l, "fabric", "Pattern Dress", x -> PatternScreen.open(this, x, null));
             onPicture(l, "bg_ai", "BG R. Auto", x -> CutoutScreen.open(this, x, CutoutScreen.AUTO));
             onPicture(l, "erase", "BG R. Manual", x -> CutoutScreen.open(this, x, CutoutScreen.ERASE));
             onPicture(l, "select", "Piece Eraser", x -> CutoutScreen.open(this, x, CutoutScreen.PIECE));

@@ -92,6 +92,7 @@ final class T {
         {"Fill", "Dolgu"},
         {"Filters", "Filtreler"},
         {"Magnetic Cut", "Mıknatıslı Kesim"},
+        {"Pattern Dress", "Desen Giydir"},
         {"Flatten all", "Tümünü Birleştir"},
         {"Form", "Biçim"},
         {"Four", "Dörtlü"},

@@ -70,6 +70,7 @@ final class LassoScreen {
             options.addView(s.text("Seçim hazır.", 13));
             action("✂  Kes (yeni katmana al)", true, () -> apply(CUT));
             action("Kopyala (yeni katman)", false, () -> apply(COPY));
+            action("Bu alana desen giydir", false, this::dress);
             action("Seçilen yeri sil", false, () -> apply(ERASE));
             action("Yalnız seçilen kalsın", false, () -> apply(KEEP));
             s.slider("Kenar yumuşatma", 0, 20, feather, v -> feather = v);
@@ -330,6 +331,17 @@ final class LassoScreen {
         }
         a.useSelection(layer, what == KEEP ? null : piece, outside, what == KEEP ? piece : null);
         s.dialog.dismiss();
+    }
+
+    private void dress() {
+        Bitmap b = Bitmap.createBitmap(wire.w, wire.h, Bitmap.Config.ARGB_8888);
+        Path path = new Path();
+        path.moveTo(first % wire.w + .5f, first / wire.w + .5f);
+        for (int[] piece : done) for (int i : piece) path.lineTo(i % wire.w + .5f, i / wire.w + .5f);
+        path.close();
+        new Canvas(b).drawPath(path, new Paint(Paint.ANTI_ALIAS_FLAG));
+        s.dialog.dismiss();
+        PatternScreen.open(a, layer, b);
     }
 
     private static Bitmap masked(Bitmap picture, Bitmap mask, PorterDuff.Mode mode) {
