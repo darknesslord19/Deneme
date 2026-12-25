@@ -17,6 +17,14 @@ final class Screen {
     final LinearLayout controls;
     Runnable done = () -> {};
     LinearLayout into;                 // where chips and sliders go
+    private LinearLayout head;
+
+    /** A round button next to Done. */
+    void headButton(String icon, Runnable action) {
+        View b = Ui.round(a, icon, 36, Ui.CHIP, v -> action.run());
+        head.addView(b, head.getChildCount() - 1);
+        ((LinearLayout.LayoutParams) b.getLayoutParams()).rightMargin = dp(6);
+    }
 
     Screen(MainActivity a, String icon, String title) {
         this.a = a;
@@ -34,9 +42,12 @@ final class Screen {
         ImageView mark = a.icon(icon);
         head.addView(mark, dp(34), dp(34));
         ((LinearLayout.LayoutParams) mark.getLayoutParams()).leftMargin = dp(10);
-        TextView t = text("  " + T.t(title), 20);
+        TextView t = text("  " + T.t(title), 17);
+        t.setSingleLine();
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        this.head = head;
         head.addView(button("Done", true, () -> { done.run(); dialog.dismiss(); }));
         root.addView(head);
         work = new FrameLayout(a);

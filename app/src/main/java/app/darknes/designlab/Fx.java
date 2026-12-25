@@ -55,7 +55,7 @@ final class Fx {
 
     /** The layer's own content with inner shadow and bevel baked in. */
     static Bitmap styled(Layer l) {
-        String key = System.identityHashCode(l.image) + "|" + l.shape + l.text + l.font + l.radius + java.util.Arrays.toString(l.fill)
+        String key = System.identityHashCode(l.image) + "|" + l.shape + l.text + l.font + l.glyphs.hashCode() + l.outline.hashCode() + l.radius + java.util.Arrays.toString(l.fill)
                 + java.util.Arrays.toString(l.stroke) + l.strokeWidth + "|" + (int) l.w + "x" + (int) l.h + "|" + l.inner + "," + l.bevel + "," + l.light;
         Bitmap hit = CACHE.get(key);
         if (hit != null) return hit;

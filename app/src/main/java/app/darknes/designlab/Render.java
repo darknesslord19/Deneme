@@ -67,13 +67,37 @@ final class Render {
     /** Outline of the text, centred on 0,0, at text size 100. */
     static Path textPath(Layer l) {
         Paint p = textPaint(l);
+        org.json.JSONObject set = Glyphs.of(l.glyphs);
         Path all = new Path();
         String[] lines = l.text.split("\n", -1);
+        int at = 0;
         for (int i = 0; i < lines.length; i++) {
-            Path one = new Path();
-            p.getTextPath(lines[i], 0, lines[i].length(), 0, i * 115, one);
-            all.addPath(one);
+            String line = lines[i];
+            if (set.length() == 0) {
+                Path one = new Path();
+                p.getTextPath(line, 0, line.length(), 0, i * 115, one);
+                all.addPath(one);
+            } else {                    // letter by letter, so redrawn ones can stand in
+                Paint left = new Paint(p);
+                left.setTextAlign(Paint.Align.LEFT);
+                float x = -left.measureText(line) / 2;
+                for (int k = 0; k < line.length(); ) {
+                    int n = Character.charCount(line.codePointAt(k));
+                    String ch = line.substring(k, k + n), key = Glyphs.key(set, at + k, ch);
+                    Path one = new Path();
+                    if (key == null) left.getTextPath(ch, 0, ch.length(), x, i * 115, one);
+                    else {
+                        one = Glyphs.path(Shape2.read(set.optString(key)), 1 / Glyphs.UNIT);
+                        one.offset(x, i * 115);
+                    }
+                    all.addPath(one);
+                    x += left.measureText(ch);
+                    k += n;
+                }
+            }
+            at += line.length() + 1;
         }
+        if (set.length() > 0) all.setFillType(Path.FillType.EVEN_ODD);
         RectF r = new RectF();
         all.computeBounds(r, true);
         all.offset(-r.centerX(), -r.centerY());
@@ -89,12 +113,22 @@ final class Render {
     }
 
     static Path outlineOf(Layer l) {
+        if (l.shape.equals("letter")) return sized(Glyphs.path(Shape2.read(l.outline), 1), l);
         if (!l.shape.equals("text")) return path(l.shape, l.w, l.h, l.radius);
         Path p = textPath(l);
         RectF r = new RectF();
         p.computeBounds(r, true);
         Matrix m = new Matrix();
         m.setScale(l.w / Math.max(1, r.width()), l.h / Math.max(1, r.height()));
+        p.transform(m);
+        return p;
+    }
+
+    private static Path sized(Path p, Layer l) {
+        RectF r = Glyphs.bounds(p);
+        Matrix m = new Matrix();
+        m.setTranslate(-r.centerX(), -r.centerY());
+        m.postScale(l.w / Math.max(1, r.width()), l.h / Math.max(1, r.height()));
         p.transform(m);
         return p;
     }

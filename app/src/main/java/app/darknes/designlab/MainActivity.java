@@ -180,6 +180,7 @@ public class MainActivity extends Activity {
             if (words) {
                 tool("edit", "Edit", () -> editText(l));
                 tool("text", "Style", this::textPanel);
+                tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
             } else if (!picture) tool("edit", "Edit", this::shapePanel);
             onPicture(l, "bg_ai", "BG R. Auto", x -> CutoutScreen.open(this, x, CutoutScreen.AUTO));
             onPicture(l, "erase", "BG R. Manual", x -> CutoutScreen.open(this, x, CutoutScreen.ERASE));
@@ -730,6 +731,78 @@ public class MainActivity extends Activity {
                 .setNegativeButton("İptal", null).show();
     }
 
+    float textSize(Layer l) { return 100 * l.h / textHeight(l); }
+
+    void refreshCanvas() { redraw(); }
+
+    /** Every text that uses this font takes the new letters. */
+    void updateFont(String name) {
+        for (Page p : pages)
+            for (Layer l : p.layers)
+                if (l.shape.equals("text") && l.fontName.equals(name)) {
+                    float size = textSize(l);
+                    Glyphs.use(this, name, l);
+                    Render.fit(l, size);
+                }
+        redraw();
+    }
+
+    /** One shape layer per letter; the text stays, hidden. */
+    void lettersToShapes(Layer text) {
+        float unit = textSize(text) / 100;
+        Path whole = Render.textPath(text);
+        RectF all = Glyphs.bounds(whole);
+        Paint p = Render.textPaint(text);
+        p.setTextAlign(Paint.Align.LEFT);
+        org.json.JSONObject set = Glyphs.of(text.glyphs);
+        ArrayList<Layer> made = new ArrayList<>();
+        ArrayList<RectF> boxes = new ArrayList<>();
+        RectF span = new RectF();
+        String[] lines = text.text.split("\n", -1);
+        int at = 0;
+        for (int i = 0; i < lines.length; i++) {
+            float x = -p.measureText(lines[i]) / 2;
+            for (int k = 0; k < lines[i].length(); ) {
+                int n = Character.charCount(lines[i].codePointAt(k));
+                String ch = lines[i].substring(k, k + n), key = Glyphs.key(set, at + k, ch);
+                if (!ch.trim().isEmpty() && n == 1) {
+                    String outline = key != null ? set.optString(key) : Shape2.write(Glyphs.trace(Render.textPaint(text), ch));
+                    RectF box = Glyphs.bounds(Glyphs.path(Shape2.read(outline), 1 / Glyphs.UNIT));
+                    box.offset(x, i * 115);
+                    if (!box.isEmpty()) {
+                        Layer l = text.copy();
+                        l.shape = "letter";
+                        l.outline = outline;
+                        l.text = "";
+                        made.add(l);
+                        boxes.add(box);
+                        if (made.size() == 1) span.set(box);
+                        else span.union(box);
+                    }
+                }
+                x += p.measureText(ch);
+                k += n;
+            }
+            at += lines[i].length() + 1;
+        }
+        if (made.isEmpty()) return;
+        page.snapshot();
+        float k = text.w / Math.max(1, all.width());
+        double turn = Math.toRadians(text.angle);
+        for (int i = 0; i < made.size(); i++) {
+            Layer l = made.get(i);
+            RectF b = boxes.get(i);
+            float dx = (b.centerX() - span.centerX()) * k, dy = (b.centerY() - span.centerY()) * k;
+            l.cx = text.cx + (float) (dx * Math.cos(turn) - dy * Math.sin(turn));
+            l.cy = text.cy + (float) (dx * Math.sin(turn) + dy * Math.cos(turn));
+            l.w = b.width() * k;
+            l.h = b.height() * k;
+            page.layers.add(l);
+        }
+        text.visible = false;
+        drop();
+    }
+
     private float textHeight(Layer l) {
         RectF r = new RectF();
         Render.textPath(l).computeBounds(r, true);
@@ -755,10 +828,21 @@ public class MainActivity extends Activity {
         for (String f : FONTS) {
             TextView t = pill(f.replace("sans-serif", "sans"), false, () -> {
                 l.font = f;
+                l.glyphs = "";
+                l.fontName = "";
                 Render.fit(l, 100 * l.h / textHeight(l));
                 editor.invalidate();
             });
             t.setTypeface(Typeface.create(f, Typeface.BOLD));
+            r.addView(t);
+        }
+        for (String name : Glyphs.names(this)) {
+            TextView t = pill("★ " + name, name.equals(l.fontName), () -> {
+                float size = textSize(l);
+                Glyphs.use(this, name, l);
+                Render.fit(l, size);
+                editor.invalidate();
+            });
             r.addView(t);
         }
         h.addView(r);
