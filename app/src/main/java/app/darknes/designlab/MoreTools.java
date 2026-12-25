@@ -19,9 +19,12 @@ final class MoreTools {
         Bitmap soft = Fx.blur(original, 40);
         int[] size = {50}, mode = {0};
         BoardView v = new BoardView(a, work);
+        v.zoomable = true;
+        v.brush = () -> Math.max(3, size[0] * work.getWidth() / 900f) * v.scale();
         v.touch = new BoardView.Touch() {
             float x0, y0;
             public void on(int action, float x, float y) {
+                if (action == MotionEvent.ACTION_CANCEL) return;
                 if (action == MotionEvent.ACTION_DOWN) { x0 = x; y0 = y; }
                 float r = Math.max(3, size[0] * work.getWidth() / 900f);
                 float length = (float) Math.hypot(x - x0, y - y0);
@@ -36,7 +39,8 @@ final class MoreTools {
         };
         s.work.addView(v);
         if (modes.length > 1) s.chips(modes, i -> mode[0] = i);
-        s.slider("Brush size", 5, 200, size[0], p -> size[0] = p);
+        s.slider("Brush size", 5, 200, size[0], p -> { size[0] = p; v.invalidate(); });
+        s.into.addView(v.liftSlider());
         s.done = () -> a.replaceKeepingSize(l, work);
         s.show();
     }

@@ -101,6 +101,7 @@ final class Studio {
         BoardView v = new BoardView(a, shown);
         v.zoomable = true;
         v.margin = .96f;
+        v.brush = () -> tool[0] == 0 ? 0f : s.dp(size[0]) / 2f;
         boolean[] before = {false}, showArea = {false};
         Runnable draw = () -> {
             int[] out = before[0] ? px : Skin.apply(px, mask, w, h, o[0], o[1], o[2], o[3]);
@@ -142,7 +143,8 @@ final class Studio {
         s.slider("Leke ve sivilce azaltma", 0, 100, o[1], p -> { o[1] = p; draw.run(); });
         s.slider("Aydınlatma", 0, 100, o[2], p -> { o[2] = p; draw.run(); });
         s.slider("Ton eşitleme", 0, 100, o[3], p -> { o[3] = p; draw.run(); });
-        s.slider("Fırça boyutu", 8, 120, size[0], p -> size[0] = p);
+        s.slider("Fırça boyutu", 8, 120, size[0], p -> { size[0] = p; v.invalidate(); });
+        s.into.addView(v.liftSlider());
         s.done = () -> {
             Bitmap big = Fx.fitInside(l.image, 2000).copy(Bitmap.Config.ARGB_8888, false);
             int bw = big.getWidth(), bh = big.getHeight();
@@ -288,17 +290,28 @@ final class Studio {
         v.zoomable = true;
         v.margin = .96f;
         v.overlay = (c, m) -> c.drawBitmap(paint, m, null);
+        v.brush = () -> s.dp(size[0]) / 2f;
         v.touch = new BoardView.Touch() {
             float lx, ly;
+            byte[] held;                 // what was painted before this touch
+            Bitmap heldPaint;
             public void on(int action, float x, float y) {
                 if (busy[0]) return;
-                if (action == MotionEvent.ACTION_CANCEL) {
-                    java.util.Arrays.fill(mask, (byte) 0);
+                if (action == MotionEvent.ACTION_CANCEL) {          // a second finger: take only this stroke back
+                    if (held == null) return;
+                    System.arraycopy(held, 0, mask, 0, mask.length);
                     paint.eraseColor(0);
+                    new Canvas(paint).drawBitmap(heldPaint, 0, 0, null);
+                    held = null;
                     return;
                 }
                 if (action == MotionEvent.ACTION_UP) return;
-                if (action == MotionEvent.ACTION_DOWN) { lx = x; ly = y; }
+                if (action == MotionEvent.ACTION_DOWN) {
+                    lx = x;
+                    ly = y;
+                    held = mask.clone();
+                    heldPaint = paint.copy(Bitmap.Config.ARGB_8888, false);
+                }
                 float r = Math.max(2, s.dp(size[0]) / 2f / v.scale());
                 int steps = 1 + (int) (Math.hypot(x - lx, y - ly) / Math.max(1, r / 3));
                 Canvas c = new Canvas(paint);
@@ -316,7 +329,8 @@ final class Studio {
         };
         s.work.addView(v);
         s.controls.addView(s.text("Silmek istediğin şeyin (çatlak, yazı, kişi) üstünü boya, sonra Sil'e bas. Çevresindeki dokuyla doldurulur.", 12));
-        s.slider("Fırça boyutu", 6, 100, size[0], p -> size[0] = p);
+        s.slider("Fırça boyutu", 6, 100, size[0], p -> { size[0] = p; v.invalidate(); });
+        s.into.addView(v.liftSlider());
         s.chips(new String[]{"✨  Sil", "Boyamayı temizle"}, i -> {
             if (busy[0]) return;
             if (i == 1) {

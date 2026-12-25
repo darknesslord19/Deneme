@@ -33,7 +33,7 @@ final class CutoutScreen {
     private boolean busy;
     private int target, colorTolerance = 22;            // colour being erased
     private boolean picked;
-    private boolean sameColor, above = true;
+    private boolean sameColor;
     private byte[] before;
     private float lx, ly, fx = -1, fy, downX, downY;
     private LinearLayout options;
@@ -60,6 +60,7 @@ final class CutoutScreen {
         view.margin = .94f;
         view.touch = this::touch;
         view.overlay = this::overlay;
+        view.brush = () -> mode == ERASE || mode == RESTORE || mode == COLOR ? Ui.dp(a, size) / 2f : 0f;
         s.work.addView(view);
 
         LinearLayout bar = s.row();
@@ -133,6 +134,9 @@ final class CutoutScreen {
     private void fill() {
         options.removeAllViews();
         s.into = options;
+        view.ring = mode == RESTORE ? Ui.GREEN : 0xFFE0533F;
+        if (mode == ERASE || mode == RESTORE || mode == COLOR) options.addView(view.liftSlider());
+        view.invalidate();
         if (mode == ERASE || mode == RESTORE) {
             s.slider("Fırça boyutu", 4, 150, size, v -> size = v);
             s.slider("Sertlik", 0, 100, hardness, v -> hardness = v);
@@ -140,9 +144,8 @@ final class CutoutScreen {
             options.addView(s.text("Dairenin ortasını silmek istediğin renge koy ve gezdir. Yalnız o renk silinir.", 12));
             s.slider("Daire boyutu", 4, 150, size, v -> size = v);
             s.slider("Renk hassasiyeti", 2, 90, colorTolerance, v -> colorTolerance = v);
-            s.chips(new String[]{sameColor ? "✓ Aynı rengi sil" : "Aynı rengi sil", above ? "✓ Daire parmağın üstünde" : "Daire parmağın üstünde"}, i -> {
-                if (i == 0) sameColor = !sameColor;
-                else above = !above;
+            s.chips(new String[]{sameColor ? "✓ Aynı rengi sil" : "Aynı rengi sil"}, i -> {
+                sameColor = !sameColor;
                 fill();
             });
         } else if (mode == MAGIC) {
@@ -290,7 +293,6 @@ final class CutoutScreen {
 
     private void touch(int action, float x, float y) {
         if (busy) return;
-        if (mode == COLOR && above) y -= s.dp(64) / view.scale();
         fx = x;
         fy = y;
         boolean brush = mode == ERASE || mode == RESTORE || mode == COLOR;
@@ -341,41 +343,15 @@ final class CutoutScreen {
     }
 
     /** Brush outline and a magnifier so the finger does not hide the edge. */
-    private void overlay(Canvas c, Matrix m) {
-        if (fx < 0 || mode != ERASE && mode != RESTORE && mode != COLOR) return;
+    private void overlay(Canvas c, Matrix m) {          // the colour being erased, above the brush
+        if (fx < 0 || mode != COLOR || !picked) return;
         float[] at = {fx, fy};
         m.mapPoints(at);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(s.dp(2));
-        p.setColor(mode == RESTORE ? Ui.GREEN : 0xFFE0533F);
-        float r = radius() * view.scale();
-        c.drawCircle(at[0], at[1], r, p);
-        if (mode == COLOR) {                              // centre mark and the colour being erased
-            c.drawLine(at[0] - s.dp(5), at[1], at[0] + s.dp(5), at[1], p);
-            c.drawLine(at[0], at[1] - s.dp(5), at[0], at[1] + s.dp(5), p);
-            if (picked) {
-                Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
-                dot.setColor(target);
-                c.drawCircle(at[0], at[1] - r - s.dp(16), s.dp(10), dot);
-                p.setColor(Color.WHITE);
-                c.drawCircle(at[0], at[1] - r - s.dp(16), s.dp(10), p);
-                p.setColor(0xFFE0533F);
-            }
-        }
-        float big = s.dp(56), cx = at[0] < view.getWidth() / 2f ? view.getWidth() - big - s.dp(10) : big + s.dp(10), cy = big + s.dp(10);
-        Path lens = new Path();
-        lens.addCircle(cx, cy, big, Path.Direction.CW);
-        c.save();
-        c.clipPath(lens);
-        c.drawColor(0xFFCCCCCC);
-        float k = view.scale() * 2;
-        c.translate(cx - fx * k, cy - fy * k);
-        c.scale(k, k);
-        c.drawBitmap(preview, 0, 0, new Paint(Paint.FILTER_BITMAP_FLAG));
-        c.restore();
-        c.drawCircle(cx, cy, r * 2, p);
+        float y = at[1] - radius() * view.scale() - s.dp(16);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(Color.WHITE);
-        c.drawCircle(cx, cy, big, p);
+        c.drawCircle(at[0], y, s.dp(12), p);
+        p.setColor(target);
+        c.drawCircle(at[0], y, s.dp(10), p);
     }
 }

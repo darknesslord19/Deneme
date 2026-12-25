@@ -435,9 +435,12 @@ final class ImageTools {
         work.setHasAlpha(true);
         int[] size = {40};
         BoardView v = new BoardView(a, work);
+        v.zoomable = true;
+        v.brush = () -> size[0] * work.getWidth() / 1200f * v.scale();
         v.touch = new BoardView.Touch() {
             float x0, y0;
             public void on(int action, float x, float y) {
+                if (action == MotionEvent.ACTION_CANCEL) return;
                 Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
                 p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
                 p.setStrokeCap(Paint.Cap.ROUND);
@@ -449,7 +452,8 @@ final class ImageTools {
             }
         };
         s.work.addView(v);
-        s.slider("Brush size", 5, 150, size[0], p -> size[0] = p);
+        s.slider("Brush size", 5, 150, size[0], p -> { size[0] = p; v.invalidate(); });
+        s.into.addView(v.liftSlider());
         s.done = () -> a.replaceImage(l, work);
         s.show();
     }

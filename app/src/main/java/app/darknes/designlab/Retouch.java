@@ -18,6 +18,7 @@ final class Retouch {
         BoardView v = new BoardView(a, work);
         v.zoomable = true;
         v.margin = .96f;
+        v.brush = () -> pick[0] ? 0f : s.dp(o[0]) / 2f;
         v.overlay = (c, m) -> {
             if (from[0] < 0) return;
             float[] at = fresh[0] ? new float[]{from[0], from[1]} : new float[]{last[0] + offset[0], last[1] + offset[1]};
@@ -81,6 +82,7 @@ final class Retouch {
         s.controls.addView(s.text("Önce kopyalanacak kaynağa dokun, sonra hedefi boya.", 12));
         s.chips(new String[]{"Yeni kaynak seç"}, i -> { pick[0] = true; a.toast("Kaynağa dokun"); });
         s.slider("Fırça boyutu", 8, 160, o[0], p -> { o[0] = p; v.invalidate(); });
+        s.into.addView(v.liftSlider());
         s.slider("Kenar yumuşaklığı", 0, 90, o[1], p -> o[1] = p);
         s.slider("Güç", 10, 100, o[2], p -> o[2] = p);
         s.headButton("undo", () -> {
@@ -102,58 +104,243 @@ final class Retouch {
         int w = work.getWidth(), h = work.getHeight();
         int[] px = Fx.pixels(work);
         String[] names = {"Ruj", "Allık", "Diş beyazlatma", "Göz farı"};
+        String[][] shapes = {{"Doğal", "Dolgun", "Kalp", "İnce"}, {"Oval", "Yay"}, {"Gülüş"}, {"Klasik", "Kanatlı"}};
         int[][] color = {{0xFFB3173A}, {0xFFE0657A}, {0xFFFFFFFF}, {0xFF7A4B8E}};
         int[] strength = {60, 35, 55, 40};
         byte[][] mask = new byte[4][w * h];
-        int[] tool = {0}, size = {22};
-        boolean[] wipe = {false}, before = {false}, used = {false};
+        byte[] placed = new byte[w * h];                       // the pattern being positioned
+        int[] tool = {0}, size = {22}, soft = {35}, shape = {-1};
+        int[] form = {100, 100, 0};                            // width %, height %, angle
+        float[] at = {w / 2f, h / 2f};
+        boolean[] wipe = {false}, before = {false}, used = {false}, mirror = {false};
+        boolean[] guard = {true, false, false, false};          // keep the brush on the colour it started on
+        java.util.ArrayDeque<byte[][]> undo = new java.util.ArrayDeque<>();
         int[] out = px.clone();
         BoardView v = new BoardView(a, work);
         v.zoomable = true;
         v.margin = .96f;
+        v.brush = () -> shape[0] < 0 ? s.dp(size[0]) / 2f : 0f;
         Runnable draw = () -> {
             System.arraycopy(px, 0, out, 0, px.length);
-            if (!before[0]) for (int k = 0; k < 4; k++) blend(out, mask[k], color[k][0], strength[k] / 100f, k);
+            if (!before[0]) for (int k = 0; k < 4; k++) {
+                byte[] m = mask[k];
+                if (k == tool[0] && shape[0] >= 0) {
+                    m = m.clone();
+                    for (int i = 0; i < m.length; i++) if ((placed[i] & 255) > (m[i] & 255)) m[i] = placed[i];
+                }
+                blend(out, m, color[k][0], strength[k] / 100f, k);
+            }
             work.setPixels(out, 0, w, 0, 0, w, h);
             v.invalidate();
         };
-        v.touch = (action, x, y) -> {
-            if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_MOVE) return;
-            float r = Math.max(2, s.dp(size[0]) / 2f / v.scale());
-            // blush is a soft cloud, the others keep a clearer edge
-            float soft = tool[0] == 1 ? .9f : .35f;
-            for (int yy = Math.max(0, (int) (y - r)); yy <= Math.min(h - 1, (int) (y + r)); yy++)
-                for (int xx = Math.max(0, (int) (x - r)); xx <= Math.min(w - 1, (int) (x + r)); xx++) {
-                    float d = (float) Math.hypot(xx - x, yy - y) / r;
-                    if (d > 1) continue;
-                    int i = yy * w + xx;
-                    int value = Math.round(255 * Math.min(1, (1 - d) / soft));
-                    if (wipe[0]) mask[tool[0]][i] = (byte) Math.max(0, (mask[tool[0]][i] & 255) - value);
-                    else if (value > (mask[tool[0]][i] & 255)) mask[tool[0]][i] = (byte) value;
-                }
-            used[0] = true;
+        Runnable place = () -> {
+            if (shape[0] < 0) return;
+            stencil(placed, w, h, tool[0], shape[0], at[0], at[1], w * .12f * form[0] / 100f, w * .12f * form[1] / 100f,
+                    form[2], mirror[0], soft[0]);
             draw.run();
         };
+        Runnable keep = () -> {
+            byte[][] copy = new byte[4][];
+            for (int k = 0; k < 4; k++) copy[k] = mask[k].clone();
+            undo.push(copy);
+            if (undo.size() > 8) undo.removeLast();
+        };
+        v.touch = new BoardView.Touch() {
+            float lx, ly, startX, startY;
+            int sr, sg, sb;
+            boolean painting;
+            public void on(int action, float x, float y) {
+                if (action == MotionEvent.ACTION_CANCEL) {        // a second finger: take the stroke back
+                    if (painting && !undo.isEmpty()) {
+                        byte[][] old = undo.pop();
+                        for (int k = 0; k < 4; k++) mask[k] = old[k];
+                        draw.run();
+                    }
+                    painting = false;
+                    return;
+                }
+                if (shape[0] >= 0) {                              // drag anywhere to move the pattern
+                    if (action == MotionEvent.ACTION_DOWN) { lx = x; ly = y; startX = at[0]; startY = at[1]; }
+                    else if (action == MotionEvent.ACTION_MOVE) {
+                        at[0] = startX + x - lx;
+                        at[1] = startY + y - ly;
+                        place.run();
+                    }
+                    return;
+                }
+                if (action == MotionEvent.ACTION_UP) { painting = false; return; }
+                if (action == MotionEvent.ACTION_DOWN) {
+                    keep.run();
+                    painting = true;
+                    lx = x;
+                    ly = y;
+                    long r = 0, g = 0, b = 0;
+                    int n = 0;
+                    for (int yy = (int) y - 3; yy <= (int) y + 3; yy++)
+                        for (int xx = (int) x - 3; xx <= (int) x + 3; xx++) {
+                            if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                            int p = px[yy * w + xx];
+                            r += p >> 16 & 255;
+                            g += p >> 8 & 255;
+                            b += p & 255;
+                            n++;
+                        }
+                    if (n > 0) { sr = (int) (r / n); sg = (int) (g / n); sb = (int) (b / n); }
+                }
+                if (!painting) return;
+                float r = Math.max(2, s.dp(size[0]) / 2f / v.scale());
+                float edge = Math.max(.05f, soft[0] / 100f);
+                int steps = 1 + (int) (Math.hypot(x - lx, y - ly) / Math.max(1, r / 4));
+                byte[] m = mask[tool[0]];
+                for (int k = 1; k <= steps; k++) {
+                    float cx = lx + (x - lx) * k / steps, cy = ly + (y - ly) * k / steps;
+                    for (int yy = Math.max(0, (int) (cy - r)); yy <= Math.min(h - 1, (int) (cy + r)); yy++)
+                        for (int xx = Math.max(0, (int) (cx - r)); xx <= Math.min(w - 1, (int) (cx + r)); xx++) {
+                            float d = (float) Math.hypot(xx - cx, yy - cy) / r;
+                            if (d > 1) continue;
+                            int i = yy * w + xx;
+                            float amount = Math.min(1, (1 - d) / edge);
+                            if (guard[tool[0]] && !wipe[0]) amount *= alike(px[i], sr, sg, sb);
+                            int value = Math.round(255 * amount);
+                            if (wipe[0]) m[i] = (byte) Math.max(0, (m[i] & 255) - value);
+                            else if (value > (m[i] & 255)) m[i] = (byte) value;
+                        }
+                }
+                lx = x;
+                ly = y;
+                used[0] = true;
+                draw.run();
+            }
+        };
         s.work.addView(v);
-        s.controls.addView(s.text("Ne süreceğini seç, resmi yaklaştır ve parmağınla boya.", 12));
-        s.chips(names, i -> { tool[0] = i; wipe[0] = false; a.toast(names[i]); });
-        s.chips(new String[]{"Sür / sil", "Önce / sonra"}, i -> {
-            if (i == 0) { wipe[0] = !wipe[0]; a.toast(wipe[0] ? "Silme" : "Sürme"); }
-            else { before[0] = !before[0]; draw.run(); }
-        });
-        s.slider("Fırça boyutu", 6, 90, size[0], p -> size[0] = p);
-        s.slider("Yoğunluk", 0, 100, strength[0], p -> { strength[tool[0]] = p; draw.run(); });
-        s.controls.addView(Ui.colors(a, color[0], false, c -> {
-            if (tool[0] != 2) color[tool[0]][0] = c[0];
+        s.headButton("undo", () -> {
+            if (undo.isEmpty()) return;
+            byte[][] old = undo.pop();
+            for (int k = 0; k < 4; k++) mask[k] = old[k];
             draw.run();
-        }));
+        });
+        android.widget.LinearLayout options = s.column();
+        Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+            options.removeAllViews();
+            s.into = options;
+            String[] tools = names.clone();
+            tools[tool[0]] = "✓ " + tools[tool[0]];
+            s.chips(tools, i -> { tool[0] = i; shape[0] = -1; wipe[0] = false; fill[0].run(); });
+            String[] ways = new String[shapes[tool[0]].length + 1];
+            ways[0] = "Fırça";
+            for (int i = 1; i < ways.length; i++) ways[i] = "Kalıp: " + shapes[tool[0]][i - 1];
+            ways[shape[0] + 1] = "✓ " + ways[shape[0] + 1];
+            s.chips(ways, i -> {
+                if (shape[0] < 0 && i > 0) a.toast("Kalıbı sürükleyerek yerine oturt, sonra Kalıbı bas");
+                shape[0] = i - 1;
+                if (shape[0] >= 0) place.run();
+                fill[0].run();
+            });
+            if (shape[0] >= 0) {
+                s.chips(new String[]{"✓ Kalıbı bas", mirror[0] ? "✓ Aynala" : "Aynala"}, i -> {
+                    if (i == 0) {
+                        keep.run();
+                        for (int k = 0; k < placed.length; k++)
+                            if ((placed[k] & 255) > (mask[tool[0]][k] & 255)) mask[tool[0]][k] = placed[k];
+                        used[0] = true;
+                        a.toast("Eklendi. Diğer taraf için sürükle, gerekiyorsa Aynala");
+                    } else {
+                        mirror[0] = !mirror[0];
+                        place.run();
+                        fill[0].run();
+                    }
+                });
+                s.slider("Genişlik", 20, 300, form[0], p -> { form[0] = p; place.run(); });
+                s.slider("Yükseklik", 20, 300, form[1], p -> { form[1] = p; place.run(); });
+                s.slider("Açı", -90, 90, form[2], p -> { form[2] = p; place.run(); });
+            } else {
+                s.chips(new String[]{wipe[0] ? "✓ Silgi" : "Silgi", guard[tool[0]] ? "✓ Taşma koruması" : "Taşma koruması"}, i -> {
+                    if (i == 0) wipe[0] = !wipe[0];
+                    else guard[tool[0]] = !guard[tool[0]];
+                    fill[0].run();
+                });
+                s.slider("Fırça boyutu", 4, 90, size[0], p -> { size[0] = p; v.invalidate(); });
+                options.addView(v.liftSlider());
+            }
+            s.slider("Yoğunluk", 0, 100, strength[tool[0]], p -> { strength[tool[0]] = p; draw.run(); });
+            s.slider("Kenar yumuşaklığı", 0, 100, soft[0], p -> { soft[0] = p; place.run(); });
+            if (tool[0] != 2) options.addView(Ui.colors(a, color[tool[0]].clone(), false, c -> {
+                color[tool[0]][0] = c[0];
+                draw.run();
+            }));
+            s.chips(new String[]{"Önce / sonra"}, i -> { before[0] = !before[0]; draw.run(); });
+            v.invalidate();
+        };
+        s.controls.addView(options);
+        fill[0].run();
         s.done = () -> {
             if (!used[0]) return;
             before[0] = false;
+            shape[0] = -1;
             draw.run();
             a.replaceKeepingSize(l, work);
         };
         s.show();
+    }
+
+    /** 1 for pixels of the colour the stroke began on, fading to 0 for others (skin beside lips). */
+    private static float alike(int p, int r, int g, int b) {
+        int pr = p >> 16 & 255, pg = p >> 8 & 255, pb = p & 255;
+        float d = Math.abs((pr - pg) - (r - g)) + Math.abs((pg - pb) - (g - b))
+                + Math.abs((pr + pg + pb) - (r + g + b)) / 12f;
+        return Math.max(0, Math.min(1, (46 - d) / 18));
+    }
+
+    /** Draws a ready-made make-up shape into the mask. */
+    private static void stencil(byte[] out, int w, int h, int tool, int which, float x, float y, float sx, float sy,
+            int angle, boolean mirror, int soft) {
+        Path p = new Path();
+        if (tool == 0) {
+            float up = which == 1 ? 1.25f : which == 3 ? .65f : 1, low = which == 1 ? 1.3f : which == 3 ? .7f : 1;
+            float bow = which == 2 ? .24f : .12f;
+            p.moveTo(-1, 0);
+            p.cubicTo(-.7f, -.15f * up, -.4f, -.52f * up, -.18f, -.44f * up);
+            p.quadTo(0, (-.44f + bow) * up, .18f, -.44f * up);
+            p.cubicTo(.4f, -.52f * up, .7f, -.15f * up, 1, 0);
+            p.cubicTo(.6f, .45f * low, .28f, .56f * low, 0, .56f * low);
+            p.cubicTo(-.28f, .56f * low, -.6f, .45f * low, -1, 0);
+        } else if (tool == 1) {
+            if (which == 0) p.addOval(-1, -.65f, 1, .65f, Path.Direction.CW);
+            else {
+                p.moveTo(-1, .35f);
+                p.cubicTo(-.5f, -.2f, .3f, -.6f, 1, -.55f);
+                p.cubicTo(.8f, .05f, -.1f, .6f, -1, .35f);
+            }
+        } else if (tool == 2) {
+            p.moveTo(-1, -.05f);
+            p.quadTo(0, -.22f, 1, -.05f);
+            p.quadTo(0, .5f, -1, -.05f);
+        } else {
+            p.moveTo(-1, .2f);
+            p.cubicTo(-.6f, -.55f, .5f, -.65f, 1, -.15f);
+            if (which == 1) p.lineTo(1.4f, -.5f);
+            p.quadTo(1.15f, -.1f, 1, .02f);
+            p.cubicTo(.5f, -.22f, -.5f, -.14f, -1, .2f);
+        }
+        p.close();
+        Matrix m = new Matrix();
+        m.setScale(mirror ? -sx : sx, sy);
+        m.postRotate(angle);
+        m.postTranslate(x, y);
+        p.transform(m);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(Color.BLACK);
+        float blur = Math.min(sx, sy) * soft / 100f * (tool == 1 ? .8f : .25f);
+        if (blur > .5f) paint.setMaskFilter(new BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL));
+        new Canvas(b).drawPath(p, paint);
+        int[] row = new int[w];
+        for (int yy = 0; yy < h; yy++) {
+            b.getPixels(row, 0, w, 0, yy, w, 1);
+            for (int xx = 0; xx < w; xx++) out[yy * w + xx] = (byte) (row[xx] >>> 24);
+        }
+        b.recycle();
     }
 
     private static void blend(int[] px, byte[] mask, int color, float strength, int kind) {
@@ -200,6 +387,7 @@ final class Retouch {
         BoardView v = new BoardView(a, work);
         v.zoomable = true;
         v.margin = .96f;
+        v.brush = () -> tool[0] == 0 ? 0f : s.dp(o[2]) / 2f;
         Runnable compose = () -> {
             Bitmap under = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(under);
@@ -247,7 +435,8 @@ final class Retouch {
         s.chips(new String[]{"Otomatik", "Gökyüzü ekle", "Gökyüzü çıkar"}, i -> tool[0] = i);
         s.slider("Algılama genişliği", 5, 90, o[0], p -> { o[0] = p; find.run(); });
         s.slider("Kenar yumuşatma", 0, 8, o[1], p -> { o[1] = p; find.run(); });
-        s.slider("Fırça boyutu", 8, 120, o[2], p -> o[2] = p);
+        s.slider("Fırça boyutu", 8, 120, o[2], p -> { o[2] = p; v.invalidate(); });
+        s.into.addView(v.liftSlider());
         s.done = () -> a.replaceKeepingSize(l, work);
         find.run();
         s.show();

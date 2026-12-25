@@ -38,7 +38,6 @@ final class PatternScreen {
     private int[] moveFrom;
     private final int[] photo;
     private int sense = 22, target;
-    private boolean above = true;
     private float fx = -1, fy;
 
     /** area: what to dress, as alpha in any size, or null to choose it here. */
@@ -65,7 +64,7 @@ final class PatternScreen {
         view.zoomable = true;
         view.margin = .94f;
         view.touch = this::touch;
-        view.overlay = this::overlay;
+        view.brush = () -> brushing() ? s.dp(size) / 2f : 0f;
         s.work.addView(view);
         s.headButton("undo", this::stepBack);
         options = s.column();
@@ -94,7 +93,8 @@ final class PatternScreen {
             else {
                 s.slider(tool >= COLOR_ADD ? "Daire boyutu" : "Fırça boyutu", 4, 120, size, v -> size = v);
                 if (tool >= COLOR_ADD) s.slider("Renk hassasiyeti", 2, 80, sense, v -> sense = v);
-                s.chips(new String[]{above ? "✓ Daire parmağın üstünde" : "Daire parmağın üstünde"}, i -> { above = !above; fill(); });
+                view.ring = tool == PAINT || tool == COLOR_ADD ? Ui.GREEN : 0xFFE0533F;
+                options.addView(view.liftSlider());
             }
             s.chips(new String[]{"Seçimi temizle"}, i -> {
                 remember(mask.clone());
@@ -199,7 +199,6 @@ final class PatternScreen {
 
     private void touch(int action, float x, float y) {
         if (brushing()) {
-            if (above) y -= s.dp(56) / view.scale();
             fx = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL ? -1 : x;
             fy = y;
         }
@@ -259,35 +258,7 @@ final class PatternScreen {
     }
 
     /** The brush circle and a magnifier, so the finger does not hide the edge. */
-    private void overlay(Canvas c, Matrix m) {
-        if (fx < 0 || !brushing()) return;
-        float[] at = {fx, fy};
-        m.mapPoints(at);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(s.dp(2));
-        p.setColor(tool == PAINT || tool == COLOR_ADD ? Ui.GREEN : 0xFFE0533F);
-        int ring = p.getColor();
-        float r = s.dp(size) / 2f;
-        c.drawCircle(at[0], at[1], r, p);
-        c.drawLine(at[0] - s.dp(5), at[1], at[0] + s.dp(5), at[1], p);
-        c.drawLine(at[0], at[1] - s.dp(5), at[0], at[1] + s.dp(5), p);
-        float big = s.dp(56), cx = at[0] < view.getWidth() / 2f ? view.getWidth() - big - s.dp(10) : big + s.dp(10), cy = big + s.dp(10);
-        Path lens = new Path();
-        lens.addCircle(cx, cy, big, Path.Direction.CW);
-        c.save();
-        c.clipPath(lens);
-        c.drawColor(0xFFCCCCCC);
-        float k = view.scale() * 2;
-        c.translate(cx - fx * k, cy - fy * k);
-        c.scale(k, k);
-        c.drawBitmap(preview, 0, 0, new Paint(Paint.FILTER_BITMAP_FLAG));
-        c.restore();
-        p.setColor(ring);
-        c.drawCircle(cx, cy, r * 2, p);
-        p.setColor(Color.WHITE);
-        c.drawCircle(cx, cy, big, p);
-    }
+
 
     /** The dressed cloth becomes its own layer on top; the photo underneath stays as it was. */
     private void keep() {

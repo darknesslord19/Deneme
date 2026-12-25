@@ -132,6 +132,7 @@ final class DrawScreen {
         };
         board.margin = .97f;
         board.back = under;
+        board.brush = () -> tool == 0 || tool == 1 || tool == 3 ? Math.max(3, size * board.scale() / 2f) : 0f;
         board.touch = this::touch;
         root.addView(board, new LinearLayout.LayoutParams(-1, 0, 1));
 
@@ -205,7 +206,8 @@ final class DrawScreen {
         }
         hs.addView(r);
         panel.addView(hs);
-        panel.addView(Ui.slider(a, "Pen Size", 1, 150, size, v -> size = v));
+        panel.addView(Ui.slider(a, "Pen Size", 1, 150, size, v -> { size = v; board.invalidate(); }));
+        if (tool == 0 || tool == 1 || tool == 3) panel.addView(board.liftSlider());
         panel.addView(Ui.slider(a, "Brush opacity", 5, 100, opacity, v -> opacity = v));
         panel.addView(Ui.segmented(a, new String[]{"Tool", "Brush", "Colour", "Guides"},
                 new String[]{"sliders", "draw", "palette", "guides"}, tab, i -> { tab = i; fillPanel(); }));

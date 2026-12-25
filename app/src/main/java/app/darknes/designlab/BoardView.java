@@ -22,6 +22,73 @@ class BoardView extends View {
     private float zoom = 1, panX, panY, span, midX, midY;
     private boolean pinching;
 
+    // ---------- painting with the brush held above the finger ----------
+
+    static int lift = 70;                                     // dp between the finger and the brush, for every screen
+    java.util.function.Supplier<Float> brush;                 // radius on screen; 0 while the tool only taps
+    int ring = 0xFFE0533F;
+    private float holdX = -1, holdY = -1;
+    private boolean holding, magnifying;
+
+    private float radius() { return brush == null ? 0 : brush.get(); }
+
+    private float liftPx() { return radius() > 0 ? lift * getResources().getDisplayMetrics().density : 0; }
+
+    /** The slider that sets how far above the finger the brush paints. */
+    View liftSlider() {
+        return Ui.slider(getContext(), "Tutma mesafesi (0: parmağın altı)", 0, 160, lift, v -> { lift = v; invalidate(); });
+    }
+
+    @Override public void draw(Canvas c) {
+        super.draw(c);
+        float r = radius();
+        if (r <= 0) return;
+        float d = getResources().getDisplayMetrics().density, up = liftPx();
+        float fx = holdX < 0 ? getWidth() / 2f : holdX, fy = holdY < 0 ? getHeight() * .75f : holdY;
+        float x = fx, y = fy - up;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        if (holding) {                                        // a magnifier in the corner away from the brush
+            float big = 52 * d, cx = x < getWidth() / 2f ? getWidth() - big - 8 * d : big + 8 * d, cy = big + 8 * d;
+            Path lens = new Path();
+            lens.addCircle(cx, cy, big, Path.Direction.CW);
+            c.save();
+            c.clipPath(lens);
+            c.drawColor(0xFFCCCCCC);
+            c.translate(cx - x * 2.2f, cy - y * 2.2f);
+            c.scale(2.2f, 2.2f);
+            magnifying = true;
+            onDraw(c);
+            magnifying = false;
+            c.restore();
+            mark(c, p, cx, cy, r * 2.2f, d);
+            p.setColor(Color.WHITE);
+            p.setStrokeWidth(3 * d);
+            c.drawCircle(cx, cy, big, p);
+        }
+        mark(c, p, x, y, r, d);
+        if (up > 0) {
+            p.setStrokeWidth(2 * d);
+            p.setColor(Color.WHITE);
+            if (up > r) c.drawLine(x, y + r, fx, fy, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setShadowLayer(3 * d, 0, d, 0x66000000);
+            c.drawCircle(fx, fy, 13 * d, p);
+            p.clearShadowLayer();
+        }
+    }
+
+    private void mark(Canvas c, Paint p, float x, float y, float r, float d) {
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3 * d);
+        p.setColor(Color.WHITE);
+        c.drawCircle(x, y, r, p);
+        p.setStrokeWidth(1.5f * d);
+        p.setColor(ring);
+        c.drawCircle(x, y, r, p);
+        c.drawLine(x - 4 * d, y, x + 4 * d, y, p);
+        c.drawLine(x, y - 4 * d, x, y + 4 * d, p);
+    }
+
     float scale() { float[] v = new float[9]; toScreen.getValues(v); return Math.max(.001f, v[Matrix.MSCALE_X]); }
 
     BoardView(Context c, Bitmap b) { super(c); bitmap = b; }
@@ -57,7 +124,11 @@ class BoardView extends View {
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (zoomable && pinch(e)) return true;
-        float[] v = {e.getX(), e.getY()};
+        int what = e.getActionMasked();
+        holdX = e.getX();
+        holdY = e.getY();
+        holding = what == MotionEvent.ACTION_DOWN || what == MotionEvent.ACTION_MOVE;
+        float[] v = {e.getX(), e.getY() - liftPx()};
         Matrix back = new Matrix();
         toScreen.invert(back);
         back.mapPoints(v);
@@ -75,6 +146,7 @@ class BoardView extends View {
         if (e.getPointerCount() < 2) return pinching;       // ignore the finger left behind
         float x = (e.getX(0) + e.getX(1)) / 2, y = (e.getY(0) + e.getY(1)) / 2;
         float d = (float) Math.hypot(e.getX(0) - e.getX(1), e.getY(0) - e.getY(1));
+        holding = false;
         if (!pinching) {
             pinching = true;
             touch.on(MotionEvent.ACTION_CANCEL, 0, 0);
