@@ -622,7 +622,7 @@ public class MainActivity extends Activity {
         side.removeAllViews();
         boolean layers = sideMode.equals("layers");
         LinearLayout head = row();
-        for (String mode : new String[]{"layers", "canvases"}) {
+        for (String mode : new String[]{"canvases", "layers"}) {
             LinearLayout b = row();
             b.setGravity(Gravity.CENTER);
             b.setBackground(round(mode.equals(sideMode) ? Ui.ACCENT : BAR, 24));
