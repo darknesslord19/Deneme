@@ -130,6 +130,14 @@ public class MainActivity extends Activity {
 
         stage = new FrameLayout(this);
         editor = new EditorView(this, page);
+        editor.text = new EditorView.Lettering() {
+            @Override public float size(Layer l) { return textSize(l); }
+            @Override public void width(Layer l, float size, float width) {
+                // the side handle sets the line width: words move down or up, letters keep their shape
+                l.wrap = Math.max(100, Math.round(width * 100 / Math.max(1, size)));
+                Render.fit(l, size);
+            }
+        };
         editor.onChange = () -> { panel.removeAllViews(); refresh(); };
         stage.addView(editor, -1, -1);
         side = column();
@@ -417,6 +425,20 @@ public class MainActivity extends Activity {
     /** Side of the lines, how wide they may be and how far apart. */
     private void linePanel(Layer l) {
         LinearLayout body = open("Hizalama");
+        body.addView(text("Tuvalde yerleştir", 13));
+        choices(body, new String[]{"Sola yasla", "Yatay ortala", "Sağa yasla", "Üste", "Dikey ortala", "Alta"}, -1, i -> {
+            float edge = Math.min(page.w, page.h) * .04f, ox = l.cx, oy = l.cy;
+            if (i == 0) l.cx = edge + l.w / 2;
+            else if (i == 1) l.cx = page.w / 2f;
+            else if (i == 2) l.cx = page.w - edge - l.w / 2;
+            else if (i == 3) l.cy = edge + l.h / 2;
+            else if (i == 4) l.cy = page.h / 2f;
+            else l.cy = page.h - edge - l.h / 2;
+            if (l.group != 0)
+                for (Layer o : page.layers) if (o != l && o.group == l.group && !o.locked) { o.cx += l.cx - ox; o.cy += l.cy - oy; }
+            editor.invalidate();
+        });
+        body.addView(text("Satırların hizası", 13));
         choices(body, new String[]{"Orta", "Sol", "Sağ"}, l.align, i -> { refit(l, () -> l.align = i); editor.invalidate(); });
         slider("Satır genişliği", 300, 2400, l.wrap == 0 ? 2400 : l.wrap, v -> refit(l, () -> l.wrap = v));
         slider("Satır aralığı", 70, 220, l.leading, v -> refit(l, () -> l.leading = v));
@@ -1503,6 +1525,11 @@ public class MainActivity extends Activity {
                             old.text = t;
                             if (old.wrap == 0) old.wrap = WRAP;
                         });
+                        float fits = Math.min(1, Math.min(page.w * .96f / old.w, page.h * .96f / old.h));
+                        old.w *= fits;                       // longer words must not run off the canvas
+                        old.h *= fits;
+                        old.cx = Math.max(old.w / 2, Math.min(page.w - old.w / 2, old.cx));
+                        old.cy = Math.max(old.h / 2, Math.min(page.h - old.h / 2, old.cy));
                         redraw();
                     }
                 })

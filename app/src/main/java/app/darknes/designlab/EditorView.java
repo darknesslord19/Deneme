@@ -17,6 +17,15 @@ final class EditorView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float d = getResources().getDisplayMetrics().density;
 
+    /** What the editor needs to know about lettering. */
+    interface Lettering {
+        float size(Layer l);
+        void width(Layer l, float size, float width);
+    }
+    Lettering text;
+    private Layer under;
+    private float startSize;
+
     EditorView(Context c, Page page) {
         super(c);
         this.page = page;
@@ -55,7 +64,8 @@ final class EditorView extends View {
         paint.setShadowLayer(3 * d, 0, d, 0x66000000);
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++)
-                if ((i != 0 && j != 0) || (i != 0 && h > 30 * d) || (j != 0 && w > 30 * d))
+                if ((i != 0 && j != 0) || (i != 0 && j == 0 && (h > 30 * d || (selected.shape.equals("text") && w > 30 * d)))
+                        || (i == 0 && j != 0 && w > 30 * d && !selected.shape.equals("text")))
                     c.drawCircle(x + i * w, y + j * h, (i != 0 && j != 0 ? (Math.min(w, h) < 30 * d ? 5 : 7.5f) : 4) * d, paint);
         line(Color.WHITE, 2.5f);
         c.drawArc(x - 11 * d, y + h + 6 * d, x + 11 * d, y + h + 24 * d, 25, 130, false, paint);
@@ -69,11 +79,16 @@ final class EditorView extends View {
         double a = Math.toRadians(-selected.angle);
         float dx = px - sx(selected.cx), dy = py - sy(selected.cy);
         float x = (float) (dx * Math.cos(a) - dy * Math.sin(a)), y = (float) (dx * Math.sin(a) + dy * Math.cos(a));
-        float w = selected.w * scale / 2, h = selected.h * scale / 2, reach = 20 * d;
-        if (Math.hypot(x, y - h - 22 * d) < reach) return 4;
+        float w = selected.w * scale / 2, h = selected.h * scale / 2;
+        if (Math.hypot(x, y - h - 22 * d) < 18 * d) return 4;
+        // the inner part of the box (and all of a tiny one) always moves the layer
+        if (Math.abs(x) < Math.max(w - 14 * d, w * .65f) && Math.abs(y) < Math.max(h - 14 * d, h * .65f)) return 0;
+        float reach = 20 * d;
         if (Math.hypot(Math.abs(x) - w, Math.abs(y) - h) < reach) return 1;
-        if (Math.hypot(Math.abs(x) - w, y) < reach) return 2;
-        if (Math.hypot(x, Math.abs(y) - h) < reach) return 3;
+        if (w > 30 * d || h > 30 * d) {
+            if (h > 30 * d || selected.shape.equals("text")) if (Math.hypot(Math.abs(x) - w, y) < reach) return 2;
+            if (w > 30 * d && !selected.shape.equals("text")) if (Math.hypot(x, Math.abs(y) - h) < reach) return 3;
+        }
         return 0;
     }
 
@@ -96,7 +111,7 @@ final class EditorView extends View {
 
     /** Pulls the centre so that a side or the middle meets the canvas or another layer. */
     private float snap(float centre, float size, boolean across) {
-        float full = across ? page.w : page.h, reach = 7 * d / scale, best = reach, out = centre, line = Float.NaN;
+        float full = across ? page.w : page.h, reach = 4 * d / scale, best = reach, out = centre, line = Float.NaN;
         java.util.ArrayList<Float> lines = new java.util.ArrayList<>();
         lines.add(0f); lines.add(full / 2); lines.add(full);
         for (Layer l : page.layers) {
@@ -143,7 +158,10 @@ final class EditorView extends View {
     private float sy(float v) { return top + v * scale; }
 
     private boolean hit(Layer l, float x, float y) {
-        return Math.abs(x - sx(l.cx)) <= l.w * scale / 2 && Math.abs(y - sy(l.cy)) <= l.h * scale / 2;
+        double turn = Math.toRadians(-l.angle);
+        float dx = x - sx(l.cx), dy = y - sy(l.cy);
+        float lx = (float) (dx * Math.cos(turn) - dy * Math.sin(turn)), ly = (float) (dx * Math.sin(turn) + dy * Math.cos(turn));
+        return Math.abs(lx) <= Math.max(l.w * scale / 2, 18 * d) && Math.abs(ly) <= Math.max(l.h * scale / 2, 18 * d);
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -157,9 +175,13 @@ final class EditorView extends View {
                         Layer l = page.layers.get(i);
                         if (l.visible && hit(l, x, y)) found = l;
                     }
-                    if (found != selected) { selected = found; onChange.run(); }
+                    under = found;
+                    if (selected == null || !hit(selected, x, y) || !selected.visible || selected.locked) {
+                        if (found != selected) { selected = found; onChange.run(); }
+                    }
                 }
                 downX = x; downY = y; saved = false;
+                if (selected != null && selected.shape.equals("text")) startSize = text.size(selected);
                 if (selected != null) { startX = selected.cx; startY = selected.cy; startW = selected.w; startH = selected.h; }
                 break;
             }
@@ -175,6 +197,8 @@ final class EditorView extends View {
                     k = Math.max(k, 30 / Math.min(startW, startH));
                     selected.w = startW * k;
                     selected.h = startH * k;
+                } else if (handle == 2 && selected.shape.equals("text")) {
+                    text.width(selected, startSize, Math.max(30, Math.abs(localX) * 2 / scale));
                 } else if (handle == 2) selected.w = Math.max(30, Math.abs(localX) * 2 / scale);
                 else if (handle == 3) selected.h = Math.max(30, Math.abs(localY) * 2 / scale);
                 else if (handle == 4) {
@@ -198,7 +222,11 @@ final class EditorView extends View {
             }
             default:
                 moving = false;
-                if (saved) onChange.run();
+                if (saved) onChange.run();                  // a plain tap picks the layer on top
+                else if (e.getActionMasked() == MotionEvent.ACTION_UP && handle == 0 && under != null && under != selected) {
+                    selected = under;
+                    onChange.run();
+                }
         }
         invalidate();
         return true;
