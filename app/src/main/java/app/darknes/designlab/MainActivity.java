@@ -971,7 +971,24 @@ public class MainActivity extends Activity {
         toast("Telefona dokunup \"Ekran Resmi\" ile görüntünü ekrana yerleştir");
     }
 
+    /** A template or ready design; a canvas with work on it is not overwritten without asking. */
     void applyLook(Page look) {
+        if (page.layers.isEmpty()) {
+            putLook(look);
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("Bu tuvalde çalışman var. Tasarım nereye açılsın?")
+                .setItems(new String[]{"Yeni tuvalde aç", "Bu tuvalin üzerine"}, (d, i) -> {
+                    if (i == 0) {
+                        addCanvas();
+                        page.bg = null;
+                    }
+                    putLook(look);
+                })
+                .setNegativeButton("İptal", null).show();
+    }
+
+    private void putLook(Page look) {
         page.snapshot();
         page.w = look.w;
         page.h = look.h;
@@ -1006,14 +1023,31 @@ public class MainActivity extends Activity {
 
     ArrayList<Page> allPages() { return pages; }
 
-    /** Shows other canvases; the ones on screen are kept as a project first. */
+    /** Opens other canvases; if there is work on screen, asks whether to keep it open beside them. */
     void openPages(ArrayList<Page> next) {
         boolean work = false;
         for (Page p : pages) work |= !p.layers.isEmpty();
-        if (work) {
-            Library.keep(this, "Otomatik yedek");
-            toast("Açık çalışma \"Otomatik yedek\" adıyla Projelerim'e kaydedildi");
+        if (!work) {
+            replacePages(next);
+            return;
         }
+        new AlertDialog.Builder(this).setTitle("Açık çalışman var. Proje nasıl açılsın?")
+                .setItems(new String[]{"Yeni tuvalde aç (açık çalışma kalsın)", "Açık çalışmayı kapat ve aç"}, (d, i) -> {
+                    if (i == 0) {
+                        int first = pages.size();
+                        pages.addAll(next);
+                        show(pages.get(first));
+                        toast("Tuval " + (first + 1) + " olarak açıldı");
+                    } else {
+                        Library.keep(this, "Otomatik yedek");
+                        toast("Açık çalışma \"Otomatik yedek\" adıyla Projelerim'e kaydedildi");
+                        replacePages(next);
+                    }
+                })
+                .setNegativeButton("İptal", null).show();
+    }
+
+    private void replacePages(ArrayList<Page> next) {
         pages.clear();
         pages.addAll(next);
         show(pages.get(0));
