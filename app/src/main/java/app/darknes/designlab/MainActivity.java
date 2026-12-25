@@ -170,10 +170,16 @@ public class MainActivity extends Activity {
         titlePill.setVisibility(l != null ? View.GONE : View.VISIBLE);
         toolScroll.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         tabs.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
+        if (l == null) groupedFor = null;
         if (l != null) {
             boolean picture = l.image != null, words = !picture && l.shape.equals("text");
-            if (l != groupedFor) { group = ""; groupedFor = l; }
-            switch (group) {
+            if (l != groupedFor) {
+                group = "";
+                groupedFor = l;
+                if (words) tab = "text";
+            }
+            if (words) textTools(l);
+            else switch (group) {
                 case "":
                     if (!l.device.isEmpty()) {
                         tool("image", "Screen picture", () -> pickScreens(l));
@@ -331,7 +337,9 @@ public class MainActivity extends Activity {
             i.setOnClickListener(v -> {
                 tab = t;
                 toolScroll.setVisibility(View.VISIBLE);
-                editor.selected = null;
+                Layer chosen = editor.selected;       // the T tab keeps the chosen words, with all their tools
+                if (!(t.equals("text") && chosen != null && chosen.image == null && chosen.shape.equals("text")))
+                    editor.selected = null;
                 panel.removeAllViews();
                 if (t.equals("palette")) backgroundPanel();
                 redraw();
@@ -342,6 +350,74 @@ public class MainActivity extends Activity {
             tabs.addView(i, lp);
         }
         redraw();
+    }
+
+    /** Everything that can be done to the chosen words, in one row. */
+    private void textTools(Layer l) {
+        tool("add", "Yeni yazı", () -> editText(null));
+        tool("edit", "Düzenle", () -> editText(l));
+        tool("text", "Stil", this::textPanel);
+        tool("read", "Yazı tipi", () -> fontPanel(l));
+        tool("size", "Boyut", () -> sizePanel(l));
+        tool("menu", "Hizalama", () -> linePanel(l));
+        tool("palette", "Renk", () -> { open("Renk"); swatches("", l.fill, true, c -> l.fill = c); });
+        tool("nudge", "Hassas Taşı", () -> nudgePanel(l));
+        tool("align", "Konum", () -> alignPanel(l));
+        tool("rotate", "Döndür", () -> { open("Döndür"); slider("Açı", 0, 360, (int) l.angle, v -> l.angle = v); });
+        tool("opacity", "Opaklık", () -> { open("Opaklık"); slider("Opaklık", 0, 100, l.opacity, v -> l.opacity = v); });
+        tool("stroke", "Kenarlık", () -> strokePanel(l));
+        tool("shadow", "Gölge", this::shadowPanel);
+        tool("glow", "Parlama", () -> glowPanel(l));
+        tool("inner", "İç gölge", () -> { open("İç gölge");
+            slider("Boyut", 0, 80, l.inner, v -> l.inner = v);
+            slider("Işık açısı", 0, 360, l.light, v -> l.light = v); });
+        tool("bevel", "Kabartma", () -> bevelPanel(l));
+        tool("texture", "Doku", () -> pickTexture(l));
+        tool("blend", "Karıştırma", () -> blendDialog(l));
+        tool("bezier", "Harfleri çiz", () -> LetterScreen.open(this, l));
+        tool("bezier", "Dış hat", () -> Outline.open(this, l));
+        tool("canvases", "Çoğalt", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
+        tool("copy", "Kopyala", () -> { clipboard = l.copy(); toast("Kopyalandı"); refresh(); });
+        tool("front", "Öne getir", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
+        tool("back", "Arkaya gönder", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(0, l); redraw(); });
+        tool("trash", "Sil", this::remove);
+    }
+
+    private void fontPanel(Layer l) {
+        LinearLayout body = open("Yazı tipi");
+        if (Fonts.scan(this) > 0) toast("Klasörden yeni yazı tipi eklendi");
+        LinearLayout r = null;
+        TextView[] last = {null};
+        int i = 0;
+        for (String file : Fonts.names()) {
+            if (i++ % 2 == 0) { r = row(); body.addView(r); }
+            String key = Fonts.key(file);
+            TextView[] t = new TextView[1];
+            t[0] = pill(Fonts.label(file), key.equals(l.font), () -> {
+                refit(l, () -> { l.font = key; l.glyphs = ""; l.fontName = ""; });
+                if (last[0] != null) last[0].setBackground(outline(BAR, 14));
+                t[0].setBackground(round(LIGHT, 14));
+                last[0] = t[0];
+                editor.invalidate();
+            });
+            t[0].setTypeface(Fonts.face(key, false));
+            t[0].setTextSize(15);
+            t[0].setGravity(Gravity.CENTER);
+            t[0].setSingleLine();
+            if (key.equals(l.font)) last[0] = t[0];
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+            p.setMargins(dp(3), dp(3), dp(3), dp(3));
+            r.addView(t[0], p);
+        }
+    }
+
+    /** Side of the lines, how wide they may be and how far apart. */
+    private void linePanel(Layer l) {
+        LinearLayout body = open("Hizalama");
+        choices(body, new String[]{"Orta", "Sol", "Sağ"}, l.align, i -> { refit(l, () -> l.align = i); editor.invalidate(); });
+        slider("Satır genişliği", 300, 2400, l.wrap == 0 ? 2400 : l.wrap, v -> refit(l, () -> l.wrap = v));
+        slider("Satır aralığı", 70, 220, l.leading, v -> refit(l, () -> l.leading = v));
+        slider("Harf aralığı", -10, 60, l.track, v -> refit(l, () -> l.track = v));
     }
 
     private String group = "";            // the open tool folder for the selected layer
@@ -1409,6 +1485,8 @@ public class MainActivity extends Activity {
     private void editText(Layer old) {
         EditText input = new EditText(this);
         input.setHint("Bir şeyler yaz");
+        input.setMinLines(3);
+        input.setGravity(Gravity.TOP | Gravity.START);
         if (old != null) input.setText(old.text);
         new AlertDialog.Builder(this).setTitle("Yazı").setView(Ui.form(input))
                 .setPositiveButton("Tamam", (a, b) -> {
@@ -1417,9 +1495,10 @@ public class MainActivity extends Activity {
                     if (old == null) addText(t);
                     else {
                         page.snapshot();
-                        float size = 100 * old.h / textHeight(old);
-                        old.text = t;
-                        Render.fit(old, size);
+                        refit(old, () -> {
+                            old.text = t;
+                            if (old.wrap == 0) old.wrap = WRAP;
+                        });
                         redraw();
                     }
                 })
@@ -1509,7 +1588,7 @@ public class MainActivity extends Activity {
         ArrayList<Layer> made = new ArrayList<>();
         ArrayList<RectF> boxes = new ArrayList<>();
         RectF span = new RectF();
-        String[] lines = text.text.split("\n", -1);
+        String[] lines = Render.wrapped(text).split("\n", -1);
         int at = 0;
         float[] wide = new float[lines.length];
         float widest = 0;
@@ -1566,13 +1645,30 @@ public class MainActivity extends Activity {
         return Math.max(1, r.height());
     }
 
+    private static final int WRAP = 900;   // about twenty letters to a line
+
+    /** Lays the words out again: same letter size, and any sideways stretch the user gave stays. */
+    private void refit(Layer l, Runnable change) {
+        RectF r = new RectF();
+        Render.textPath(l).computeBounds(r, true);
+        float size = textSize(l), stretch = l.w / Math.max(1, l.h) / Math.max(.001f, r.width() / Math.max(1, r.height()));
+        change.run();
+        Render.fit(l, size);
+        if (Math.abs(stretch - 1) > .03f) l.w *= stretch;
+    }
+
     private void addText(String t) {
         Layer l = new Layer();
         l.shape = "text";
         l.text = t;
         l.fill = new int[]{GREEN};
+        l.wrap = WRAP;
         Render.fit(l, 150);
-        if (l.w > 960) { l.h *= 960 / l.w; l.w = 960; }
+        float k = Math.min(1, Math.min(page.w * .9f / l.w, page.h * .9f / l.h));   // never wider or taller than the canvas
+        l.w *= k;
+        l.h *= k;
+        l.cx = page.w / 2f;
+        l.cy = page.h / 2f;
         insert(l);
         textPanel();
     }
@@ -1589,9 +1685,7 @@ public class MainActivity extends Activity {
         });
         body.addView(text("Hizalama", 13));
         choices(body, new String[]{"Orta", "Sol", "Sağ"}, l.align, i -> {
-            float size = textSize(l);
-            l.align = i;
-            Render.fit(l, size);
+            refit(l, () -> l.align = i);
             editor.invalidate();
         });
         int[][] spacing = {{-10, 60}, {70, 220}, {-50, 50}};
@@ -1600,14 +1694,18 @@ public class MainActivity extends Activity {
         for (int k = 0; k < 3; k++) {
             final int which = k;
             body.addView(Ui.slider(this, spacingNames[k], spacing[k][0], spacing[k][1], now[k], v -> {
-                float size = textSize(l);
-                if (which == 0) l.track = v;
-                else if (which == 1) l.leading = v;
-                else l.slant = v;
-                Render.fit(l, size);
+                refit(l, () -> {
+                    if (which == 0) l.track = v;
+                    else if (which == 1) l.leading = v;
+                    else l.slant = v;
+                });
                 editor.invalidate();
             }));
         }
+        body.addView(Ui.slider(this, "Satır genişliği", 300, 2400, l.wrap == 0 ? 2400 : l.wrap, v -> {
+            refit(l, () -> l.wrap = v);
+            editor.invalidate();
+        }));
         body.addView(text("Yazı şekli", 13));
         choices(body, Warp.NAMES, l.warp, i -> {
             float size = textSize(l);

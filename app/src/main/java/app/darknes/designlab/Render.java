@@ -74,12 +74,38 @@ final class Render {
         return p;
     }
 
+    /**
+     * The text with long lines broken between words. A space turns into a line break, so every
+     * letter keeps its position in the string (redrawn letters are found by it).
+     */
+    static String wrapped(Layer l) {
+        if (l.wrap <= 0) return l.text;
+        Paint p = textPaint(l);
+        p.setTextAlign(Paint.Align.LEFT);
+        char[] all = l.text.toCharArray();
+        int line = 0, space = -1;
+        for (int i = 0; i <= all.length; i++) {
+            if (i < all.length && all[i] != ' ' && all[i] != '\n') continue;
+            float wide = p.measureText(all, line, i - line) + l.track * Math.max(0, i - line - 1);
+            if (wide > l.wrap && space >= line) {
+                all[space] = '\n';
+                line = space + 1;
+            }
+            if (i == all.length) break;
+            if (all[i] == '\n') {
+                line = i + 1;
+                space = -1;
+            } else space = i;
+        }
+        return new String(all);
+    }
+
     /** Outline of the text, centred on 0,0, at text size 100. */
     static Path textPath(Layer l) {
         Paint p = textPaint(l);
         org.json.JSONObject set = Glyphs.of(l.glyphs);
         Path all = new Path();
-        String[] lines = l.text.split("\n", -1);
+        String[] lines = wrapped(l).split("\n", -1);
         int at = 0;
         Paint left = new Paint(p);
         left.setTextAlign(Paint.Align.LEFT);
