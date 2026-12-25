@@ -86,7 +86,7 @@ final class Screen {
 
     int dp(int v) { return Math.round(v * a.getResources().getDisplayMetrics().density); }
     LinearLayout column() { LinearLayout v = new LinearLayout(a); v.setOrientation(LinearLayout.VERTICAL); return v; }
-    LinearLayout row() { LinearLayout v = new LinearLayout(a); v.setGravity(Gravity.CENTER_VERTICAL); return v; }
+    LinearLayout row() { LinearLayout v = new LinearLayout(a); v.setGravity(Gravity.CENTER_VERTICAL); v.setBaselineAligned(false); return v; }
 
     TextView text(String s, int size) {
         TextView t = new TextView(a);

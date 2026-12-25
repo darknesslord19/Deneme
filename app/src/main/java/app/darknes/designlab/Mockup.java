@@ -22,11 +22,34 @@ final class Mockup {
     }
 
     static Bitmap render(Object[] device, Bitmap screen, int longest) {
-        String kind = (String) device[2];
+        return render(device, screen, longest, 1, 0, 0);
+    }
+
+    static Bitmap render(Object[] device, Bitmap shot, int longest, float zoom, float x, float y) {
         float w = (int) device[3], h = (int) device[4], k = longest / Math.max(w, h);
         Bitmap b = Bitmap.createBitmap(Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         c.scale(k, k);
+        draw(c, device, shot, zoom, x, y, null);
+        return b;
+    }
+
+    /** Where the screenshot lands in a screen; also keeps the offsets (shares of the screen) in range. */
+    static RectF place(RectF r, Bitmap shot, float zoom, float[] offset) {
+        float k = Math.max(r.width() / shot.getWidth(), r.height() / shot.getHeight()) * zoom;
+        float w = shot.getWidth() * k, h = shot.getHeight() * k;
+        float mx = Math.abs(w - r.width()) / 2 / r.width(), my = Math.abs(h - r.height()) / 2 / r.height();
+        offset[0] = Math.max(-mx, Math.min(mx, offset[0]));
+        offset[1] = Math.max(-my, Math.min(my, offset[1]));
+        float cx = r.centerX() + offset[0] * r.width(), cy = r.centerY() + offset[1] * r.height();
+        return new RectF(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
+    }
+
+    /** Draws in the device's own units; screenOut, if given, receives the screen rectangle. */
+    static void draw(Canvas c, Object[] device, Bitmap screen, float zoom, float ox, float oy, RectF screenOut) {
+        String kind = (String) device[2];
+        float w = (int) device[3], h = (int) device[4];
+        float[] at = {zoom, ox, oy};
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         boolean phone = kind.equals("notch") || kind.equals("island") || kind.equals("square") || kind.equals("punch");
         if (phone || kind.equals("tablet") || kind.equals("watch")) {
@@ -44,7 +67,7 @@ final class Mockup {
             c.drawRoundRect(body, corner - 4, corner - 4, p);
             float rim = kind.equals("tablet") ? 28 : kind.equals("watch") ? 22 : 10;
             body.inset(rim, rim);
-            screen(c, body, screen, Math.max(8, corner - 4 - rim));
+            screen(c, body, screen, at, screenOut, Math.max(8, corner - 4 - rim));
             p.setColor(0xFF08090A);
             float mid = w / 2;
             if (kind.equals("notch")) c.drawRoundRect(mid - 82, body.top - 4, mid + 82, body.top + 26, 16, 16, p);
@@ -53,7 +76,7 @@ final class Mockup {
         } else if (kind.equals("laptop")) {
             p.setColor(0xFF1A1B1E);
             c.drawRoundRect(100, 10, w - 100, h - 60, 24, 24, p);
-            screen(c, new RectF(118, 30, w - 118, h - 74), screen, 4);
+            screen(c, new RectF(118, 30, w - 118, h - 74), screen, at, screenOut, 4);
             p.setColor(0xFFC9CCD1);
             c.drawRoundRect(10, h - 62, w - 10, h - 30, 14, 14, p);
             p.setColor(0xFF9A9EA5);
@@ -70,7 +93,7 @@ final class Mockup {
             }
             p.setColor(0xFF15161A);
             c.drawRoundRect(6, 6, w - 6, h - foot, 16, 16, p);
-            screen(c, new RectF(22, 22, w - 22, h - foot - 18), screen, 4);
+            screen(c, new RectF(22, 22, w - 22, h - foot - 18), screen, at, screenOut, 4);
         } else if (kind.equals("polaroid") || kind.equals("frame")) {
             boolean photo = kind.equals("polaroid");
             p.setColor(photo ? 0xFFFDFDFB : 0xFF2A211B);
@@ -79,7 +102,7 @@ final class Mockup {
                 p.setColor(0xFFF7F5F0);
                 c.drawRect(34, 34, w - 34, h - 34, p);
             }
-            screen(c, photo ? new RectF(34, 34, w - 34, h - 150) : new RectF(78, 78, w - 78, h - 78), screen, 0);
+            screen(c, photo ? new RectF(34, 34, w - 34, h - 150) : new RectF(78, 78, w - 78, h - 78), screen, at, screenOut, 0);
         } else {
             boolean gx = kind.equals("gx"), plain = kind.equals("plain");
             p.setColor(gx ? 0xFF15101A : plain ? 0xFF24262B : 0xFFE6E8EC);
@@ -99,13 +122,13 @@ final class Mockup {
                 p.setColor(0xFFFA1E4E);
                 for (int i = 0; i < 7; i++) c.drawCircle(28, bar + 40 + i * 52, 8, p);
             }
-            screen(c, new RectF(left, bar, w - (plain || gx ? 8 : 0), h - (plain || gx ? 8 : 0)), screen, plain ? 4 : 0);
+            screen(c, new RectF(left, bar, w - (plain || gx ? 8 : 0), h - (plain || gx ? 8 : 0)), screen, at, screenOut, plain ? 4 : 0);
         }
-        return b;
     }
 
-    /** The screenshot fills the screen (centre crop); without one a soft placeholder. */
-    private static void screen(Canvas c, RectF r, Bitmap shot, float corner) {
+    /** The screenshot fills the screen (or sits inside it when made small); without one a soft placeholder. */
+    private static void screen(Canvas c, RectF r, Bitmap shot, float[] at, RectF out, float corner) {
+        if (out != null) out.set(r);
         Path clip = new Path();
         clip.addRoundRect(r, corner, corner, Path.Direction.CW);
         c.save();
@@ -115,9 +138,9 @@ final class Mockup {
             p.setShader(new LinearGradient(r.left, r.top, r.right, r.bottom, 0xFFF6F8FB, 0xFFD5DBE6, Shader.TileMode.CLAMP));
             c.drawRect(r, p);
         } else {
-            float k = Math.max(r.width() / shot.getWidth(), r.height() / shot.getHeight());
-            float w = shot.getWidth() * k, h = shot.getHeight() * k;
-            c.drawBitmap(shot, null, new RectF(r.centerX() - w / 2, r.top, r.centerX() + w / 2, r.top + h), p);
+            p.setColor(Color.BLACK);
+            c.drawRect(r, p);
+            c.drawBitmap(shot, null, place(r, shot, at[0], new float[]{at[1], at[2]}), p);
         }
         c.restore();
     }

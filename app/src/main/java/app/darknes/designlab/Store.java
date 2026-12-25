@@ -49,6 +49,11 @@ final class Store {
                         l.image = BitmapFactory.decodeFile(new File(dir, x.getString("image")).getPath());
                         if (l.image == null) continue;
                     }
+                    l.device = x.optString("device");
+                    l.screenZoom = (float) x.optDouble("screenZoom", 1);
+                    l.screenX = (float) x.optDouble("screenX", 0);
+                    l.screenY = (float) x.optDouble("screenY", 0);
+                    if (x.has("screen")) l.screen = BitmapFactory.decodeFile(new File(dir, x.getString("screen")).getPath());
                     p.layers.add(l);
                 }
                 pages.add(p);
@@ -93,6 +98,19 @@ final class Store {
                             names.put(l.image, name);
                         }
                         x.put("image", name);
+                    }
+                    if (!l.device.isEmpty())
+                        x.put("device", l.device).put("screenZoom", l.screenZoom).put("screenX", l.screenX).put("screenY", l.screenY);
+                    if (l.screen != null) {
+                        String name = names.get(l.screen);
+                        if (name == null) {
+                            name = stamp + "_" + names.size() + ".png";
+                            try (FileOutputStream out = new FileOutputStream(new File(dir, name))) {
+                                l.screen.compress(Bitmap.CompressFormat.PNG, 100, out);
+                            }
+                            names.put(l.screen, name);
+                        }
+                        x.put("screen", name);
                     }
                     layers.put(x);
                 }

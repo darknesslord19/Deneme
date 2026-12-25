@@ -56,7 +56,7 @@ final class Ui {
     }
 
     static LinearLayout column(Context c) { LinearLayout v = new LinearLayout(c); v.setOrientation(LinearLayout.VERTICAL); return v; }
-    static LinearLayout row(Context c) { LinearLayout v = new LinearLayout(c); v.setGravity(Gravity.CENTER_VERTICAL); return v; }
+    static LinearLayout row(Context c) { LinearLayout v = new LinearLayout(c); v.setGravity(Gravity.CENTER_VERTICAL); v.setBaselineAligned(false); return v; }
 
     static TextView text(Context c, String s, int size) {
         TextView t = new TextView(c);

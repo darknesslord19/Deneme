@@ -170,7 +170,7 @@ final class MotionScreen {
             cell.addView(n, s.dp(52), -2);
             cell.setOnClickListener(x -> { current = k; playing = false; refresh(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-            p.setMargins(0, 0, s.dp(6), s.dp(4));
+            p.setMargins(0, s.dp(2), s.dp(6), s.dp(2));
             strip.addView(cell, p);
         }
     }

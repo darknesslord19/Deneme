@@ -54,7 +54,8 @@ final class EditorView extends View {
         paint.setShadowLayer(3 * d, 0, d, 0x66000000);
         for (int i = -1; i <= 1; i++)
             for (int j = -1; j <= 1; j++)
-                if (i != 0 || j != 0) c.drawCircle(x + i * w, y + j * h, (i != 0 && j != 0 ? 7.5f : 4) * d, paint);
+                if ((i != 0 && j != 0) || (i != 0 && h > 30 * d) || (j != 0 && w > 30 * d))
+                    c.drawCircle(x + i * w, y + j * h, (i != 0 && j != 0 ? (Math.min(w, h) < 30 * d ? 5 : 7.5f) : 4) * d, paint);
         line(Color.WHITE, 2.5f);
         c.drawArc(x - 11 * d, y + h + 6 * d, x + 11 * d, y + h + 24 * d, 25, 130, false, paint);
         paint.clearShadowLayer();

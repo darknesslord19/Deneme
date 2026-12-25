@@ -72,7 +72,7 @@ final class TemplateScreen {
             t.setTextSize(12);
             if (category == i) t.setBackground(Ui.round(a, Ui.LIGHT, 18));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-            p.setMargins(0, 0, s.dp(6), s.dp(8));
+            p.setMargins(0, s.dp(4), s.dp(6), s.dp(4));
             chips.addView(t, p);
         }
         list.removeAllViews();
@@ -164,10 +164,10 @@ final class TemplateScreen {
         String[] how = {"Ekran görüntüsü seç", "Boş çerçeve ekle"};
         new android.app.AlertDialog.Builder(a).setTitle((String) device[0]).setItems(how, (d, i) -> {
             if (i == 1) {
-                a.addImage(Mockup.render(device, null, 1400), 820);
+                a.addDevice(device, null);
                 s.dialog.dismiss();
             } else a.pickPictures(false, shots -> {
-                a.addImage(Mockup.render(device, shots.get(0), 1400), 820);
+                a.addDevice(device, shots.get(0));
                 s.dialog.dismiss();
             });
         }).show();

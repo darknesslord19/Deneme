@@ -71,7 +71,7 @@ final class SilkScreen {
             TextView t = s.button(names[i], false, () -> {});
             t.setOnClickListener(v -> Ui.picker(a, target[0], c -> { target[0] = c; grad[0] = 0; update[0].run(); }));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-            p.setMargins(0, s.dp(6), s.dp(8), 0);
+            p.setMargins(0, s.dp(5), s.dp(8), s.dp(5));
             colors.addView(t, p);
         }
         s.controls.addView(colors);

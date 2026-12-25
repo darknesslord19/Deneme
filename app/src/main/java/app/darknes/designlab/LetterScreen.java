@@ -206,7 +206,7 @@ final class LetterScreen {
             t.setBackground(Ui.round(a, i == place ? Ui.ACCENT : Ui.CHIP, 22));
             t.setOnClickListener(v -> { load(k); fillModes(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(s.dp(44), s.dp(44));
-            p.setMargins(0, s.dp(4), s.dp(6), 0);
+            p.setMargins(0, s.dp(4), s.dp(6), s.dp(4));
             letters.addView(t, p);
         }
     }

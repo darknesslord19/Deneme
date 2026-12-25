@@ -156,6 +156,7 @@ public class MainActivity extends Activity {
         HorizontalScrollView scroll = new HorizontalScrollView(this);
         scroll.setHorizontalScrollBarEnabled(false);
         tools = row();
+        tools.setGravity(Gravity.TOP);
         scroll.addView(tools);
         foot.addView(scroll);
         toolScroll = scroll;
@@ -178,6 +179,10 @@ public class MainActivity extends Activity {
         tabs.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         if (l != null) {
             boolean picture = l.image != null, words = !picture && l.shape.equals("text");
+            if (!l.device.isEmpty()) {
+                tool("image", "Screen picture", () -> pickScreens(l));
+                if (l.screen != null) tool("zoom", "Adjust screen", () -> ScreenFit.open(this, l));
+            } else if (picture && !frames().isEmpty()) tool("canvases", "Into screen", () -> intoScreen(l));
             tool("replace", "Replace", () -> pickReplace(l));
             if (words) {
                 tool("edit", "Edit", () -> editText(l));
@@ -300,7 +305,9 @@ public class MainActivity extends Activity {
         i.setBackground(round(0xFFE6E9DF, 18));
         v.addView(i, dp(50), dp(50));
         TextView t = text(label, 11);
-        t.setGravity(Gravity.CENTER);
+        t.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
+        t.setLines(2);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         v.addView(t);
         v.setOnClickListener(x -> action.run());
         tools.addView(v, dp(68), -2);
@@ -708,6 +715,88 @@ public class MainActivity extends Activity {
         if (!out.isEmpty()) done.accept(out);
     }
 
+    /** Device layers of this canvas, left to right and top to bottom. */
+    private ArrayList<Layer> frames() {
+        ArrayList<Layer> out = new ArrayList<>();
+        for (Layer l : page.layers) if (!l.device.isEmpty()) out.add(l);
+        java.util.Collections.sort(out, (x, y) -> Math.abs(x.cy - y.cy) > 250 ? Float.compare(x.cy, y.cy) : Float.compare(x.cx, y.cx));
+        return out;
+    }
+
+    void addDevice(Object[] device, Bitmap shot) {
+        Bitmap frame = Mockup.render(device, shot, 1400);
+        Layer l = new Layer();
+        l.device = (String) device[0];
+        l.screen = shot;
+        l.image = frame;
+        float k = 820f / Math.max(frame.getWidth(), frame.getHeight());
+        l.w = frame.getWidth() * k;
+        l.h = frame.getHeight() * k;
+        insert(l);
+    }
+
+    /** Puts a picture on a device's screen; the frame keeps its place and size. */
+    private void fillScreen(Layer l, Bitmap shot) {
+        l.screen = shot;
+        l.screenZoom = 1;
+        l.screenX = l.screenY = 0;
+        l.image = Mockup.render(Mockup.find(l.device), shot, 1400);
+    }
+
+    /** Choose one or more pictures: the first goes to this device, the rest to the other empty ones. */
+    private void pickScreens(Layer l) {
+        pickPictures(true, shots -> {
+            page.snapshot();
+            fillScreen(l, shots.get(0));
+            int next = 1;
+            for (Layer other : frames())
+                if (other != l && other.screen == null && next < shots.size()) fillScreen(other, shots.get(next++));
+            redraw();
+            refresh();
+            toast("Ekrana yerleştirildi. \"Ekranı Ayarla\" ile büyütüp kaydırabilirsin");
+        });
+    }
+
+    private void intoScreen(Layer picture) {
+        chooseFrame(false, picture.image, l -> {
+            page.layers.remove(picture);
+            editor.selected = l;
+            redraw();
+            refresh();
+        });
+    }
+
+    private void offerScreen(Bitmap b) {
+        chooseFrame(true, b, l -> {
+            editor.selected = l;
+            redraw();
+            refresh();
+        });
+    }
+
+    private void chooseFrame(boolean mayAdd, Bitmap shot, Consumer<Layer> done) {
+        ArrayList<Layer> list = frames();
+        ArrayList<String> names = new ArrayList<>();
+        for (int i = 0; i < list.size(); i++)
+            names.add((i + 1) + ". " + list.get(i).device + " ekranına" + (list.get(i).screen == null ? " (boş)" : ""));
+        if (mayAdd) names.add("Ayrı bir resim olarak ekle");
+        new AlertDialog.Builder(this).setTitle("Resim nereye?").setItems(names.toArray(new String[0]), (d, i) -> {
+            if (i >= list.size()) { addImage(shot, 800); return; }
+            page.snapshot();
+            fillScreen(list.get(i), shot);
+            done.accept(list.get(i));
+        }).show();
+    }
+
+    void setScreen(Layer l, Bitmap rendered, float zoom, float x, float y) {
+        page.snapshot();
+        l.image = rendered;
+        l.screenZoom = zoom;
+        l.screenX = x;
+        l.screenY = y;
+        redraw();
+    }
+
     /** The current canvas as one picture. */
     Bitmap canvasPicture(int size) { return Render.bitmap(page, size); }
 
@@ -726,6 +815,7 @@ public class MainActivity extends Activity {
         for (float[] at : p.place) {
             Layer l = new Layer();
             l.image = frame;
+            l.device = p.device;
             l.h = at[2];
             l.w = at[2] * frame.getWidth() / frame.getHeight();
             l.cx = at[0];
@@ -754,7 +844,7 @@ public class MainActivity extends Activity {
 
     void applyPreset(Presets.Preset p) {
         applyLook(build(p, 900));
-        toast("Cihaza dokunup \"Değiştir\" ile ekran görüntünü koyabilirsin");
+        toast("Telefona dokunup \"Ekran Resmi\" ile görüntünü ekrana yerleştir");
     }
 
     void applyLook(Page look) {
@@ -834,7 +924,8 @@ public class MainActivity extends Activity {
                 p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
                 new Canvas(out).drawBitmap(b, null, new Rect(0, 0, out.getWidth(), out.getHeight()), p);
                 replaceImage(target, out);
-            } else addImage(b, 800);
+            } else if (request == 1 && !frames().isEmpty()) offerScreen(b);
+            else addImage(b, 800);
         } catch (Exception e) {
             toast(T.t("Could not open the picture"));
         }
@@ -859,7 +950,7 @@ public class MainActivity extends Activity {
     private int dp(int v) { return Math.round(v * d); }
     void toast(String s) { Toast.makeText(this, T.t(s), Toast.LENGTH_SHORT).show(); }
     private LinearLayout column() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); return v; }
-    private LinearLayout row() { LinearLayout v = new LinearLayout(this); v.setGravity(Gravity.CENTER_VERTICAL); return v; }
+    private LinearLayout row() { LinearLayout v = new LinearLayout(this); v.setGravity(Gravity.CENTER_VERTICAL); v.setBaselineAligned(false); return v; }
 
     private TextView text(String s, int size) {
         TextView t = new TextView(this);
@@ -1256,6 +1347,7 @@ public class MainActivity extends Activity {
     private Layer target;
 
     private void pickReplace(Layer l) {
+        if (!l.device.isEmpty()) { pickScreens(l); return; }
         target = l;
         gallery(2);
     }
