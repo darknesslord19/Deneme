@@ -19,7 +19,8 @@ final class Select {
     private final Bitmap tint;
     private final BoardView view;
     private final ArrayDeque<byte[]> undo = new ArrayDeque<>();
-    private int tool = 1, tolerance = 40, size = 30, step = 4, colour = 0xFF46693F;
+    private int tool = 1, tolerance = 40, size = 30, step = 4;
+    private int[] colour = {0xFF46693F};           // one colour, or two and a gradient kind
     private float x0, y0, lx, ly;
     private byte[] held, subject;
 
@@ -70,7 +71,7 @@ final class Select {
                 i -> act(new int[]{2, 1, 0, 3}[i]));
         s.controls.addView(s.text("Renk", 13));
         s.chips(new String[]{"Renkle doldur", "Renklendir (doku kalsın)"}, i -> act(4 + i));
-        s.controls.addView(Ui.colors(a, new int[]{colour}, false, c -> colour = c[0]));
+        s.controls.addView(Ui.colors(a, colour, true, c -> colour = c.clone()));
         s.controls.addView(s.text("Seçimi düzenle", 13));
         s.chips(new String[]{"Ters çevir", "Genişlet", "Daralt", "Kenarı yumuşat", "Tümünü seç", "Seçimi kaldır"}, this::change);
         s.slider("Genişletme / yumuşatma miktarı", 1, 30, step, v -> step = v);
@@ -291,9 +292,34 @@ final class Select {
                 weight += m;
             }
         float mean = (float) Math.max(1, sum / Math.max(1, weight));
+        // a gradient runs across the selected area, not across the whole picture
+        int left = w, top0 = h, right = -1, bottom = -1;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                if (mask[y * w + x] != 0) {
+                    left = Math.min(left, x);
+                    right = Math.max(right, x);
+                    top0 = Math.min(top0, y);
+                    bottom = Math.max(bottom, y);
+                }
+        Bitmap inks = null;
+        int bx = 0, by = 0, bw = 1, bh = 1;
+        int[] line = null;
+        if (colour.length > 1 && right >= 0) {
+            bx = left * fw / w;
+            by = top0 * fh / h;
+            bw = Math.max(1, Math.min(fw, (right + 1) * fw / w) - bx);
+            bh = Math.max(1, Math.min(fh, (bottom + 1) * fh / h) - by);
+            inks = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+            android.graphics.Paint paint = new android.graphics.Paint();
+            paint.setShader(Render.shader(colour, new android.graphics.RectF(0, 0, bw, bh)));
+            new android.graphics.Canvas(inks).drawRect(0, 0, bw, bh, paint);
+            line = new int[bw];
+        }
         for (int y = 0; y < fh; y++) {
             float my = Math.max(0, Math.min(h - 1, (y + .5f) * h / fh - .5f));
             int y0 = (int) my, y1 = Math.min(h - 1, y0 + 1);
+            if (inks != null) inks.getPixels(line, 0, bw, 0, Math.max(0, Math.min(bh - 1, y - by)), bw, 1);
             for (int x = 0; x < fw; x++) {
                 float mx = Math.max(0, Math.min(w - 1, (x + .5f) * w / fw - .5f));
                 int x0 = (int) mx, x1 = Math.min(w - 1, x0 + 1);
@@ -305,7 +331,8 @@ final class Select {
                 float light = keepShade ? (.299f * (c >> 16 & 255) + .587f * (c >> 8 & 255) + .114f * (c & 255)) / mean : 1;
                 int out = 0;
                 for (int shift = 16; shift >= 0; shift -= 8) {
-                    int old = c >> shift & 255, ink = colour >> shift & 255;
+                    int old = c >> shift & 255;
+                    int ink = (inks == null ? colour[0] : line[Math.max(0, Math.min(bw - 1, x - bx))]) >> shift & 255;
                     float v = light <= 1 ? ink * light : ink + (255 - ink) * Math.min(1, (light - 1) * .8f);
                     out |= Math.round(old + (v - old) * m) << shift;
                 }
