@@ -212,6 +212,35 @@ final class Matte {
     }
 
     /**
+     * For an edge pixel that is a blend of the target and something else (a hair strand against the
+     * background): how much of the something else it holds, or -1 when it is not such a blend.
+     */
+    private static float mixed(int[] src, int w, int h, int x, int y, int target, float inner) {
+        int c = src[y * w + x], solid = c;
+        float own = distance(c, target), farthest = own;
+        boolean touches = false;
+        for (int j = Math.max(0, y - 3); j <= Math.min(h - 1, y + 3); j++)
+            for (int i = Math.max(0, x - 3); i <= Math.min(w - 1, x + 3); i++) {
+                float d = distance(src[j * w + i], target);
+                if (d <= inner) touches = true;
+                if (d > farthest) { farthest = d; solid = src[j * w + i]; }
+            }
+        if (!touches || farthest < own * 1.25f) return -1;
+        float dot = 0, length = 0;
+        for (int s = 0; s <= 16; s += 8) {
+            float b = (target >> s) & 255, f = ((solid >> s) & 255) - b;
+            dot += (((c >> s) & 255) - b) * f;
+            length += f * f;
+        }
+        float k = Math.max(0, Math.min(1, dot / Math.max(1, length))), off = 0;
+        for (int s = 0; s <= 16; s += 8) {
+            float b = (target >> s) & 255, miss = ((c >> s) & 255) - (b + k * (((solid >> s) & 255) - b));
+            off += miss * miss;
+        }
+        return off < 22 * 22 * 3 ? k : -1;          // a third colour is left alone
+    }
+
+    /**
      * Erases only pixels near the target colour inside a circle. Pixels that are partly that colour
      * (thin hair over the background) become half transparent and lose the background's tint.
      */
@@ -225,6 +254,8 @@ final class Matte {
                 if (far > 1) continue;
                 int i = y * w + x;
                 float keep = Math.max(0, Math.min(1, (distance(src[i], target) - inner) / (outer - inner)));
+                float part = keep > 0 ? mixed(src, w, h, x, y, target, inner) : -1;
+                if (part >= 0) keep = part;
                 if (far > .85f) keep = 1 - (1 - keep) * (1 - far) / .15f;       // soft rim
                 int v = Math.round(255 * keep);
                 if (v >= a(mask[i])) continue;
