@@ -194,6 +194,7 @@ public class MainActivity extends Activity {
                         tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
                     } else if (!picture) tool("edit", "Edit", this::shapePanel);
                     tool("nudge", "Hassas Taşı", () -> nudgePanel(l));
+                    tool("size", "Boyut", () -> sizePanel(l));
                     if (!picture) folder("shadow", "Stil");
                     onPicture(l, "sliders", "Ayarla", x -> PhotoStudio.open(this, x, PhotoStudio.ADJUST));
                     onPicture(l, "tint", "Filtreler", x -> PhotoStudio.open(this, x, PhotoStudio.LOOKS));
@@ -254,7 +255,7 @@ public class MainActivity extends Activity {
                     onPicture(l, "perspective", "Perspektif düzelt", x -> Select.straighten(this, x));
                     onPicture(l, "warp", "Warp", x -> ImageTools.warp(this, x));
                     onPicture(l, "cube", "3D Object", x -> ImageTools.object3d(this, x));
-                    tool("size", "Relative size", () -> sizePanel(l));
+                    tool("size", "Boyut", () -> sizePanel(l));
                     tool("position", "Position", () -> positionPanel(l));
                     tool("align", "Relative Position", () -> alignPanel(l));
                     break;
@@ -1858,12 +1859,56 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean keepRatio = true;
+
+    /** Width and height as a share of the canvas; with the ratio kept, one moves the other. */
     private void sizePanel(Layer l) {
-        open("Relative size");
-        float w = l.w, h = l.h;
-        slider("Size %", 10, 300, 100, v -> { l.w = w * v / 100; l.h = h * v / 100; });
-        slider("Width %", 10, 300, 100, v -> l.w = w * v / 100);
-        slider("Height %", 10, 300, 100, v -> l.h = h * v / 100);
+        if (l.locked) { toast("Katman kilitli"); return; }
+        LinearLayout body = open("Boyut");
+        float[] ratio = {l.h / Math.max(1, l.w)};
+        Switch keep = new Switch(this);
+        keep.setText("Oranı koru");
+        keep.setChecked(keepRatio);
+        keep.setPadding(dp(4), 0, dp(4), dp(4));
+        keep.setOnCheckedChangeListener((b, on) -> { keepRatio = on; ratio[0] = l.h / Math.max(1, l.w); });
+        body.addView(keep, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout[] bars = new LinearLayout[2];
+        for (int axis = 0; axis < 2; axis++) {
+            final int side = axis;
+            float share = side == 0 ? l.w * 100 / page.w : l.h * 100 / page.h;
+            bars[side] = Ui.slider(this, side == 0 ? "Genişlik %" : "Yükseklik %", 1, 300, Math.round(share), v -> {
+                float w = l.w, h = l.h;
+                if (side == 0) {
+                    w = v * page.w / 100f;
+                    if (keepRatio) h = w * ratio[0];
+                } else {
+                    h = v * page.h / 100f;
+                    if (keepRatio) w = h / Math.max(.001f, ratio[0]);
+                }
+                resizeLayer(l, w, h);
+                if (keepRatio) {
+                    float other = side == 0 ? l.h * 100 / page.h : l.w * 100 / page.w;
+                    ((IntConsumer) bars[1 - side].getTag()).accept(Math.round(other));
+                }
+                editor.invalidate();
+            });
+            body.addView(bars[side]);
+        }
+    }
+
+    /** Resizes a layer; grouped layers scale with it around its centre. */
+    private void resizeLayer(Layer l, float w, float h) {
+        float fx = w / Math.max(1, l.w), fy = h / Math.max(1, l.h);
+        if (l.group != 0)
+            for (Layer other : page.layers)
+                if (other != l && other.group == l.group && !other.locked) {
+                    other.cx = l.cx + (other.cx - l.cx) * fx;
+                    other.cy = l.cy + (other.cy - l.cy) * fy;
+                    other.w *= fx;
+                    other.h *= fy;
+                }
+        l.w = w;
+        l.h = h;
     }
 
     private void bevelPanel(Layer l) {

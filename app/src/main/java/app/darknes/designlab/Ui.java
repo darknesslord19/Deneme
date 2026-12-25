@@ -191,6 +191,11 @@ final class Ui {
         ((LinearLayout.LayoutParams) track.getLayoutParams()).setMargins(dp(c, 2), 0, dp(c, 2), 0);
         box.addView(line);
         box.setPadding(0, dp(c, 4), 0, dp(c, 2));
+        box.setTag((IntConsumer) n -> {       // moves the knob without calling set
+            v[0] = Math.max(min, Math.min(max, n));
+            chip.setText(String.valueOf(v[0]));
+            track.invalidate();
+        });
         return box;
     }
 
