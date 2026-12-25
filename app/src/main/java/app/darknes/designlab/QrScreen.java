@@ -43,11 +43,11 @@ final class QrScreen {
                         Collections.singletonMap(com.google.zxing.EncodeHintType.CHARACTER_SET, "UTF-8"));
                 preview.bitmap = paint(a, code.getMatrix(), look[0]);
                 int n = code.getMatrix().getWidth();
-                info.setText("Version " + code.getVersion().getVersionNumber() + "  -  " + n + " x " + n
-                        + "  -  Error correction H  -  " + content.length() + " characters");
+                info.setText("Sürüm " + code.getVersion().getVersionNumber() + "  -  " + n + " x " + n
+                        + "  -  Hata düzeltme H  -  " + content.length() + " karakter");
                 ready[0] = any;
             } catch (Exception e) {
-                info.setText("Too long for a QR code");
+                info.setText(T.t("Too long for a QR code"));
                 ready[0] = false;
             }
             preview.invalidate();
@@ -57,7 +57,7 @@ final class QrScreen {
             for (int i = 0; i < 3; i++) in[i] = null;
             for (int i = 0; i < FIELDS[kind[0]].length; i++) {
                 in[i] = new EditText(a);
-                in[i].setHint(FIELDS[kind[0]][i]);
+                in[i].setHint(T.t(FIELDS[kind[0]][i]));
                 in[i].addTextChangedListener(new TextWatcher() {
                     public void beforeTextChanged(CharSequence c, int x, int y, int z) {}
                     public void onTextChanged(CharSequence c, int x, int y, int z) {}
@@ -73,7 +73,7 @@ final class QrScreen {
         s.chips(new String[]{"Green", "Black", "White"}, i -> { look[0] = i; update.run(); });
         s.chips(new String[]{"Save to gallery"}, i -> {
             if (ready[0]) save(a, preview.bitmap);
-            else Toast.makeText(a, "Fill in the content first", Toast.LENGTH_SHORT).show();
+            else Toast.makeText(a, T.t("Fill in the content first"), Toast.LENGTH_SHORT).show();
         });
         // "Done" adds the code to the design.
         s.done = () -> { if (ready[0]) a.addImage(preview.bitmap, 500); };
@@ -150,9 +150,9 @@ final class QrScreen {
         Uri uri = a.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
         try (OutputStream out = a.getContentResolver().openOutputStream(uri)) {
             b.compress(Bitmap.CompressFormat.PNG, 100, out);
-            Toast.makeText(a, "Saved to Pictures/DesignLab", Toast.LENGTH_SHORT).show();
+            Toast.makeText(a, T.t("Saved to Pictures/DesignLab"), Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
-            Toast.makeText(a, "Could not save", Toast.LENGTH_SHORT).show();
+            Toast.makeText(a, T.t("Could not save"), Toast.LENGTH_SHORT).show();
         }
     }
 }

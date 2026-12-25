@@ -2,6 +2,13 @@ package app.darknes.designlab;
 
 import android.graphics.Bitmap;
 import android.widget.Toast;
+import com.google.android.gms.common.moduleinstall.InstallStatusListener;
+import com.google.android.gms.common.moduleinstall.ModuleInstall;
+import com.google.android.gms.common.moduleinstall.ModuleInstallClient;
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest;
+import com.google.android.gms.common.moduleinstall.ModuleInstallStatusUpdate;
+import com.google.mlkit.vision.segmentation.subject.SubjectSegmenter;
+import java.nio.FloatBuffer;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmentation;
 import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions;
@@ -13,24 +20,77 @@ import java.util.function.Consumer;
 final class Ai {
     /** Cut-out of the main subject, same size as the input. */
     static void subject(MainActivity a, Bitmap b, Consumer<Bitmap> done, Runnable failed) {
-        Toast.makeText(a, "Finding the subject…", Toast.LENGTH_SHORT).show();
         Bitmap in = b.getConfig() == Bitmap.Config.ARGB_8888 ? b : b.copy(Bitmap.Config.ARGB_8888, false);
-        SubjectSegmentation.getClient(new SubjectSegmenterOptions.Builder().enableForegroundBitmap().build())
-                .process(InputImage.fromBitmap(in, 0))
+        ready(a, client(new SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()), seg ->
+                seg.process(InputImage.fromBitmap(in, 0))
+                        .addOnSuccessListener(r -> {
+                            if (r.getForegroundBitmap() != null) done.accept(r.getForegroundBitmap());
+                            else failed.run();
+                        })
+                        .addOnFailureListener(e -> failed.run()), reason -> failed.run());
+    }
+
+    /** How sure the model is that each pixel belongs to the subject, 0..1. */
+    static void mask(MainActivity a, Bitmap b, Consumer<float[]> done, Consumer<String> failed) {
+        int n = b.getWidth() * b.getHeight();
+        ready(a, client(new SubjectSegmenterOptions.Builder().enableForegroundConfidenceMask().build()), seg ->
+                seg.process(InputImage.fromBitmap(b, 0))
+                        .addOnSuccessListener(r -> {
+                            FloatBuffer f = r.getForegroundConfidenceMask();
+                            if (f == null) { failed.accept("Konu bulunamadı."); return; }
+                            float[] out = new float[n];
+                            f.rewind();
+                            f.get(out, 0, Math.min(n, f.remaining()));
+                            float most = 0;
+                            for (float v : out) most = Math.max(most, v);
+                            if (most < .5f) failed.accept("Konu bulunamadı.");
+                            else done.accept(out);
+                        })
+                        .addOnFailureListener(e -> failed.accept("Yapay zekâ çalışmadı.")), failed);
+    }
+
+    private static SubjectSegmenter client(SubjectSegmenterOptions options) { return SubjectSegmentation.getClient(options); }
+
+    /** The model is fetched by Google Play services the first time; wait for it. */
+    private static void ready(MainActivity a, SubjectSegmenter seg, Consumer<SubjectSegmenter> use, Consumer<String> failed) {
+        ModuleInstallClient modules = ModuleInstall.getClient(a);
+        modules.areModulesAvailable(seg)
                 .addOnSuccessListener(r -> {
-                    if (r.getForegroundBitmap() != null) done.accept(r.getForegroundBitmap());
-                    else failed.run();
+                    if (r.areModulesAvailable()) {
+                        a.toast("Konu aranıyor…");
+                        use.accept(seg);
+                        return;
+                    }
+                    a.toast("Yapay zekâ modeli indiriliyor (bir kereye mahsus, internet gerekir)…");
+                    boolean[] once = {false};
+                    InstallStatusListener[] listener = new InstallStatusListener[1];
+                    listener[0] = update -> {
+                        int state = update.getInstallState();
+                        if (once[0]) return;
+                        if (state == ModuleInstallStatusUpdate.InstallState.STATE_COMPLETED) {
+                            once[0] = true;
+                            modules.unregisterListener(listener[0]);
+                            use.accept(seg);
+                        } else if (state == ModuleInstallStatusUpdate.InstallState.STATE_FAILED
+                                || state == ModuleInstallStatusUpdate.InstallState.STATE_CANCELED) {
+                            once[0] = true;
+                            modules.unregisterListener(listener[0]);
+                            failed.accept("Model indirilemedi.");
+                        }
+                    };
+                    modules.installModules(ModuleInstallRequest.newBuilder().addApi(seg).setListener(listener[0]).build())
+                            .addOnSuccessListener(done -> {
+                                if (done.areModulesAlreadyInstalled() && !once[0]) { once[0] = true; use.accept(seg); }
+                            })
+                            .addOnFailureListener(e -> failed.accept("Model indirilemedi."));
                 })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(a, "AI model not ready: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                    failed.run();
-                });
+                .addOnFailureListener(e -> failed.accept("Google Play hizmetleri kullanılamıyor."));
     }
 
     static void readText(MainActivity a, Bitmap b, Consumer<String> done) {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                 .process(InputImage.fromBitmap(b, 0))
                 .addOnSuccessListener(t -> done.accept(t.getText()))
-                .addOnFailureListener(e -> Toast.makeText(a, "Could not read the text", Toast.LENGTH_SHORT).show());
+                .addOnFailureListener(e -> Toast.makeText(a, "Yazı okunamadı", Toast.LENGTH_SHORT).show());
     }
 }

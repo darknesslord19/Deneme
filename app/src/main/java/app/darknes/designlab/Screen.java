@@ -34,7 +34,7 @@ final class Screen {
         ImageView mark = a.icon(icon);
         head.addView(mark, dp(34), dp(34));
         ((LinearLayout.LayoutParams) mark.getLayoutParams()).leftMargin = dp(10);
-        TextView t = text("  " + title, 20);
+        TextView t = text("  " + T.t(title), 20);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
         head.addView(button("Done", true, () -> { done.run(); dialog.dismiss(); }));
@@ -67,7 +67,7 @@ final class Screen {
 
     TextView text(String s, int size) {
         TextView t = new TextView(a);
-        t.setText(s);
+        t.setText(T.t(s));
         t.setTextSize(size);
         t.setTextColor(MainActivity.INK);
         return t;

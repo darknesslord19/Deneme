@@ -142,7 +142,9 @@ public class MainActivity extends Activity {
         side.setBackground(round(BAR, 24));
         side.setPadding(dp(6), dp(6), dp(6), dp(6));
         side.setVisibility(View.GONE);
-        stage.addView(side, new FrameLayout.LayoutParams(dp(196), -1, Gravity.START));
+        FrameLayout.LayoutParams sideAt = new FrameLayout.LayoutParams(dp(196), -1, Gravity.START);
+        sideAt.setMargins(dp(6), dp(12), 0, dp(12));
+        stage.addView(side, sideAt);
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout foot = column();
@@ -179,9 +181,9 @@ public class MainActivity extends Activity {
                 tool("edit", "Edit", () -> editText(l));
                 tool("text", "Style", this::textPanel);
             } else if (!picture) tool("edit", "Edit", this::shapePanel);
-            onPicture(l, "bg_ai", "BG R. Auto", x -> Ai.subject(this, x.image, b -> replaceImage(x, b),
-                    () -> replaceImage(x, ImageTools.removeBackground(x.image))));
-            onPicture(l, "erase", "BG R. Manual", x -> MoreTools.brush(this, x, "erase", "BG R. Manual", new String[]{"Erase", "Restore"}));
+            onPicture(l, "bg_ai", "BG R. Auto", x -> CutoutScreen.open(this, x, CutoutScreen.AUTO));
+            onPicture(l, "erase", "BG R. Manual", x -> CutoutScreen.open(this, x, CutoutScreen.ERASE));
+            onPicture(l, "select", "Piece Eraser", x -> CutoutScreen.open(this, x, CutoutScreen.PIECE));
             onPicture(l, "cube", "3D Object", x -> ImageTools.object3d(this, x));
             onPicture(l, "select", "Smart select", x -> MoreTools.colorTool(this, x, "select", "Smart select", "select"));
             onPicture(l, "enhance", "Auto Enhance", x -> replaceImage(x, Fx.autoEnhance(x.image)));
@@ -376,7 +378,7 @@ public class MainActivity extends Activity {
         Layer l = editor.selected;
         LinearLayout body = open("Shadow");
         Switch on = new Switch(this);
-        on.setText("Enabled");
+        on.setText("Açık");
         on.setChecked(l.shadow);
         on.setOnCheckedChangeListener((v, c) -> { l.shadow = c; editor.invalidate(); });
         body.addView(on);
@@ -463,7 +465,7 @@ public class MainActivity extends Activity {
             b.setGravity(Gravity.CENTER);
             b.setBackground(round(mode.equals(sideMode) ? Ui.ACCENT : BAR, 24));
             b.addView(icon(mode), dp(18), dp(18));
-            b.addView(text(mode.equals("layers") ? " Layers" : " Canvases", 12));
+            b.addView(text(mode.equals("layers") ? " Katman" : " Tuval", 12));
             b.setOnClickListener(v -> { sideMode = mode; fillSide(); });
             head.addView(b, new LinearLayout.LayoutParams(0, dp(36), 1));
         }
@@ -482,7 +484,7 @@ public class MainActivity extends Activity {
             box.addView(Ui.slider(this, "Opacity", 0, 100, sel.opacity, v -> { sel.opacity = v; editor.invalidate(); }));
             side.addView(box);
         }
-        TextView count = text(layers ? "Layers  " + page.layers.size() : "Canvases  " + pages.size(), 14);
+        TextView count = text(layers ? "Katmanlar  " + page.layers.size() : "Tuvaller  " + pages.size(), 14);
         count.setPadding(dp(6), dp(8), 0, dp(2));
         side.addView(count);
         ScrollView sv = new ScrollView(this);
@@ -500,7 +502,7 @@ public class MainActivity extends Activity {
                 r.addView(icon("drag"), dp(14), dp(22));
                 r.addView(thumb(one), dp(42), dp(42));
                 String kind = l.image != null ? "Picture" : l.shape.equals("text") ? "Text" : "Shape";
-                TextView label = text(" Layer " + (i + 1) + "\n " + kind, 11);
+                TextView label = text(" Katman " + (i + 1) + "\n " + T.t(kind), 11);
                 r.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
                 r.addView(Ui.round(this, l.visible ? "eye" : "eyeoff", 30, Color.TRANSPARENT,
                         v -> { page.snapshot(); l.visible = !l.visible; redraw(); }));
@@ -511,8 +513,8 @@ public class MainActivity extends Activity {
             Page plain = new Page();
             plain.bg = page.bg;
             back.addView(thumb(plain), dp(42), dp(42));
-            String kind = page.bg == null ? "Transparent" : page.bg.length > 1 ? "Gradient" : "Colour";
-            back.addView(text(" Back\n " + kind, 11), new LinearLayout.LayoutParams(0, -2, 1));
+            String kind = T.t(page.bg == null ? "Transparent" : page.bg.length > 1 ? "Gradient" : "Colour");
+            back.addView(text(" Zemin\n " + kind, 11), new LinearLayout.LayoutParams(0, -2, 1));
             back.addView(Ui.round(this, "more", 30, Ui.CHIP, this::backMenu));
             LinearLayout bottom = row();
             bottom.setGravity(Gravity.CENTER);
@@ -525,15 +527,15 @@ public class MainActivity extends Activity {
                 Page p = pages.get(i);
                 LinearLayout r = card(list, p == page);
                 r.addView(thumb(p), dp(60), dp(60));
-                r.addView(text("  Canvas " + (i + 1), 13));
+                r.addView(text("  Tuval " + (i + 1), 13));
                 r.setOnClickListener(v -> show(p));
             }
-            side.addView(pill("+  New canvas", true, this::addCanvas));
+            side.addView(pill("+  Yeni tuval", true, this::addCanvas));
         }
     }
 
     private void item(PopupMenu m, String name, Runnable action) {
-        m.getMenu().add(name).setOnMenuItemClickListener(i -> { action.run(); return true; });
+        m.getMenu().add(T.t(name)).setOnMenuItemClickListener(i -> { action.run(); return true; });
     }
 
     private void layerMenu(View anchor, Layer l) {
@@ -590,12 +592,12 @@ public class MainActivity extends Activity {
 
     private void menu(View anchor) {
         PopupMenu m = new PopupMenu(this, anchor);
-        m.getMenu().add("Save as PNG").setOnMenuItemClickListener(i -> { export(); return true; });
-        m.getMenu().add("New canvas").setOnMenuItemClickListener(i -> { addCanvas(); return true; });
-        m.getMenu().add("Clear canvas").setOnMenuItemClickListener(i -> {
-            new AlertDialog.Builder(this).setMessage("Remove all layers?")
-                    .setPositiveButton("Remove", (a, b) -> { page.snapshot(); page.layers.clear(); drop(); })
-                    .setNegativeButton("Cancel", null).show();
+        m.getMenu().add(T.t("Save as PNG")).setOnMenuItemClickListener(i -> { export(); return true; });
+        m.getMenu().add(T.t("New canvas")).setOnMenuItemClickListener(i -> { addCanvas(); return true; });
+        m.getMenu().add(T.t("Clear canvas")).setOnMenuItemClickListener(i -> {
+            new AlertDialog.Builder(this).setMessage(T.t("Remove all layers?"))
+                    .setPositiveButton(T.t("Remove"), (a, b) -> { page.snapshot(); page.layers.clear(); drop(); })
+                    .setNegativeButton("İptal", null).show();
             return true;
         });
         m.show();
@@ -626,7 +628,7 @@ public class MainActivity extends Activity {
                 replaceImage(target, out);
             } else addImage(b, 800);
         } catch (Exception e) {
-            toast("Could not open the picture");
+            toast(T.t("Could not open the picture"));
         }
     }
 
@@ -647,13 +649,13 @@ public class MainActivity extends Activity {
     // ---------- small view helpers ----------
 
     private int dp(int v) { return Math.round(v * d); }
-    void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    void toast(String s) { Toast.makeText(this, T.t(s), Toast.LENGTH_SHORT).show(); }
     private LinearLayout column() { LinearLayout v = new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); return v; }
     private LinearLayout row() { LinearLayout v = new LinearLayout(this); v.setGravity(Gravity.CENTER_VERTICAL); return v; }
 
     private TextView text(String s, int size) {
         TextView t = new TextView(this);
-        t.setText(s);
+        t.setText(T.t(s));
         t.setTextSize(size);
         t.setTextColor(INK);
         return t;
@@ -710,10 +712,10 @@ public class MainActivity extends Activity {
 
     private void editText(Layer old) {
         EditText input = new EditText(this);
-        input.setHint("Write something");
+        input.setHint("Bir şeyler yaz");
         if (old != null) input.setText(old.text);
-        new AlertDialog.Builder(this).setTitle("Text").setView(input)
-                .setPositiveButton("OK", (a, b) -> {
+        new AlertDialog.Builder(this).setTitle("Yazı").setView(input)
+                .setPositiveButton("Tamam", (a, b) -> {
                     String t = input.getText().toString();
                     if (t.trim().isEmpty()) return;
                     if (old == null) addText(t);
@@ -725,7 +727,7 @@ public class MainActivity extends Activity {
                         redraw();
                     }
                 })
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton("İptal", null).show();
     }
 
     private float textHeight(Layer l) {
@@ -762,7 +764,7 @@ public class MainActivity extends Activity {
         h.addView(r);
         body.addView(h);
         Switch mirror = new Switch(this);
-        mirror.setText("Reflection");
+        mirror.setText("Yansıma");
         mirror.setChecked(l.reflection);
         mirror.setOnCheckedChangeListener((v, c) -> { l.reflection = c; editor.invalidate(); });
         body.addView(mirror);
@@ -773,14 +775,14 @@ public class MainActivity extends Activity {
     }
 
     private void quotes() {
-        String[] q = {"Simplicity is the soul of design", "Make it happen", "Dream big, start small",
+        String[] q = {"Sadelik tasarımın ruhudur", "Hayalini gerçeğe dönüştür", "Büyük düşün, küçük başla",
                 "Her g\u00fcn yeni bir ba\u015flang\u0131\u00e7", "Hayal et, tasarla, payla\u015f", "Az, \u00e7oktur"};
-        new AlertDialog.Builder(this).setTitle("Quotes").setItems(q, (d, i) -> addText(q[i])).show();
+        new AlertDialog.Builder(this).setTitle("Sözler").setItems(q, (d, i) -> addText(q[i])).show();
     }
 
     private void stickers() {
         String[] e = {"\u2b50", "\u2764\ufe0f", "\ud83d\udd25", "\ud83c\udf89", "\ud83c\udf84", "\ud83e\udd8c", "\ud83c\udf81", "\u2744\ufe0f", "\ud83d\ude0e", "\ud83d\ude80", "\ud83c\udf3f", "\ud83d\udcf7"};
-        new AlertDialog.Builder(this).setTitle("Stickers").setItems(e, (d, i) -> {
+        new AlertDialog.Builder(this).setTitle("Çıkartmalar").setItems(e, (d, i) -> {
             Bitmap b = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             p.setTextSize(240);
@@ -797,6 +799,15 @@ public class MainActivity extends Activity {
         l.w = b.getWidth() * k;
         l.h = b.getHeight() * k;
         insert(l);
+    }
+
+    /** For edited copies of the same picture: the layer keeps its size even if the copy has fewer pixels. */
+    void replaceKeepingSize(Layer l, Bitmap b) {
+        float w = l.w, h = l.h;
+        replaceImage(l, b);
+        l.w = w;
+        l.h = h;
+        redraw();
     }
 
     /** New picture for a layer; the old one stays in the undo history. */
@@ -921,7 +932,7 @@ public class MainActivity extends Activity {
     private void blendDialog(Layer l) {
         String[] names = {"Normal", "Multiply", "Screen", "Overlay", "Darken", "Lighten", "Color Dodge", "Color Burn",
                 "Hard Light", "Soft Light", "Difference", "Exclusion", "Hue", "Saturation", "Color", "Luminosity"};
-        new AlertDialog.Builder(this).setTitle("Layer blend mode").setItems(names, (d, i) -> {
+        new AlertDialog.Builder(this).setTitle("Karışım Modu").setItems(T.all(names), (d, i) -> {
             page.snapshot();
             String mode = i == 0 ? "Normal" : names[i].toUpperCase(java.util.Locale.US).replace(' ', '_');
             l.blend = mode;

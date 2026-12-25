@@ -219,7 +219,7 @@ final class DrawScreen {
 
     private Switch toggle(String label, boolean on, java.util.function.Consumer<Boolean> set) {
         Switch s = new Switch(a);
-        s.setText(label);
+        s.setText(T.t(label));
         s.setChecked(on);
         s.setPadding(0, dp(10), 0, dp(10));
         s.setOnCheckedChangeListener((v, c) -> set.accept(c));
@@ -241,7 +241,7 @@ final class DrawScreen {
     private void brushes() {
         LinearLayout current = Ui.row(a);
         current.addView(preview(brush, Color.BLACK), dp(150), dp(58));
-        current.addView(Ui.text(a, "  " + BRUSHES[brush][0] + "\n  " + BRUSHES[brush][1], 13),
+        current.addView(Ui.text(a, "  " + T.t((String) BRUSHES[brush][0]) + "\n  " + T.t((String) BRUSHES[brush][1]), 13),
                 new LinearLayout.LayoutParams(0, -2, 1));
         current.addView(Ui.round(a, "sliders", 44, Ui.CHIP, v -> settings()));
         panel.addView(current);

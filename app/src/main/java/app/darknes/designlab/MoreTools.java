@@ -37,7 +37,7 @@ final class MoreTools {
         s.work.addView(v);
         if (modes.length > 1) s.chips(modes, i -> mode[0] = i);
         s.slider("Brush size", 5, 200, size[0], p -> size[0] = p);
-        s.done = () -> a.replaceImage(l, work);
+        s.done = () -> a.replaceKeepingSize(l, work);
         s.show();
     }
 
@@ -138,7 +138,7 @@ final class MoreTools {
         if (kind.equals("replace"))
             s.chips(new String[]{"Red", "Blue", "Green", "Orange", "Purple", "Black", "White"}, i -> { choice[0] = i; apply.run(); });
         s.slider("Tolerance", 5, 300, tolerance[0], p -> { tolerance[0] = p; apply.run(); });
-        s.done = () -> a.replaceImage(l, v.bitmap);
+        s.done = () -> a.replaceKeepingSize(l, v.bitmap);
         s.show();
     }
 
@@ -150,15 +150,15 @@ final class MoreTools {
         BoardView v = new BoardView(a, op.apply(src, start));
         s.work.addView(v);
         s.slider(label, min, max, start, p -> { v.bitmap = op.apply(src, p); v.invalidate(); });
-        s.done = () -> a.replaceImage(l, v.bitmap);
+        s.done = () -> a.replaceKeepingSize(l, v.bitmap);
         s.show();
     }
 
     static void watermark(MainActivity a, Layer l) {
         EditText input = new EditText(a);
         input.setText("DesignLab");
-        new AlertDialog.Builder(a).setTitle("Watermark").setView(input)
-                .setPositiveButton("Add", (d, i) -> {
+        new AlertDialog.Builder(a).setTitle("Filigran").setView(input)
+                .setPositiveButton("Ekle", (d, i) -> {
                     Bitmap out = l.image.copy(Bitmap.Config.ARGB_8888, true);
                     Canvas c = new Canvas(out);
                     Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -173,7 +173,7 @@ final class MoreTools {
                         for (float x = -reach / 2; x < reach; x += Math.max(20, step)) c.drawText(t, x, y, p);
                     a.replaceImage(l, out);
                 })
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton("İptal", null).show();
     }
 
     /** Tap points; Done turns the smooth closed curve through them into a layer. */
@@ -245,11 +245,11 @@ final class MoreTools {
         LinearLayout v = new LinearLayout(a);
         v.setOrientation(LinearLayout.VERTICAL);
         EditText cells = new EditText(a);
-        cells.setHint("One row per line, cells separated by ;");
-        cells.setText("Name;Price\nCoffee;40\nTea;25");
+        cells.setHint(T.t("One row per line, cells separated by ;"));
+        cells.setText("Ürün;Fiyat\nKahve;40\nÇay;25");
         v.addView(cells);
-        new AlertDialog.Builder(a).setTitle("Table").setView(v)
-                .setPositiveButton("Add", (d, i) -> {
+        new AlertDialog.Builder(a).setTitle("Tablo").setView(v)
+                .setPositiveButton("Ekle", (d, i) -> {
                     String[] rows = cells.getText().toString().split("\n");
                     int cols = 1;
                     for (String r : rows) cols = Math.max(cols, r.split(";", -1).length);
@@ -273,6 +273,6 @@ final class MoreTools {
                     for (int y = 0; y <= rows.length; y++) c.drawLine(0, y * ch, b.getWidth(), y * ch, p);
                     a.addImage(b, 800);
                 })
-                .setNegativeButton("Cancel", null).show();
+                .setNegativeButton("İptal", null).show();
     }
 }

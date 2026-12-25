@@ -51,7 +51,7 @@ final class Ui {
 
     static TextView text(Context c, String s, int size) {
         TextView t = new TextView(c);
-        t.setText(s);
+        t.setText(T.t(s));
         t.setTextSize(size);
         t.setTextColor(INK);
         return t;
@@ -97,7 +97,7 @@ final class Ui {
             LinearLayout cell = row(c);
             cell.setGravity(Gravity.CENTER);
             if (icons != null) cell.addView(icon(c, icons[i]), dp(c, 20), dp(c, 20));
-            TextView t = text(c, (icons != null ? "  " : "") + names[i], 13);
+            TextView t = text(c, (icons != null ? "  " : "") + T.t(names[i]), 13);
             t.setSingleLine();
             cell.addView(t);
             cell.setOnClickListener(v -> { paint.accept(k); pick.accept(k); });
@@ -120,29 +120,30 @@ final class Ui {
     static LinearLayout slider(Context c, String label, int min, int max, int value, IntConsumer set) {
         LinearLayout box = column(c);
         LinearLayout head = row(c);
-        head.addView(text(c, label, 14), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView chip = text(c, String.valueOf(value), 12);
+        head.addView(text(c, label, 13), new LinearLayout.LayoutParams(0, -2, 1));
+        TextView chip = text(c, String.valueOf(value), 11);
         chip.setBackground(round(c, LIGHT, 14));
-        chip.setPadding(dp(c, 11), dp(c, 3), dp(c, 11), dp(c, 3));
+        chip.setPadding(dp(c, 8), dp(c, 1), dp(c, 8), dp(c, 1));
         head.addView(chip);
         box.addView(head);
         int[] v = {Math.max(min, Math.min(max, value))};
         View track = new View(c) {
             final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(Canvas canvas) {
-                float w = getWidth(), mid = getHeight() / 2f, half = dp(c, 8), pad = dp(c, 3);
-                float x = pad + (w - 2 * pad) * (v[0] - min) / Math.max(1, max - min), gap = dp(c, 6);
+                float w = getWidth(), mid = getHeight() / 2f, half = dp(c, 2), pad = dp(c, 9);
+                float x = pad + (w - 2 * pad) * (v[0] - min) / Math.max(1, max - min);
+                p.setColor(LINE);
+                canvas.drawRoundRect(pad, mid - half, w - pad, mid + half, half, half, p);
                 p.setColor(GREEN);
-                if (x - gap > 0) canvas.drawRoundRect(0, mid - half, x - gap, mid + half, half / 2, half / 2, p);
-                p.setColor(LIGHT);
-                if (x + gap < w) canvas.drawRoundRect(x + gap, mid - half, w, mid + half, half / 2, half / 2, p);
-                p.setColor(GREEN);
-                canvas.drawCircle(w - half, mid, dp(c, 2), p);
-                canvas.drawRoundRect(x - dp(c, 2), mid - dp(c, 16), x + dp(c, 2), mid + dp(c, 16), dp(c, 2), dp(c, 2), p);
+                canvas.drawRoundRect(pad, mid - half, x, mid + half, half, half, p);
+                canvas.drawCircle(x, mid, dp(c, 8), p);
+                p.setColor(0xFFFFFFFF);
+                canvas.drawCircle(x, mid, dp(c, 3), p);
             }
             @Override public boolean onTouchEvent(MotionEvent e) {
                 if (e.getActionMasked() == MotionEvent.ACTION_DOWN) getParent().requestDisallowInterceptTouchEvent(true);
-                int n = min + Math.round((max - min) * Math.max(0, Math.min(1, e.getX() / getWidth())));
+                float pad = dp(c, 9);
+                int n = min + Math.round((max - min) * Math.max(0, Math.min(1, (e.getX() - pad) / (getWidth() - 2 * pad))));
                 if (n != v[0] && e.getActionMasked() != MotionEvent.ACTION_CANCEL) {
                     v[0] = n;
                     chip.setText(String.valueOf(n));
@@ -155,18 +156,18 @@ final class Ui {
         LinearLayout line = row(c);
         for (int side = 0; side < 2; side++) {
             final int step = side == 0 ? -1 : 1;
-            ImageView b = round(c, side == 0 ? "minus" : "plus", 36, CHIP, x -> {
+            ImageView b = round(c, side == 0 ? "minus" : "plus", 26, Color.TRANSPARENT, x -> {
                 v[0] = Math.max(min, Math.min(max, v[0] + step));
                 chip.setText(String.valueOf(v[0]));
                 set.accept(v[0]);
                 track.invalidate();
             });
-            if (side == 1) line.addView(track, new LinearLayout.LayoutParams(0, dp(c, 36), 1));
+            if (side == 1) line.addView(track, new LinearLayout.LayoutParams(0, dp(c, 30), 1));
             line.addView(b);
         }
-        ((LinearLayout.LayoutParams) track.getLayoutParams()).setMargins(dp(c, 8), 0, dp(c, 8), 0);
+        ((LinearLayout.LayoutParams) track.getLayoutParams()).setMargins(dp(c, 2), 0, dp(c, 2), 0);
         box.addView(line);
-        box.setPadding(0, dp(c, 6), 0, dp(c, 6));
+        box.setPadding(0, dp(c, 4), 0, dp(c, 2));
         return box;
     }
 
@@ -299,7 +300,7 @@ final class Ui {
             }));
         }
         new AlertDialog.Builder(c).setView(v)
-                .setPositiveButton("OK", (d, w) -> done.accept(Color.HSVToColor(hsv)))
-                .setNegativeButton("Cancel", null).show();
+                .setPositiveButton("Tamam", (d, w) -> done.accept(Color.HSVToColor(hsv)))
+                .setNegativeButton("İptal", null).show();
     }
 }
