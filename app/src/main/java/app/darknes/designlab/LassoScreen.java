@@ -10,7 +10,7 @@ import java.util.ArrayList;
 
 /** Selection like a magnetic lasso: the line sticks to edges, then the inside can be cut, copied or deleted. */
 final class LassoScreen {
-    private static final int MAGNET = 0, FREE = 1, STRAIGHT = 2;
+    private static final int MAGNET = 0, FREE = 1, STRAIGHT = 2, DELETE = 3;
     private static final int CUT = 0, COPY = 1, ERASE = 2, KEEP = 3;
 
     private final MainActivity a;
@@ -21,11 +21,18 @@ final class LassoScreen {
     private final BoardView view;
     private final LinearLayout options;
     private final ArrayList<int[]> done = new ArrayList<>();            // fixed pieces of the outline
-    private final ArrayDeque<int[]> marks = new ArrayDeque<>();         // {pieces, anchor, first} before each step
+    private final ArrayDeque<Step> marks = new ArrayDeque<>();          // the outline before each change
+    private static final class Step {
+        final ArrayList<int[]> pieces;
+        final int anchor, first;
+        final boolean closed;
+        Step(LassoScreen s) { pieces = new ArrayList<>(s.done); anchor = s.anchor; first = s.first; closed = s.closed; }
+    }
     private int[] live;
     private int first = -1, anchor = -1, mode = MAGNET, grip = 14, feather = 1;
     private boolean closed, above = true, moved;
-    private int[] atDown;
+    private Step atDown;
+    private int stepsAtDown;
     private float fx = -1, fy, downX, downY;
 
     static void open(MainActivity a, Layer l) { new LassoScreen(a, l); }
@@ -55,13 +62,15 @@ final class LassoScreen {
         options.removeAllViews();
         s.into = options;
         if (!closed) {
-            String[] names = {"Mıknatıs", "Serbest", "Düz çizgi"};
+            String[] names = {"Mıknatıs", "Serbest", "Düz çizgi", "Çizgi sil"};
             for (int i = 0; i < names.length; i++) if (i == mode) names[i] = "✓ " + names[i];
             s.chips(names, i -> { mode = i; fill(); });
             options.addView(s.text(mode == MAGNET ? "Parmağını kenar boyunca gezdir, çizgi kenara yapışır. Başlangıç noktasına gelince seçim kapanır."
                     : mode == FREE ? "Kesmek istediğin yerin çevresini serbestçe çiz."
+                    : mode == DELETE ? "Yanlış giden çizgiye dokun: ondan önceki odak noktasına kadar silinir. Sonra başka bir modla devam et."
                     : "Köşelere dokun. Başlangıç noktasına dokununca seçim kapanır.", 12));
             if (mode == MAGNET) s.slider("Yapışma genişliği", 2, 40, grip, v -> grip = v);
+            s.chips(new String[]{"⌫  Son noktayı sil"}, i -> dropLast());
             s.chips(new String[]{"Seçimi kapat", above ? "✓ İmleç parmağın üstünde" : "İmleç parmağın üstünde"}, i -> {
                 if (i == 0) close();
                 else { above = !above; fill(); }
@@ -71,6 +80,7 @@ final class LassoScreen {
             action("✂  Kes (yeni katmana al)", true, () -> apply(CUT));
             action("Kopyala (yeni katman)", false, () -> apply(COPY));
             action("Bu alana desen giydir", false, this::dress);
+            action("Çizgiyi düzelt", false, () -> { mode = DELETE; remember(); closed = false; fill(); view.invalidate(); });
             action("Seçilen yeri sil", false, () -> apply(ERASE));
             action("Yalnız seçilen kalsın", false, () -> apply(KEEP));
             s.slider("Kenar yumuşatma", 0, 20, feather, v -> feather = v);
@@ -86,19 +96,61 @@ final class LassoScreen {
 
     // ---------- the outline ----------
 
-    private void remember() { marks.push(new int[]{done.size(), anchor, first}); }
+    private void remember() { marks.push(new Step(this)); }
 
-    private void restore(int[] m) {
-        while (done.size() > m[0]) done.remove(done.size() - 1);
-        anchor = m[1];
-        first = m[2];
+    private void restore(Step m) {
+        done.clear();
+        done.addAll(m.pieces);
+        anchor = m.anchor;
+        first = m.first;
+        closed = m.closed;
         live = null;
+    }
+
+    /** Keeps the outline up to the anchor before the tapped spot; a tap on an anchor keeps up to that anchor. */
+    private void cutBack(float x, float y) {
+        if (first < 0) return;
+        float reach = s.dp(28) / view.scale();
+        int keep = -1;
+        double best = reach;
+        for (int k = 0; k < done.size(); k++) {          // anchors first: they are what one aims at
+            int i = done.get(k)[done.get(k).length - 1];
+            double d = Math.hypot(x - i % wire.w, y - i / wire.w);
+            if (d < best * .7) { best = d; keep = k + 1 == done.size() && closed ? k : k + 1; }
+        }
+        double atStart = Math.hypot(x - first % wire.w, y - first / wire.w);
+        if (atStart < best * .7) { best = atStart; keep = 0; }
+        if (keep < 0) {
+            best = reach;
+            for (int k = 0; k < done.size(); k++)
+                for (int i : done.get(k)) {
+                    double d = Math.hypot(x - i % wire.w, y - i / wire.w);
+                    if (d < best) { best = d; keep = k; }
+                }
+        }
+        if (keep < 0) { a.toast("Silmek için çizginin üstüne dokun"); return; }
+        if (keep >= done.size() && !closed) return;      // the last anchor: nothing after it
+        remember();
+        while (done.size() > keep) done.remove(done.size() - 1);
+        anchor = done.isEmpty() ? first : done.get(done.size() - 1)[done.get(done.size() - 1).length - 1];
+        closed = false;
+        fill();
+        view.invalidate();
+    }
+
+    private void dropLast() {
+        if (done.isEmpty()) { clear(); return; }
+        remember();
+        done.remove(done.size() - 1);
+        anchor = done.isEmpty() ? first : done.get(done.size() - 1)[done.get(done.size() - 1).length - 1];
+        closed = false;
+        fill();
+        view.invalidate();
     }
 
     private void stepBack() {
         if (marks.isEmpty()) return;
         restore(marks.pop());
-        closed = false;
         fill();
         view.invalidate();
     }
@@ -156,12 +208,18 @@ final class LassoScreen {
 
     private void touch(int action, float x, float y) {
         if (closed) return;
+        if (mode == DELETE) {                       // taps land where the finger is
+            if (action == MotionEvent.ACTION_DOWN) { downX = x; downY = y; }
+            else if (action == MotionEvent.ACTION_UP && Math.hypot(x - downX, y - downY) * view.scale() < s.dp(12)) cutBack(x, y);
+            return;
+        }
         if (above) y -= s.dp(56) / view.scale();
         if (action == MotionEvent.ACTION_DOWN) {
             moved = false;
             downX = x;
             downY = y;
-            atDown = new int[]{done.size(), anchor, first, marks.size()};
+            atDown = new Step(this);
+            stepsAtDown = marks.size();
             if (first < 0) {
                 remember();
                 first = anchor = aim(x, y);
@@ -170,7 +228,7 @@ final class LassoScreen {
         if (action == MotionEvent.ACTION_CANCEL) {                  // a second finger: forget this touch
             if (atDown != null) {
                 restore(atDown);
-                while (marks.size() > atDown[3]) marks.pop();
+                while (marks.size() > stepsAtDown) marks.pop();
                 atDown = null;
             }
             fx = -1;
@@ -238,7 +296,7 @@ final class LassoScreen {
         c.drawPath(path, p);
         p.setPathEffect(null);
         p.setStyle(Paint.Style.FILL);
-        for (int[] piece : done) dot(c, m, p, piece[piece.length - 1], s.dp(3));
+        for (int[] piece : done) dot(c, m, p, piece[piece.length - 1], s.dp(mode == DELETE ? 6 : 3));
         dot(c, m, p, first, s.dp(7));
         if (fx < 0) return;
         float[] at = {fx, fy};

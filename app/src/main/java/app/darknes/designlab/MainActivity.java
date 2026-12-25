@@ -190,6 +190,11 @@ public class MainActivity extends Activity {
                 tool("text", "Style", this::textPanel);
                 tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
             } else if (!picture) tool("edit", "Edit", this::shapePanel);
+            onPicture(l, "enhance", "Sharpen", x -> Studio.sharpen(this, x));
+            onPicture(l, "face", "Skin Retouch", x -> Studio.skin(this, x));
+            onPicture(l, "heal", "Remove Object", x -> Studio.remove(this, x));
+            onPicture(l, "shadow", "Cast Shadow", x -> Studio.shadow(this, x));
+            onPicture(l, "text", "Text Behind", x -> Studio.textBehind(this, x));
             onPicture(l, "lasso", "Magnetic Cut", x -> LassoScreen.open(this, x));
             onPicture(l, "fabric", "Pattern Dress", x -> PatternScreen.open(this, x, null));
             onPicture(l, "bg_ai", "BG R. Auto", x -> CutoutScreen.open(this, x, CutoutScreen.AUTO));
@@ -274,7 +279,7 @@ public class MainActivity extends Activity {
             tool("image", "Import", this::pick);
             tool("sticker", "Stickers", () -> Stickers.show(this));
             tool("draw", "Draw", () -> DrawScreen.open(this));
-            tool("bezier", "Bezier", () -> MoreTools.bezier(this));
+            tool("bezier", "Pen", () -> MoreTools.bezier(this));
             tool("arrow", "Arrow", () -> { Layer n = new Layer(); n.shape = "arrow"; n.fill = new int[]{GREEN}; n.h = 260; insert(n); });
             tool("merge", "Flatten all", this::flatten);
             if (clipboard != null) tool("paste", "Paste", () -> insert(clipboard.copy()));
@@ -1045,6 +1050,49 @@ public class MainActivity extends Activity {
     float textSize(Layer l) { return 100 * l.h / textHeight(l); }
 
     void refreshCanvas() { redraw(); }
+
+    /** A new layer directly below another. */
+    void putUnder(Layer above, Layer l) {
+        page.snapshot();
+        page.layers.add(Math.max(0, page.layers.indexOf(above)), l);
+        editor.selected = l;
+        panel.removeAllViews();
+        refresh();
+        redraw();
+    }
+
+    /** Photo, then the words, then the cut-out subject again, and an outline of the words on top of all. */
+    void stackText(Layer photo, Bitmap cut, String words) {
+        page.snapshot();
+        Layer t = new Layer();
+        t.shape = "text";
+        t.text = words;
+        t.font = "sans-serif-condensed";
+        t.fill = new int[]{0xFFFFFFFF};
+        Render.fit(t, 100);
+        float k = photo.w * .92f / t.w;
+        t.w *= k;
+        t.h *= k;
+        t.cx = photo.cx;
+        t.cy = photo.cy - photo.h * .12f;
+        Layer subject = photo.copy();
+        subject.image = cut;
+        subject.shadow = false;
+        subject.strokeWidth = 0;
+        Layer line = t.copy();
+        line.fill = new int[]{0x00FFFFFF};              // only the outline shows in front
+        line.stroke = new int[]{0xFFFFFFFF};
+        line.strokeWidth = 3;
+        int at = page.layers.indexOf(photo) + 1;
+        page.layers.add(at, t);
+        page.layers.add(at + 1, subject);
+        page.layers.add(at + 2, line);
+        editor.selected = t;
+        panel.removeAllViews();
+        refresh();
+        redraw();
+        toast("Yazıyı taşırsan çerçeve katmanını da aynı yere getir; istemezsen Katmanlar'dan sil");
+    }
 
     /** Result of a selection: a new piece above the layer, a new picture for it, or a replacement for it. */
     void useSelection(Layer l, Layer added, Bitmap rest, Layer instead) {

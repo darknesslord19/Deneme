@@ -30,6 +30,12 @@ final class Ui {
             {0xFFC31432, 0xFF240B36, 2}, {0xFFBF953F, 0xFFFCF6BA, 2}, {0xFFD7D2CC, 0xFF304352, 1},
             {0xFF00C6FF, 0xFF0072FF, 1}, {0xFFF4D03F, 0xFF16A085, 2}, {0xFFFF0099, 0xFF493240, 0},
             {0xFF3E5151, 0xFFDECBA4, 1}};
+    /** Ready colour families, dark to light. */
+    static final int[][] PALETTES = {
+            {0xFF211B1A, 0xFF382A28, 0xFF60433D, 0xFF916B60, 0xFFC1A094, 0xFFE8D8CE},
+            {0xFF17251F, 0xFF344B3A, 0xFF65745A, 0xFFA6A078, 0xFFD6C99A, 0xFFF1EBDD},
+            {0xFF1D1015, 0xFF421B29, 0xFF702B40, 0xFFA64C61, 0xFFD28B96, 0xFFF1DDE0},
+            {0xFF111522, 0xFF1E263B, 0xFF303D59, 0xFF536684, 0xFF98A9C4, 0xFFDCE3EF}};
     static final String[] KINDS = {"Linear", "Vertical", "Diagonal", "Radial", "Radial top", "Radial side", "Angle"};
 
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
@@ -229,6 +235,27 @@ final class Ui {
             line.addView(add);
             ((LinearLayout.LayoutParams) add.getLayoutParams()).leftMargin = dp(c, 8);
             content.addView(line);
+            // the palettes: one pill per family, in a single row that scrolls
+            HorizontalScrollView families = new HorizontalScrollView(c);
+            families.setHorizontalScrollBarEnabled(false);
+            LinearLayout fr = row(c);
+            int[][] blends = {{0, 2}, {1, 3}, {2, 4}, {3, 5}, {0, 4}, {1, 5}};
+            for (int[] family : PALETTES) {
+                LinearLayout pill = row(c);
+                pill.setBackground(round(c, CHIP, 30));
+                pill.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 6));
+                for (int i = 0; i < family.length; i++) {
+                    int[] value = grad ? new int[]{family[blends[i][0]], family[blends[i][1]], 1} : new int[]{family[i]};
+                    boolean on = java.util.Arrays.equals(value, now[0]);
+                    pill.addView(dot(c, value, on, v -> { now[0] = value.clone(); set.accept(value.clone()); fill[0].run(); }));
+                }
+                LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-2, -2);
+                fp.rightMargin = dp(c, 8);
+                fr.addView(pill, fp);
+            }
+            families.addView(fr);
+            content.addView(families);
+            ((LinearLayout.LayoutParams) families.getLayoutParams()).topMargin = dp(c, 8);
             if (!grad) return;
             HorizontalScrollView tiles = new HorizontalScrollView(c);
             tiles.setHorizontalScrollBarEnabled(false);

@@ -253,7 +253,7 @@ final class Render {
             }
             paintColors(p, l.fill, l.w, l.h);
             p.setAlpha(Math.round(l.opacity * 2.55f));
-            c.drawPath(path, p);
+            if (l.fill.length > 1 || (l.fill[0] >>> 24) != 0) c.drawPath(path, p);     // a clear fill leaves only the outline
             Stroke.draw(c, l, path, Math.round(l.opacity * 2.55f));
         } else {
             p.setAlpha(Math.round(l.opacity * 2.55f));

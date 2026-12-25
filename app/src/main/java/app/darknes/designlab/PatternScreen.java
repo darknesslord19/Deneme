@@ -13,7 +13,7 @@ import java.util.concurrent.Executors;
 
 /** Dresses a part of a photo in a pattern that follows the folds of the cloth. */
 final class PatternScreen {
-    private static final int TAP = 0, PAINT = 1, WIPE = 2;
+    private static final int TAP = 0, PAINT = 1, WIPE = 2, COLOR_ADD = 3, COLOR_WIPE = 4;
     private static final String[] TABS = {"Alan", "Desen", "Kumaş"};
 
     private final MainActivity a;
@@ -36,6 +36,10 @@ final class PatternScreen {
     private float lx, ly, downX, downY;
     private byte[] before;
     private int[] moveFrom;
+    private final int[] photo;
+    private int sense = 22, target;
+    private boolean above = true;
+    private float fx = -1, fy;
 
     /** area: what to dress, as alpha in any size, or null to choose it here. */
     static void open(MainActivity a, Layer l, Bitmap area) { new PatternScreen(a, l, area); }
@@ -47,7 +51,8 @@ final class PatternScreen {
         picture = Fx.fitInside(l.image, 900).copy(Bitmap.Config.ARGB_8888, false);
         w = picture.getWidth();
         h = picture.getHeight();
-        fabric = new Fabric(Fx.pixels(picture), w, h);
+        photo = Fx.pixels(picture);
+        fabric = new Fabric(photo, w, h);
         mask = new byte[w * h];
         if (area != null) {
             int[] px = Fx.pixels(Bitmap.createScaledBitmap(area, w, h, true));
@@ -60,6 +65,7 @@ final class PatternScreen {
         view.zoomable = true;
         view.margin = .94f;
         view.touch = this::touch;
+        view.overlay = this::overlay;
         s.work.addView(view);
         s.headButton("undo", this::stepBack);
         options = s.column();
@@ -78,13 +84,18 @@ final class PatternScreen {
         tabs[tab] = "✓ " + tabs[tab];
         s.chips(tabs, i -> { tab = i; fill(); });
         if (tab == 0) {
-            String[] tools = {"Dokunarak seç", "Fırçayla ekle", "Fırçayla sil"};
+            String[] tools = {"Dokunarak seç", "Fırçayla ekle", "Fırçayla sil", "Hassas giydir", "Hassas sil"};
             tools[tool] = "✓ " + tools[tool];
             s.chips(tools, i -> { tool = i; fill(); });
             options.addView(s.text(tool == TAP ? "Kumaşa dokun. Eksik kalan kıvrımlara bir daha dokun."
+                    : tool >= COLOR_ADD ? "Dairenin ortasını istediğin renge koy ve gezdir: daire içinde yalnız o renk " + (tool == COLOR_ADD ? "giydirilir." : "silinir.")
                     : "Parmağınla boya. İki parmakla yakınlaştır.", 12));
             if (tool == TAP) s.slider("Tolerans", 5, 70, tolerance, v -> tolerance = v);
-            else s.slider("Fırça boyutu", 4, 120, size, v -> size = v);
+            else {
+                s.slider(tool >= COLOR_ADD ? "Daire boyutu" : "Fırça boyutu", 4, 120, size, v -> size = v);
+                if (tool >= COLOR_ADD) s.slider("Renk hassasiyeti", 2, 80, sense, v -> sense = v);
+                s.chips(new String[]{above ? "✓ Daire parmağın üstünde" : "Daire parmağın üstünde"}, i -> { above = !above; fill(); });
+            }
             s.chips(new String[]{"Seçimi temizle"}, i -> {
                 remember(mask.clone());
                 java.util.Arrays.fill(mask, (byte) 0);
@@ -184,13 +195,21 @@ final class PatternScreen {
         draw();
     }
 
+    private boolean brushing() { return tab == 0 && tool != TAP; }
+
     private void touch(int action, float x, float y) {
+        if (brushing()) {
+            if (above) y -= s.dp(56) / view.scale();
+            fx = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL ? -1 : x;
+            fy = y;
+        }
         if (action == MotionEvent.ACTION_DOWN) {
             downX = lx = x;
             downY = ly = y;
             moved = false;
             before = tab == 0 && tool != TAP ? mask.clone() : null;
             moveFrom = tab == 1 ? o.clone() : null;
+            if (tool >= COLOR_ADD) target = photo[Math.max(0, Math.min(h - 1, (int) y)) * w + Math.max(0, Math.min(w - 1, (int) x))];
             if (before != null) brush(x, y, x, y);
             return;
         }
@@ -227,14 +246,47 @@ final class PatternScreen {
         float r = Math.max(1, s.dp(size) / 2f / view.scale());
         float length = (float) Math.hypot(x1 - x0, y1 - y0);
         int steps = 1 + (int) (length / Math.max(1, r / 3));
-        byte value = (byte) (tool == PAINT ? 255 : 0);
+        boolean add = tool == PAINT || tool == COLOR_ADD;
+        byte value = (byte) (add ? 255 : 0);
         for (int k = 0; k <= steps; k++) {
             float cx = x0 + (x1 - x0) * k / steps, cy = y0 + (y1 - y0) * k / steps;
             for (int y = Math.max(0, (int) (cy - r)); y <= Math.min(h - 1, (int) (cy + r)); y++)
                 for (int x = Math.max(0, (int) (cx - r)); x <= Math.min(w - 1, (int) (cx + r)); x++)
-                    if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) mask[y * w + x] = value;
+                    if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r
+                            && (tool < COLOR_ADD || Matte.distance(photo[y * w + x], target) <= sense)) mask[y * w + x] = value;
         }
         draw();
+    }
+
+    /** The brush circle and a magnifier, so the finger does not hide the edge. */
+    private void overlay(Canvas c, Matrix m) {
+        if (fx < 0 || !brushing()) return;
+        float[] at = {fx, fy};
+        m.mapPoints(at);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(s.dp(2));
+        p.setColor(tool == PAINT || tool == COLOR_ADD ? Ui.GREEN : 0xFFE0533F);
+        int ring = p.getColor();
+        float r = s.dp(size) / 2f;
+        c.drawCircle(at[0], at[1], r, p);
+        c.drawLine(at[0] - s.dp(5), at[1], at[0] + s.dp(5), at[1], p);
+        c.drawLine(at[0], at[1] - s.dp(5), at[0], at[1] + s.dp(5), p);
+        float big = s.dp(56), cx = at[0] < view.getWidth() / 2f ? view.getWidth() - big - s.dp(10) : big + s.dp(10), cy = big + s.dp(10);
+        Path lens = new Path();
+        lens.addCircle(cx, cy, big, Path.Direction.CW);
+        c.save();
+        c.clipPath(lens);
+        c.drawColor(0xFFCCCCCC);
+        float k = view.scale() * 2;
+        c.translate(cx - fx * k, cy - fy * k);
+        c.scale(k, k);
+        c.drawBitmap(preview, 0, 0, new Paint(Paint.FILTER_BITMAP_FLAG));
+        c.restore();
+        p.setColor(ring);
+        c.drawCircle(cx, cy, r * 2, p);
+        p.setColor(Color.WHITE);
+        c.drawCircle(cx, cy, big, p);
     }
 
     /** The dressed cloth becomes its own layer on top; the photo underneath stays as it was. */

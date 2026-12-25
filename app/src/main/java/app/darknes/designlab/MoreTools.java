@@ -177,27 +177,39 @@ final class MoreTools {
     }
 
     /** Tap points; Done turns the smooth closed curve through them into a layer. */
+    /** Pen: points joined by a smooth curve, drawn with a line whose width can change along the way. */
     static void bezier(MainActivity a) {
-        Screen s = new Screen(a, "bezier", "Bezier");
+        Screen s = new Screen(a, "bezier", "Kalem");
+        Bitmap under = a.canvasPicture(Page.SIZE);
         Bitmap board = Bitmap.createBitmap(Page.SIZE, Page.SIZE, Bitmap.Config.ARGB_8888);
         ArrayList<float[]> pts = new ArrayList<>();
         int[] held = {-1};
+        int[] color = {0xFF000000};
+        int[] o = {36, 1, 0, 0};                 // width, profile, closed, filled
+        String[] profiles = {"Düz", "İki ucu sivri", "Başı sivri", "Sonu sivri", "Dalgalı", "Ortası ince"};
         Runnable draw = () -> {
             board.eraseColor(0);
             Canvas c = new Canvas(board);
+            Paint under2 = new Paint();
+            under2.setAlpha(110);
+            c.drawBitmap(under, 0, 0, under2);
+            stroke(c, pts, o, color[0]);
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setColor(MainActivity.GREEN);
-            if (pts.size() > 2) c.drawPath(curve(pts), p);
-            p.setColor(Color.BLACK);
-            for (float[] q : pts) c.drawCircle(q[0], q[1], 16, p);
+            for (float[] q : pts) {
+                p.setColor(Color.WHITE);
+                c.drawCircle(q[0], q[1], 17, p);
+                p.setColor(Ui.GREEN);
+                c.drawCircle(q[0], q[1], 11, p);
+            }
         };
         BoardView v = new BoardView(a, board);
         v.margin = .96f;
+        v.zoomable = true;
         v.touch = (action, x, y) -> {
             if (action == MotionEvent.ACTION_DOWN) {
                 held[0] = -1;
                 for (int i = 0; i < pts.size(); i++)
-                    if (Math.hypot(x - pts.get(i)[0], y - pts.get(i)[1]) < 50) held[0] = i;
+                    if (Math.hypot(x - pts.get(i)[0], y - pts.get(i)[1]) < 44) held[0] = i;
                 if (held[0] < 0) { pts.add(new float[]{x, y}); held[0] = pts.size() - 1; }
             } else if (action == MotionEvent.ACTION_MOVE && held[0] >= 0) {
                 pts.get(held[0])[0] = x;
@@ -206,38 +218,84 @@ final class MoreTools {
             draw.run();
         };
         s.work.addView(v);
-        s.controls.addView(s.text("Tap to add points, drag to move them.", 13));
-        s.chips(new String[]{"Undo point", "Clear"}, i -> {
+        s.controls.addView(s.text("Nokta eklemek için dokun, taşımak için sürükle.", 12));
+        s.chips(new String[]{"Son noktayı sil", "Temizle", "Açık / kapalı", "İçini doldur"}, i -> {
+            if (i == 0 && !pts.isEmpty()) pts.remove(pts.size() - 1);
             if (i == 1) pts.clear();
-            else if (!pts.isEmpty()) pts.remove(pts.size() - 1);
+            if (i == 2) o[2] ^= 1;
+            if (i == 3) { o[3] ^= 1; if (o[3] == 1) o[2] = 1; }
             draw.run();
             v.invalidate();
         });
+        s.chips(profiles, i -> { o[1] = i; draw.run(); v.invalidate(); a.toast(profiles[i]); });
+        s.slider("Kalınlık", 2, 120, o[0], p -> { o[0] = p; draw.run(); v.invalidate(); });
+        s.controls.addView(Ui.colors(a, color, false, c -> { color[0] = c[0]; draw.run(); v.invalidate(); }));
         s.done = () -> {
-            if (pts.size() < 3) return;
-            Path path = curve(pts);
-            RectF r = new RectF();
-            path.computeBounds(r, true);
-            Bitmap out = Bitmap.createBitmap(Math.max(1, (int) r.width() + 2), Math.max(1, (int) r.height() + 2), Bitmap.Config.ARGB_8888);
-            path.offset(-r.left + 1, -r.top + 1);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setColor(MainActivity.GREEN);
-            new Canvas(out).drawPath(path, p);
-            a.addImage(out, Math.max(out.getWidth(), out.getHeight()));
+            if (pts.size() < 2) return;
+            Bitmap all = Bitmap.createBitmap(Page.SIZE, Page.SIZE, Bitmap.Config.ARGB_8888);
+            stroke(new Canvas(all), pts, o, color[0]);
+            int[] px = Fx.pixels(all);
+            Rect r = new Rect(Page.SIZE, Page.SIZE, 0, 0);
+            for (int y = 0; y < Page.SIZE; y++)
+                for (int x = 0; x < Page.SIZE; x++)
+                    if ((px[y * Page.SIZE + x] >>> 24) > 0) {
+                        r.left = Math.min(r.left, x); r.top = Math.min(r.top, y);
+                        r.right = Math.max(r.right, x + 1); r.bottom = Math.max(r.bottom, y + 1);
+                    }
+            if (r.right <= r.left) return;
+            Layer l = new Layer();
+            l.image = Bitmap.createBitmap(all, r.left, r.top, r.width(), r.height());
+            l.w = r.width();
+            l.h = r.height();
+            l.cx = r.exactCenterX();
+            l.cy = r.exactCenterY();
+            a.addLayers(java.util.Collections.singletonList(l));
         };
+        draw.run();
         s.show();
     }
 
-    private static Path curve(ArrayList<float[]> p) {
+    /** o = width, profile, closed, filled. */
+    private static void stroke(Canvas c, ArrayList<float[]> pts, int[] o, int color) {
+        int n = pts.size();
+        if (n < 2) return;
+        boolean closed = o[2] == 1 && n > 2;
+        Path path = curve(pts, closed);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+        if (o[3] == 1 && closed) c.drawPath(path, p);
+        PathMeasure m = new PathMeasure(path, false);
+        float length = m.getLength();
+        if (length <= 0) return;
+        float[] at = new float[2];
+        for (float d = 0; d <= length; ) {
+            float t = d / length, k;
+            switch (o[1]) {
+                case 1: k = (float) Math.pow(Math.max(0, Math.sin(Math.PI * t)), .7); break;
+                case 2: k = (float) Math.pow(t, .7); break;
+                case 3: k = (float) Math.pow(1 - t, .7); break;
+                case 4: k = .6f + .4f * (float) Math.sin(t * Math.PI * 8); break;
+                case 5: k = .25f + .75f * Math.abs(2 * t - 1); break;
+                default: k = 1;
+            }
+            float r = Math.max(.8f, o[0] * k / 2);
+            m.getPosTan(d, at, null);
+            c.drawCircle(at[0], at[1], r, p);
+            d += Math.max(.6f, r * .15f);
+        }
+    }
+
+    private static Path curve(ArrayList<float[]> p, boolean closed) {
         Path path = new Path();
         int n = p.size();
         path.moveTo(p.get(0)[0], p.get(0)[1]);
-        for (int i = 0; i < n; i++) {
-            float[] a = p.get((i + n - 1) % n), b = p.get(i), c = p.get((i + 1) % n), d = p.get((i + 2) % n);
+        for (int i = 0; i < (closed ? n : n - 1); i++) {
+            float[] a = p.get(closed ? (i + n - 1) % n : Math.max(0, i - 1)), b = p.get(i),
+                    c = p.get((i + 1) % n), d = p.get(closed ? (i + 2) % n : Math.min(n - 1, i + 2));
             path.cubicTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6,
                     c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]);
         }
-        path.close();
+        if (closed) path.close();
         return path;
     }
 
