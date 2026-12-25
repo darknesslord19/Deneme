@@ -312,7 +312,8 @@ final class Select {
             }
             Bitmap flat = Bitmap.createBitmap(out, tall, Bitmap.Config.ARGB_8888);
             new Canvas(flat).drawBitmap(b, m, new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));
-            a.replaceImage(l, flat);
+            float k = l.w / b.getWidth();
+            a.replaceSized(l, flat, out * k, tall * k);
         };
         s.show();
     }

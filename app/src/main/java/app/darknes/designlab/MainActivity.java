@@ -1397,15 +1397,21 @@ public class MainActivity extends Activity {
         RectF span = new RectF();
         String[] lines = text.text.split("\n", -1);
         int at = 0;
+        float[] wide = new float[lines.length];
+        float widest = 0;
         for (int i = 0; i < lines.length; i++) {
-            float x = -p.measureText(lines[i]) / 2;
+            wide[i] = p.measureText(lines[i]) + text.track * Math.max(0, lines[i].codePointCount(0, lines[i].length()) - 1);
+            widest = Math.max(widest, wide[i]);
+        }
+        for (int i = 0; i < lines.length; i++) {
+            float x = text.align == 1 ? -widest / 2 : text.align == 2 ? widest / 2 - wide[i] : -wide[i] / 2;
             for (int k = 0; k < lines[i].length(); ) {
                 int n = Character.charCount(lines[i].codePointAt(k));
                 String ch = lines[i].substring(k, k + n), key = Glyphs.key(set, at + k, ch);
                 if (!ch.trim().isEmpty() && n == 1) {
                     String outline = key != null ? set.optString(key) : Shape2.write(Glyphs.trace(Render.textPaint(text), ch));
                     RectF box = Glyphs.bounds(Glyphs.path(Shape2.read(outline), 1 / Glyphs.UNIT));
-                    box.offset(x, i * 115);
+                    box.offset(x, i * text.leading);
                     if (!box.isEmpty()) {
                         Layer l = text.copy();
                         l.shape = "letter";
@@ -1417,7 +1423,7 @@ public class MainActivity extends Activity {
                         else span.union(box);
                     }
                 }
-                x += p.measureText(ch);
+                x += p.measureText(ch) + text.track;
                 k += n;
             }
             at += lines[i].length() + 1;
@@ -1576,6 +1582,15 @@ public class MainActivity extends Activity {
     void replaceKeepingSize(Layer l, Bitmap b) {
         float w = l.w, h = l.h;
         replaceImage(l, b);
+        l.w = w;
+        l.h = h;
+        redraw();
+    }
+
+    /** New picture and new size in one undo step. */
+    void replaceSized(Layer l, Bitmap b, float w, float h) {
+        page.snapshot();
+        l.image = b;
         l.w = w;
         l.h = h;
         redraw();

@@ -472,7 +472,7 @@ final class ImageTools {
         Runnable fill = () -> {
             sliders.removeAllViews();
             s.into = sliders;
-            hueSlider(s, o[3], p -> { o[3] = p; update.run(); });
+            hueSlider(s, "Color tone", o[3], p -> { o[3] = p; update.run(); });
             s.slider("Brightness", -100, 100, o[0], p -> { o[0] = p; update.run(); });
             s.slider("Contrast", 0, 200, o[1], p -> { o[1] = p; update.run(); });
             s.slider("Saturation", 0, 200, o[2], p -> { o[2] = p; update.run(); });
@@ -501,8 +501,8 @@ final class ImageTools {
     }
 
     /** A hue slider whose strip shows the colours it goes through. */
-    private static void hueSlider(Screen s, int value, java.util.function.IntConsumer set) {
-        s.slider("Color tone", -180, 180, value, set);
+    static void hueSlider(Screen s, String label, int value, java.util.function.IntConsumer set) {
+        s.slider(label, -180, 180, value, set);
         int[] wheel = new int[7];
         for (int i = 0; i < 7; i++) wheel[i] = Color.HSVToColor(new float[]{(180 + i * 60) % 360, .75f, .95f});
         GradientDrawable strip = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, wheel);

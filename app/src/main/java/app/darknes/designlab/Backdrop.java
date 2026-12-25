@@ -218,10 +218,7 @@ final class Backdrop {
         s.done = () -> {
             if (o[0] == 0) return;
             Bitmap out = framed(b, o[0], o[1]);
-            float grow = out.getWidth() / (float) b.getWidth(), tall = out.getHeight() / (float) b.getHeight();
-            l.w *= grow;
-            l.h *= tall;
-            a.replaceKeepingSize(l, out);
+            a.replaceSized(l, out, l.w * out.getWidth() / b.getWidth(), l.h * out.getHeight() / b.getHeight());
         };
         s.show();
     }

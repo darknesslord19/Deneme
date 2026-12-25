@@ -79,7 +79,8 @@ final class PhotoStudio {
             });
             for (int i = 0; i < Tone.ADJUST.length; i++) {
                 final int k = i;
-                s.slider(Tone.ADJUST[i], Tone.LOW[i], Tone.HIGH[i], state.adj[i], v -> { state.adj[k] = v; redraw(); });
+                if (Tone.HIGH[i] == 180) ImageTools.hueSlider(s, Tone.ADJUST[i], state.adj[i], v -> { state.adj[k] = v; redraw(); });
+                else s.slider(Tone.ADJUST[i], Tone.LOW[i], Tone.HIGH[i], state.adj[i], v -> { state.adj[k] = v; redraw(); });
             }
         } else if (tab == LOOKS) {
             options.addView(cards(Tone.LOOKS, state.look, false));
