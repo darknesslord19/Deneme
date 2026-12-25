@@ -180,85 +180,120 @@ public class MainActivity extends Activity {
         tabs.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         if (l != null) {
             boolean picture = l.image != null, words = !picture && l.shape.equals("text");
-            if (!l.device.isEmpty()) {
-                tool("image", "Screen picture", () -> pickScreens(l));
-                if (l.screen != null) tool("zoom", "Adjust screen", () -> ScreenFit.open(this, l));
-            } else if (picture && !frames().isEmpty()) tool("canvases", "Into screen", () -> intoScreen(l));
-            tool("replace", "Replace", () -> pickReplace(l));
-            if (words) {
-                tool("edit", "Edit", () -> editText(l));
-                tool("text", "Style", this::textPanel);
-                tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
-            } else if (!picture) tool("edit", "Edit", this::shapePanel);
-            tool("glow", "Glow", () -> glowPanel(l));
-            tool("bezier", "Follow Outline", () -> Outline.open(this, l));
-            onPicture(l, "copy", "Clone Stamp", x -> Retouch.clone(this, x));
-            onPicture(l, "face", "Makeup", x -> Retouch.makeup(this, x));
-            onPicture(l, "gradient", "Change Sky", x -> Retouch.sky(this, x));
-            onPicture(l, "enhance", "Sharpen", x -> Studio.sharpen(this, x));
-            onPicture(l, "face", "Skin Retouch", x -> Studio.skin(this, x));
-            onPicture(l, "eye", "Eye Colour", x -> Studio.eyes(this, x));
-            onPicture(l, "heal", "Remove Object", x -> Studio.remove(this, x));
-            onPicture(l, "shadow", "Cast Shadow", x -> Studio.shadow(this, x));
-            onPicture(l, "text", "Text Behind", x -> Studio.textBehind(this, x));
-            onPicture(l, "lasso", "Magnetic Cut", x -> LassoScreen.open(this, x));
-            onPicture(l, "fabric", "Pattern Dress", x -> PatternScreen.open(this, x, null));
-            onPicture(l, "bg_ai", "BG R. Auto", x -> CutoutScreen.open(this, x, CutoutScreen.AUTO));
-            onPicture(l, "erase", "BG R. Manual", x -> CutoutScreen.open(this, x, CutoutScreen.ERASE));
-            onPicture(l, "select", "Piece Eraser", x -> CutoutScreen.open(this, x, CutoutScreen.PIECE));
-            onPicture(l, "cube", "3D Object", x -> ImageTools.object3d(this, x));
-            onPicture(l, "select", "Smart select", x -> MoreTools.colorTool(this, x, "select", "Smart select", "select"));
-            onPicture(l, "enhance", "Auto Enhance", x -> replaceImage(x, Fx.autoEnhance(x.image)));
-            onPicture(l, "watermark", "Watermark", x -> MoreTools.watermark(this, x));
-            onPicture(l, "trace", "Image Trace", x -> MoreTools.adjust(this, x, "trace", "Image Trace", "Colour levels", 2, 8, 4, Fx::trace));
-            onPicture(l, "liquify", "Liquify", x -> MoreTools.brush(this, x, "liquify", "Liquify", new String[]{"Push", "Bloat", "Pinch", "Restore"}));
-            onPicture(l, "warp", "Warp", x -> ImageTools.warp(this, x));
-            onPicture(l, "crop", "Crop", x -> ImageTools.crop(this, x));
-            onPicture(l, "depth", "Depth Blur", this::depthBlur);
-            onPicture(l, "blur", "Blur", x -> MoreTools.adjust(this, x, "blur", "Blur", "Strength", 0, 100, 20, Fx::blur));
-            onPicture(l, "dodge", "Dodge / Burn", x -> MoreTools.brush(this, x, "dodge", "Dodge / Burn", new String[]{"Lighten", "Darken"}));
-            onPicture(l, "effect", "Effect Brush", x -> MoreTools.brush(this, x, "effect", "Effect Brush", new String[]{"Blur", "Pixelate", "Restore"}));
-            onPicture(l, "recolor", "Replace Colour", x -> MoreTools.colorTool(this, x, "recolor", "Replace Colour", "replace"));
-            onPicture(l, "heal", "Healing Brush", x -> MoreTools.brush(this, x, "heal", "Healing Brush", new String[]{"Heal", "Restore"}));
-            tool("trash", "Delete", this::remove);
-            tool("copy", "Copy", () -> { clipboard = l.copy(); toast("Layer copied: Paste puts it in this or any other canvas"); refresh(); });
-            tool("scissors", "Cut", () -> { clipboard = l.copy(); remove(); });
-            tool("canvases", "Duplicate", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
-            tool("front", "To Front", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
-            tool("back", "To Back", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(0, l); redraw(); });
-            tool("position", "Position", () -> positionPanel(l));
-            tool("align", "Relative Position", () -> alignPanel(l));
-            tool("size", "Relative size", () -> sizePanel(l));
-            tool("palette", "Color", () -> { open("Color"); swatches("", l.fill, true, c -> {
-                if (l.image == null) l.fill = c;
-                else l.image = tinted(l.image, c);
-            }); });
-            tool("texture", "Texture", () -> pickTexture(l));
-            tool("opacity", "Opacity", () -> { open("Opacity"); slider("Opacity", 0, 100, l.opacity, v -> l.opacity = v); });
-            onPicture(l, "tint", "Color Filters", x -> ImageTools.filters(this, x));
-            onPicture(l, "filter", "Filters", x -> ImageTools.filters(this, x));
-            tool("stroke", "Stroke", () -> strokePanel(l));
-            onPicture(l, "erase", "Eraser", x -> MoreTools.brush(this, x, "erase", "Eraser", new String[]{"Erase", "Restore"}));
-            onPicture(l, "mask", "Mask", x -> MoreTools.brush(this, x, "mask", "Mask", new String[]{"Erase", "Restore"}));
-            onPicture(l, "erasecolor", "Erase Color", x -> MoreTools.colorTool(this, x, "erasecolor", "Erase Color", "erase"));
-            tool("rotate", "Rotate", () -> { open("Rotate"); slider("Angle", 0, 360, (int) l.angle, v -> l.angle = v); });
-            onPicture(l, "cube", "3d Rotate", x -> ImageTools.object3d(this, x));
-            onPicture(l, "perspective", "Perspective", x -> ImageTools.warp(this, x));
-            tool("shadow", "Shadow", this::shadowPanel);
-            tool("inner", "Inner Shadow", () -> { open("Inner Shadow");
-                slider("Size", 0, 80, l.inner, v -> l.inner = v);
-                slider("Light angle", 0, 360, l.light, v -> l.light = v); });
-            tool("bevel", "Bevel & Emboss", () -> bevelPanel(l));
-            tool("blend", "Layer blend mode", () -> blendDialog(l));
-            tool("merge", "Flatten all", this::flatten);
-            if (picture) {
-                tool("resize", "Smart Resize", () -> sizePanel(l));
-                tool("palette", "Palette", () -> PaletteScreen.open(this, l.image));
-                tool("read", "Read Text", () -> readText(l.image));
+            if (l != groupedFor) { group = ""; groupedFor = l; }
+            switch (group) {
+                case "":
+                    if (!l.device.isEmpty()) {
+                        tool("image", "Screen picture", () -> pickScreens(l));
+                        if (l.screen != null) tool("zoom", "Adjust screen", () -> ScreenFit.open(this, l));
+                    } else if (picture && !frames().isEmpty()) tool("canvases", "Into screen", () -> intoScreen(l));
+                    if (words) {
+                        tool("edit", "Edit", () -> editText(l));
+                        tool("text", "Style", this::textPanel);
+                        tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
+                    } else if (!picture) tool("edit", "Edit", this::shapePanel);
+                    if (!picture) folder("shadow", "Stil");
+                    onPicture(l, "sliders", "Ayarla", x -> PhotoStudio.open(this, x, PhotoStudio.ADJUST));
+                    onPicture(l, "tint", "Filtreler", x -> PhotoStudio.open(this, x, PhotoStudio.LOOKS));
+                    onPicture(l, "glow", "Efektler", x -> PhotoStudio.open(this, x, PhotoStudio.EFFECTS));
+                    onPicture(l, "palette", "Renk", x -> PhotoStudio.open(this, x, PhotoStudio.COLOUR));
+                    folder("face", "Rötuş");
+                    folder("scissors", "Kesme");
+                    folder("bg_ai", "Arka Plan");
+                    folder("crop", "Dönüştür");
+                    if (picture) folder("shadow", "Stil");
+                    folder("layers", "Katman");
+                    tool("replace", "Replace", () -> pickReplace(l));
+                    tool("trash", "Delete", this::remove);
+                    break;
+                case "Rötuş":
+                    back();
+                    onPicture(l, "face", "Makeup", x -> Retouch.makeup(this, x));
+                    onPicture(l, "face", "Skin Retouch", x -> Studio.skin(this, x));
+                    onPicture(l, "eye", "Eye Colour", x -> Studio.eyes(this, x));
+                    onPicture(l, "heal", "Remove Object", x -> Studio.remove(this, x));
+                    onPicture(l, "heal", "Healing Brush", x -> MoreTools.brush(this, x, "heal", "Healing Brush", new String[]{"Heal", "Restore"}));
+                    onPicture(l, "copy", "Clone Stamp", x -> Retouch.clone(this, x));
+                    onPicture(l, "enhance", "Sharpen", x -> Studio.sharpen(this, x));
+                    onPicture(l, "enhance", "Auto Enhance", x -> replaceImage(x, Fx.autoEnhance(x.image)));
+                    onPicture(l, "dodge", "Dodge / Burn", x -> MoreTools.brush(this, x, "dodge", "Dodge / Burn", new String[]{"Lighten", "Darken"}));
+                    onPicture(l, "effect", "Effect Brush", x -> MoreTools.brush(this, x, "effect", "Effect Brush", new String[]{"Blur", "Pixelate", "Restore"}));
+                    onPicture(l, "liquify", "Liquify", x -> MoreTools.brush(this, x, "liquify", "Liquify", new String[]{"Push", "Bloat", "Pinch", "Restore"}));
+                    onPicture(l, "gradient", "Change Sky", x -> Retouch.sky(this, x));
+                    onPicture(l, "recolor", "Replace Colour", x -> MoreTools.colorTool(this, x, "recolor", "Replace Colour", "replace"));
+                    onPicture(l, "fabric", "Pattern Dress", x -> PatternScreen.open(this, x, null));
+                    break;
+                case "Kesme":
+                    back();
+                    onPicture(l, "select", "Seçim", x -> Select.open(this, x));
+                    onPicture(l, "lasso", "Magnetic Cut", x -> LassoScreen.open(this, x));
+                    onPicture(l, "erase", "Eraser", x -> MoreTools.brush(this, x, "erase", "Eraser", new String[]{"Erase", "Restore"}));
+                    onPicture(l, "mask", "Mask", x -> MoreTools.brush(this, x, "mask", "Mask", new String[]{"Erase", "Restore"}));
+                    onPicture(l, "erasecolor", "Erase Color", x -> MoreTools.colorTool(this, x, "erasecolor", "Erase Color", "erase"));
+                    onPicture(l, "select", "Piece Eraser", x -> CutoutScreen.open(this, x, CutoutScreen.PIECE));
+                    onPicture(l, "select", "Smart select", x -> MoreTools.colorTool(this, x, "select", "Smart select", "select"));
+                    break;
+                case "Arka Plan":
+                    back();
+                    onPicture(l, "bg_ai", "BG R. Auto", x -> CutoutScreen.open(this, x, CutoutScreen.AUTO));
+                    onPicture(l, "erase", "BG R. Manual", x -> CutoutScreen.open(this, x, CutoutScreen.ERASE));
+                    onPicture(l, "image", "Arka plan değiştir", x -> Backdrop.change(this, x));
+                    onPicture(l, "depth", "Depth Blur", this::depthBlur);
+                    onPicture(l, "text", "Text Behind", x -> Studio.textBehind(this, x));
+                    onPicture(l, "shadow", "Cast Shadow", x -> Studio.shadow(this, x));
+                    break;
+                case "Dönüştür":
+                    back();
+                    onPicture(l, "crop", "Crop", x -> ImageTools.crop(this, x));
+                    tool("rotate", "Rotate", () -> { open("Rotate"); slider("Angle", 0, 360, (int) l.angle, v -> l.angle = v); });
+                    onPicture(l, "replace", "Yatay çevir", x -> flip(x, -1, 1));
+                    onPicture(l, "rotate", "Dikey çevir", x -> flip(x, 1, -1));
+                    onPicture(l, "perspective", "Perspektif düzelt", x -> Select.straighten(this, x));
+                    onPicture(l, "warp", "Warp", x -> ImageTools.warp(this, x));
+                    onPicture(l, "cube", "3D Object", x -> ImageTools.object3d(this, x));
+                    tool("size", "Relative size", () -> sizePanel(l));
+                    tool("position", "Position", () -> positionPanel(l));
+                    tool("align", "Relative Position", () -> alignPanel(l));
+                    break;
+                case "Stil":
+                    back();
+                    tool("palette", "Color", () -> { open("Color"); swatches("", l.fill, true, c -> {
+                        if (l.image == null) l.fill = c;
+                        else l.image = tinted(l.image, c);
+                    }); });
+                    onPicture(l, "canvases", "Çerçeve", x -> Backdrop.frame(this, x));
+                    tool("texture", "Texture", () -> pickTexture(l));
+                    tool("opacity", "Opacity", () -> { open("Opacity"); slider("Opacity", 0, 100, l.opacity, v -> l.opacity = v); });
+                    tool("glow", "Glow", () -> glowPanel(l));
+                    tool("stroke", "Stroke", () -> strokePanel(l));
+                    tool("shadow", "Shadow", this::shadowPanel);
+                    tool("inner", "Inner Shadow", () -> { open("Inner Shadow");
+                        slider("Size", 0, 80, l.inner, v -> l.inner = v);
+                        slider("Light angle", 0, 360, l.light, v -> l.light = v); });
+                    tool("bevel", "Bevel & Emboss", () -> bevelPanel(l));
+                    tool("blend", "Layer blend mode", () -> blendDialog(l));
+                    tool("bezier", "Follow Outline", () -> Outline.open(this, l));
+                    break;
+                default:
+                    back();
+                    tool("copy", "Copy", () -> { clipboard = l.copy(); toast("Layer copied: Paste puts it in this or any other canvas"); refresh(); });
+                    tool("scissors", "Cut", () -> { clipboard = l.copy(); remove(); });
+                    tool("canvases", "Duplicate", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
+                    tool("front", "To Front", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
+                    tool("back", "To Back", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(0, l); redraw(); });
+                    tool("merge", "Flatten all", this::flatten);
+                    onPicture(l, "watermark", "Watermark", x -> MoreTools.watermark(this, x));
+                    onPicture(l, "trace", "Image Trace", x -> MoreTools.adjust(this, x, "trace", "Image Trace", "Colour levels", 2, 8, 4, Fx::trace));
+                    if (picture) {
+                        tool("resize", "Smart Resize", () -> sizePanel(l));
+                        tool("palette", "Palette", () -> PaletteScreen.open(this, l.image));
+                        tool("read", "Read Text", () -> readText(l.image));
+                    }
             }
         } else if (tab.equals("text")) {
             tool("add", "Text", () -> editText(null));
             tool("quote", "Quotes", this::quotes);
+            tool("text", "Yazı düzenleri", () -> Social.lettering(this));
             tool("read", "Read Text", () -> readText(Render.bitmap(page, 1600)));
             tool("table", "Table", () -> MoreTools.table(this));
             tool("qr", "QR", () -> QrScreen.open(this));
@@ -268,6 +303,7 @@ public class MainActivity extends Activity {
             tool("draw", "Draw", () -> DrawScreen.open(this));
             tool("gradient", "Silk", () -> SilkScreen.open(this));
             tool("canvases", "Templates", () -> TemplateScreen.open(this));
+            tool("share", "Sosyal şablon", () -> Social.open(this));
             tool("grid", "Collage", () -> CollageScreen.open(this));
             tool("table", "Mosaic", () -> Combine.mosaic(this));
             tool("image", "Panorama", () -> Combine.panorama(this));
@@ -278,6 +314,7 @@ public class MainActivity extends Activity {
             tool("gradient", "Silk", () -> SilkScreen.open(this));
             tool("opacity", "Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
             tool("image", "From Gallery", this::pick);
+            tool("share", "Sosyal şablon", () -> Social.open(this));
             tool("grid", "Collage", () -> CollageScreen.open(this));
             tool("canvases", "Templates", () -> TemplateScreen.open(this));
         } else {
@@ -310,6 +347,23 @@ public class MainActivity extends Activity {
             tabs.addView(i, lp);
         }
         redraw();
+    }
+
+    private String group = "";            // the open tool folder for the selected layer
+    private Layer groupedFor;
+
+    private void folder(String icon, String name) {
+        tool(icon, name + " ›", () -> { group = name; refresh(); toolScroll.scrollTo(0, 0); });
+    }
+
+    private void back() {
+        tool("left", "Geri", () -> { group = ""; refresh(); toolScroll.scrollTo(0, 0); });
+    }
+
+    private void flip(Layer l, int x, int y) {
+        Matrix m = new Matrix();
+        m.setScale(x, y);
+        replaceKeepingSize(l, Bitmap.createBitmap(l.image, 0, 0, l.image.getWidth(), l.image.getHeight(), m, false));
     }
 
     private void tool(String icon, String label, Runnable action) {
@@ -743,6 +797,18 @@ public class MainActivity extends Activity {
     }
 
     /** Hands one or several chosen pictures to a tool. */
+    private Consumer<String> textWaiting;
+
+    void pickText(Consumer<String> done) {
+        textWaiting = done;
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), 30);
+    }
+
+    void addPage(Page p) {
+        pages.add(p);
+        show(p);
+    }
+
     void pickPictures(boolean many, Consumer<java.util.List<Bitmap>> done) {
         Pick.waiting = done;
         gallery(many ? 5 : 4);
@@ -1123,6 +1189,18 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         if (result != RESULT_OK || data == null) return;
+        if (request == 30) {                                  // a text file for a tool, such as a .cube table
+            if (data.getData() != null && textWaiting != null)
+                try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
+                    java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+                    byte[] part = new byte[65536];
+                    for (int n; (n = in.read(part)) > 0 && all.size() < 12_000_000; ) all.write(part, 0, n);
+                    textWaiting.accept(all.toString("UTF-8"));
+                } catch (Exception e) {
+                    toast("Dosya okunamadı");
+                }
+            return;
+        }
         if (request >= 20) { if (data.getData() != null) fileChosen(request, data.getData()); return; }
         if (request == 6 || request == 7) { fontsChosen(request, data); return; }
         if (request >= 4) { deliver(data, request == 5 ? 60 : 1); return; }
@@ -1383,6 +1461,33 @@ public class MainActivity extends Activity {
         Layer l = editor.selected;
         LinearLayout body = open("Text");
         glowControls(l);
+        body.addView(text("Hazır yazı stili", 13));
+        choices(body, Social.STYLES, -1, i -> {
+            page.snapshot();
+            Social.style(l, i);
+            editor.invalidate();
+        });
+        body.addView(text("Hizalama", 13));
+        choices(body, new String[]{"Orta", "Sol", "Sağ"}, l.align, i -> {
+            float size = textSize(l);
+            l.align = i;
+            Render.fit(l, size);
+            editor.invalidate();
+        });
+        int[][] spacing = {{-10, 60}, {70, 220}, {-50, 50}};
+        String[] spacingNames = {"Harf aralığı", "Satır aralığı", "Eğme"};
+        int[] now = {l.track, l.leading, l.slant};
+        for (int k = 0; k < 3; k++) {
+            final int which = k;
+            body.addView(Ui.slider(this, spacingNames[k], spacing[k][0], spacing[k][1], now[k], v -> {
+                float size = textSize(l);
+                if (which == 0) l.track = v;
+                else if (which == 1) l.leading = v;
+                else l.slant = v;
+                Render.fit(l, size);
+                editor.invalidate();
+            }));
+        }
         body.addView(text("Yazı şekli", 13));
         choices(body, Warp.NAMES, l.warp, i -> {
             float size = textSize(l);

@@ -81,31 +81,43 @@ final class Render {
         Path all = new Path();
         String[] lines = l.text.split("\n", -1);
         int at = 0;
+        Paint left = new Paint(p);
+        left.setTextAlign(Paint.Align.LEFT);
+        float[] wide = new float[lines.length];
+        float widest = 0;
+        for (int i = 0; i < lines.length; i++) {
+            wide[i] = left.measureText(lines[i]) + l.track * Math.max(0, lines[i].codePointCount(0, lines[i].length()) - 1);
+            widest = Math.max(widest, wide[i]);
+        }
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
-            if (set.length() == 0) {
+            float x = l.align == 1 ? -widest / 2 : l.align == 2 ? widest / 2 - wide[i] : -wide[i] / 2;
+            float y = i * l.leading;
+            if (set.length() == 0 && l.track == 0) {
                 Path one = new Path();
-                p.getTextPath(line, 0, line.length(), 0, i * 115, one);
+                left.getTextPath(line, 0, line.length(), x, y, one);
                 all.addPath(one);
-            } else {                    // letter by letter, so redrawn ones can stand in
-                Paint left = new Paint(p);
-                left.setTextAlign(Paint.Align.LEFT);
-                float x = -left.measureText(line) / 2;
+            } else {                    // letter by letter: spacing, and redrawn ones can stand in
                 for (int k = 0; k < line.length(); ) {
                     int n = Character.charCount(line.codePointAt(k));
-                    String ch = line.substring(k, k + n), key = Glyphs.key(set, at + k, ch);
+                    String ch = line.substring(k, k + n), key = set.length() == 0 ? null : Glyphs.key(set, at + k, ch);
                     Path one = new Path();
-                    if (key == null) left.getTextPath(ch, 0, ch.length(), x, i * 115, one);
+                    if (key == null) left.getTextPath(ch, 0, ch.length(), x, y, one);
                     else {
                         one = Glyphs.path(Shape2.read(set.optString(key)), 1 / Glyphs.UNIT);
-                        one.offset(x, i * 115);
+                        one.offset(x, y);
                     }
                     all.addPath(one);
-                    x += left.measureText(ch);
+                    x += left.measureText(ch) + l.track;
                     k += n;
                 }
             }
             at += line.length() + 1;
+        }
+        if (l.slant != 0) {
+            Matrix lean = new Matrix();
+            lean.setSkew(-l.slant / 100f, 0);
+            all.transform(lean);
         }
         all = Warp.apply(all, l.warp, l.bend);
         RectF r = new RectF();

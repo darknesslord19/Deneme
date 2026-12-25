@@ -15,7 +15,7 @@ final class Stickers {
     // thumbnails are drawn off the UI thread, once per run of the app
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
     private static final ConcurrentHashMap<String, Bitmap> THUMBS = new ConcurrentHashMap<>();
-    private static final String[] GROUPS = {"Tümü", "Sevimli", "Kutlama", "Yılbaşı", "Doğa", "Yiyecek", "Fırsatlar", "Yazılar", "Kurdeleler", "Konuşma", "Çizgi roman"};
+    private static final String[] GROUPS = {"Tümü", "Sevimli", "Kutlama", "Yılbaşı", "Doğa", "Yiyecek", "Fırsatlar", "Yazılar", "Kurdeleler", "Konuşma", "Çizgi roman", "Emoji"};
     /** group, kind, text, colour */
     private static final Object[][] ALL = {
             {6, "burst", "İNDİRİM\nSINIRLI SÜRE", 0xFFE8283C}, {6, "burst", "%50\nİNDİRİM", 0xFFF9B000},
@@ -29,7 +29,8 @@ final class Stickers {
             {9, "speech", "Selam!", 0xFFFFFFFF}, {9, "speech", "Vay be!", 0xFFFFE066}, {9, "thought", "Hmm...", 0xFFFFFFFF},
             {9, "speech", "Kaçırma!", 0xFFB8F2C2}, {9, "thought", "Acaba?", 0xFFCFE8FF},
             {10, "boom", "BOOM!", 0xFFFFD000}, {10, "boom", "POW!", 0xFFFF4D4D}, {10, "boom", "BAM!", 0xFF4DD2FF},
-            {10, "boom", "VAY!", 0xFFB967FF}, {10, "boom", "ZAP!", 0xFF7CF25B}};
+            {10, "boom", "VAY!", 0xFFB967FF}, {10, "boom", "ZAP!", 0xFF7CF25B},
+            {11, "emoji", "😀", 0}, {11, "emoji", "😂", 0}, {11, "emoji", "🥰", 0}, {11, "emoji", "😍", 0}, {11, "emoji", "😎", 0}, {11, "emoji", "🤩", 0}, {11, "emoji", "😘", 0}, {11, "emoji", "🥳", 0}, {11, "emoji", "😇", 0}, {11, "emoji", "🤔", 0}, {11, "emoji", "😴", 0}, {11, "emoji", "😭", 0}, {11, "emoji", "😡", 0}, {11, "emoji", "🤯", 0}, {11, "emoji", "🥺", 0}, {11, "emoji", "👍", 0}, {11, "emoji", "👏", 0}, {11, "emoji", "🙏", 0}, {11, "emoji", "💪", 0}, {11, "emoji", "👌", 0}, {11, "emoji", "✌️", 0}, {11, "emoji", "🤝", 0}, {11, "emoji", "❤️", 0}, {11, "emoji", "🧡", 0}, {11, "emoji", "💚", 0}, {11, "emoji", "💙", 0}, {11, "emoji", "💜", 0}, {11, "emoji", "🖤", 0}, {11, "emoji", "💔", 0}, {11, "emoji", "💕", 0}, {11, "emoji", "🔥", 0}, {11, "emoji", "✨", 0}, {11, "emoji", "⭐", 0}, {11, "emoji", "🌟", 0}, {11, "emoji", "💫", 0}, {11, "emoji", "🎉", 0}, {11, "emoji", "🎊", 0}, {11, "emoji", "🎁", 0}, {11, "emoji", "🎂", 0}, {11, "emoji", "🎈", 0}, {11, "emoji", "🌹", 0}, {11, "emoji", "🌸", 0}, {11, "emoji", "🌻", 0}, {11, "emoji", "🍀", 0}, {11, "emoji", "🌙", 0}, {11, "emoji", "☀️", 0}, {11, "emoji", "🌈", 0}, {11, "emoji", "⚡", 0}, {11, "emoji", "❄️", 0}, {11, "emoji", "🐱", 0}, {11, "emoji", "🐶", 0}, {11, "emoji", "🦋", 0}, {11, "emoji", "🐝", 0}, {11, "emoji", "🍎", 0}, {11, "emoji", "🍓", 0}, {11, "emoji", "🍕", 0}, {11, "emoji", "☕", 0}, {11, "emoji", "🚗", 0}, {11, "emoji", "✈️", 0}, {11, "emoji", "📷", 0}, {11, "emoji", "🎵", 0}, {11, "emoji", "📌", 0}, {11, "emoji", "✅", 0}, {11, "emoji", "❌", 0}, {11, "emoji", "💯", 0}, {11, "emoji", "👑", 0}};
     static void show(MainActivity a) {
         Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);

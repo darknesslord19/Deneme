@@ -47,6 +47,7 @@ final class Store {
                     l.thick = x.optInt("thick", 14); l.cells = x.optInt("cells", 5);
                     l.glow = x.optInt("glow"); l.glowColor = x.optInt("glowColor", 0xFFFFE066); l.glowPower = x.optInt("glowPower", 2);
                     l.warp = x.optInt("warp"); l.bend = x.optInt("bend", 50); l.group = x.optInt("group");
+                    l.track = x.optInt("track"); l.leading = x.optInt("leading", 115); l.align = x.optInt("align"); l.slant = x.optInt("slant");
                     l.blend = x.optString("blend", "Normal"); l.inner = x.optInt("inner");
                     l.bevel = x.optInt("bevel"); l.light = x.optInt("light", 135);
                     l.glyphs = x.optString("glyphs"); l.fontName = x.optString("fontName"); l.outline = x.optString("outline"); l.strokeStyle = x.optInt("strokeStyle");
@@ -98,6 +99,7 @@ final class Store {
                             .put("glyphs", l.glyphs).put("fontName", l.fontName).put("outline", l.outline).put("strokeStyle", l.strokeStyle).put("strokePos", l.strokePos).put("strokeShape", l.strokeShape).put("blend", l.blend).put("inner", l.inner).put("bevel", l.bevel).put("light", l.light);
                     x.put("thick", l.thick).put("cells", l.cells).put("glow", l.glow).put("glowColor", l.glowColor).put("glowPower", l.glowPower);
                     x.put("warp", l.warp).put("bend", l.bend).put("group", l.group);
+                    x.put("track", l.track).put("leading", l.leading).put("align", l.align).put("slant", l.slant);
                     if (l.image != null) {
                         String name = names.get(l.image);
                         if (name == null) {
