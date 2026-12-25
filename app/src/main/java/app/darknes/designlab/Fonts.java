@@ -18,7 +18,7 @@ import java.util.Locale;
 
 /** The user's own .ttf/.otf files: imported one by one or read from a chosen folder, kept inside the app. */
 final class Fonts {
-    private static final String PREFIX = "file:";
+    static final String PREFIX = "file:";
     private static final HashMap<String, Typeface> loaded = new HashMap<>();
     static File dir;
 
