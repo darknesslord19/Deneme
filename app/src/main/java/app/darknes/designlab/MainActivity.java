@@ -247,11 +247,17 @@ public class MainActivity extends Activity {
             tool("qr", "QR", () -> QrScreen.open(this));
             tool("draw", "Draw", () -> DrawScreen.open(this));
             tool("gradient", "Silk", () -> SilkScreen.open(this));
+            tool("canvases", "Templates", () -> TemplateScreen.open(this));
+            tool("grid", "Collage", () -> CollageScreen.open(this));
+            tool("table", "Mosaic", () -> Combine.mosaic(this));
+            tool("image", "Panorama", () -> Combine.panorama(this));
         } else if (tab.equals("image")) {
             tool("palette", "Color", this::backgroundPanel);
             tool("gradient", "Silk", () -> SilkScreen.open(this));
             tool("opacity", "Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
             tool("image", "From Gallery", this::pick);
+            tool("grid", "Collage", () -> CollageScreen.open(this));
+            tool("canvases", "Templates", () -> TemplateScreen.open(this));
         } else {
             tool("shapes", "Shapes", this::shapeSheet);
             tool("image", "Import", this::pick);
@@ -657,11 +663,118 @@ public class MainActivity extends Activity {
 
     private void pick() { gallery(1); }
 
+    /** Hands one or several chosen pictures to a tool. */
+    void pickPictures(boolean many, Consumer<java.util.List<Bitmap>> done) {
+        Pick.waiting = done;
+        gallery(many ? 5 : 4);
+    }
+
+    private void deliver(Intent data, int limit) {
+        Consumer<java.util.List<Bitmap>> done = Pick.waiting;
+        Pick.waiting = null;
+        if (done == null) return;
+        ArrayList<Uri> uris = new ArrayList<>();
+        if (data.getClipData() != null)
+            for (int i = 0; i < data.getClipData().getItemCount() && uris.size() < limit; i++)
+                uris.add(data.getClipData().getItemAt(i).getUri());
+        else if (data.getData() != null) uris.add(data.getData());
+        ArrayList<Bitmap> out = new ArrayList<>();
+        int largest = uris.size() > 8 ? 700 : 1600;          // many pictures must fit in memory
+        for (Uri u : uris) {
+            try {
+                out.add(ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), u), (dec, info, src) -> {
+                    dec.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                    int big = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                    if (big > largest) dec.setTargetSampleSize((big + largest - 1) / largest);
+                }));
+            } catch (Exception e) {
+                toast("Could not open the picture");
+            }
+        }
+        if (!out.isEmpty()) done.accept(out);
+    }
+
+    void addLayers(java.util.List<Layer> made) {
+        page.snapshot();
+        page.layers.addAll(made);
+        drop();
+    }
+
+    /** A preset as a page; longest > 0 renders the device frames sharp. */
+    Page build(Presets.Preset p, int longest) {
+        Page out = new Page();
+        out.bg = p.bg.clone();
+        Object[] device = Mockup.find(p.device);
+        Bitmap frame = Mockup.render(device, null, longest > 0 ? longest : 300);
+        for (float[] at : p.place) {
+            Layer l = new Layer();
+            l.image = frame;
+            l.h = at[2];
+            l.w = at[2] * frame.getWidth() / frame.getHeight();
+            l.cx = at[0];
+            l.cy = at[1];
+            l.angle = at[3];
+            l.shadow = true;
+            l.blur = 30;
+            out.layers.add(l);
+        }
+        String[] words = {p.title, p.sub};
+        for (int i = 0; i < 2; i++) {
+            Layer t = new Layer();
+            t.shape = "text";
+            t.text = words[i];
+            t.fill = new int[]{p.ink};
+            t.bold = i == 0;
+            Render.fit(t, i == 0 ? p.titleSize : p.titleSize * .45f);
+            float room = p.titleX == 540 ? 1000 : Math.min(p.titleX, 1080 - p.titleX) * 2 - 40;
+            if (t.w > room) { t.h *= room / t.w; t.w = room; }
+            t.cx = p.titleX;
+            t.cy = p.titleY + i * p.titleSize * 1.05f;
+            out.layers.add(t);
+        }
+        return out;
+    }
+
+    void applyPreset(Presets.Preset p) {
+        applyLook(build(p, 900));
+        toast("Cihaza dokunup \"Değiştir\" ile ekran görüntünü koyabilirsin");
+    }
+
+    void applyLook(Page look) {
+        page.snapshot();
+        page.bg = look.bg == null ? null : look.bg.clone();
+        page.layers.clear();
+        for (Layer l : look.layers) page.layers.add(l.copy());
+        drop();
+    }
+
+    java.util.List<String> savedLooks() {
+        ArrayList<String> names = new ArrayList<>();
+        String[] all = new java.io.File(getFilesDir(), "looks").list();
+        if (all != null) names.addAll(java.util.Arrays.asList(all));
+        java.util.Collections.sort(names);
+        return names;
+    }
+
+    Page loadLook(String name) {
+        ArrayList<Page> p = Store.load(this, "looks/" + name);
+        return p.isEmpty() ? null : p.get(0);
+    }
+
+    void saveLook() {
+        String name = "Tasarım " + (savedLooks().size() + 1);
+        ArrayList<Page> one = new ArrayList<>();
+        one.add(page);
+        Store.save(this, one, "looks/" + name);
+        toast(name + " kaydedildi");
+    }
+
     /** The person chooses where the picture comes from. */
     private void gallery(int request) {
         String[] names = {"Galeri", "Dosya yöneticisi", "Diğer uygulamalar"};
         new AlertDialog.Builder(this).setTitle("Resim nereden seçilsin?").setItems(names, (d, i) -> {
             Intent any = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+            if (request >= 4) any.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, request == 5);
             Intent from;
             if (i == 0) {
                 from = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
@@ -669,6 +782,12 @@ public class MainActivity extends Activity {
             } else if (i == 1) {
                 from = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
             } else from = Intent.createChooser(any, "Resim seç");
+            if (request == 5) {                         // several at once
+                from.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                if (i == 0 && android.os.Build.VERSION.SDK_INT >= 33)
+                    from = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
+                            .putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, 50);
+            }
             try {
                 startActivityForResult(from, request);
             } catch (android.content.ActivityNotFoundException none) {
@@ -678,7 +797,9 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
-        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        if (result != RESULT_OK || data == null) return;
+        if (request >= 4) { deliver(data, request == 5 ? 60 : 1); return; }
+        if (data.getData() == null) return;
         try {
             Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), data.getData()),
                     (dec, info, src) -> {

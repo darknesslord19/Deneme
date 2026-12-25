@@ -18,6 +18,14 @@ final class Screen {
     Runnable done = () -> {};
     LinearLayout into;                 // where chips and sliders go
     private LinearLayout head;
+    private View bottom;
+
+    /** The whole page is the work area, without controls below. */
+    void fullList() {
+        bottom.setVisibility(View.GONE);
+        work.setBackground(null);
+        ((LinearLayout.LayoutParams) work.getLayoutParams()).setMargins(0, 0, 0, 0);
+    }
 
     /** A round button next to Done. */
     void headButton(String icon, Runnable action) {
@@ -63,6 +71,7 @@ final class Screen {
         sv.addView(controls);
         sv.setBackgroundColor(MainActivity.BAR);
         root.addView(sv, -1, dp(250));
+        bottom = sv;
         dialog.setContentView(root);
     }
 

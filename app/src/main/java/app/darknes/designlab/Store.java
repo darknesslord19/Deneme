@@ -14,10 +14,12 @@ import java.util.IdentityHashMap;
 
 /** Keeps the open canvases between launches. */
 final class Store {
-    static ArrayList<Page> load(Context c) {
+    static ArrayList<Page> load(Context c) { return load(c, "project"); }
+
+    static ArrayList<Page> load(Context c, String folder) {
         ArrayList<Page> pages = new ArrayList<>();
         try {
-            File dir = new File(c.getFilesDir(), "project");
+            File dir = new File(c.getFilesDir(), folder);
             JSONArray all = new JSONArray(new String(Files.readAllBytes(new File(dir, "project.json").toPath()),
                     StandardCharsets.UTF_8));
             for (int i = 0; i < all.length(); i++) {
@@ -57,9 +59,11 @@ final class Store {
         return pages;
     }
 
-    static void save(Context c, ArrayList<Page> pages) {
+    static void save(Context c, ArrayList<Page> pages) { save(c, pages, "project"); }
+
+    static void save(Context c, ArrayList<Page> pages, String folder) {
         try {
-            File dir = new File(c.getFilesDir(), "project");
+            File dir = new File(c.getFilesDir(), folder);
             dir.mkdirs();
             IdentityHashMap<Bitmap, String> names = new IdentityHashMap<>();
             JSONArray all = new JSONArray();

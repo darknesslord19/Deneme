@@ -6,6 +6,10 @@ import java.util.HashMap;
 final class T {
     private static final String[][] WORDS = {
         {"3D Depth", "3D Derinlik"},
+        {"Templates", "Şablonlar"},
+        {"Collage", "Kolaj"},
+        {"Mosaic", "Mozaik"},
+        {"Panorama", "Panorama"},
         {"Silk", "İpek Zemin"},
         {"Redraw letters", "Harfleri Çiz"},
         {"3D Object", "3D Nesne"},
