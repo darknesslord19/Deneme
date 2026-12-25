@@ -12,9 +12,10 @@ import java.util.ArrayDeque;
 
 /** Background removal: model cut-out, edge refinement, brushes, magic wand and piece by piece eraser. */
 final class CutoutScreen {
-    static final int AUTO = 0, ERASE = 1, RESTORE = 2, MAGIC = 3, PIECE = 4;
-    private static final String[] NAMES = {"Otomatik", "Fırça sil", "Geri getir", "Sihirli değnek", "Tek tek sil"};
-    private static final String[] ICONS = {"bg_ai", "erase", "draw", "enhance", "select"};
+    static final int AUTO = 0, ERASE = 1, RESTORE = 2, MAGIC = 3, PIECE = 4, COLOR = 5;
+    private static final int[] ORDER = {AUTO, COLOR, ERASE, RESTORE, MAGIC, PIECE};
+    private static final String[] NAMES = {"Otomatik", "Fırça sil", "Geri getir", "Sihirli değnek", "Tek tek sil", "Renk sil"};
+    private static final String[] ICONS = {"bg_ai", "erase", "draw", "enhance", "select", "drop"};
     private static final int[] BACKS = {0, 0xFF000000, 0xFFFFFFFF, 0xFF00B140};
 
     private final MainActivity a;
@@ -30,6 +31,9 @@ final class CutoutScreen {
     private final ArrayDeque<byte[]> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
     private int mode, size = 40, hardness = 70, tolerance = 45, shift = 0, feather = 0, back = 0;
     private boolean busy;
+    private int target, colorTolerance = 22;            // colour being erased
+    private boolean picked;
+    private boolean sameColor, above = true;
     private byte[] before;
     private float lx, ly, fx = -1, fy, downX, downY;
     private LinearLayout options;
@@ -102,7 +106,7 @@ final class CutoutScreen {
                 else icons[i].clearColorFilter();
             }
         };
-        for (int i = 0; i < NAMES.length; i++) {
+        for (int i : ORDER) {
             final int k = i;
             LinearLayout cell = s.column();
             cell.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -132,6 +136,15 @@ final class CutoutScreen {
         if (mode == ERASE || mode == RESTORE) {
             s.slider("Fırça boyutu", 4, 150, size, v -> size = v);
             s.slider("Sertlik", 0, 100, hardness, v -> hardness = v);
+        } else if (mode == COLOR) {
+            options.addView(s.text("Dairenin ortasını silmek istediğin renge koy ve gezdir. Yalnız o renk silinir.", 12));
+            s.slider("Daire boyutu", 4, 150, size, v -> size = v);
+            s.slider("Renk hassasiyeti", 2, 90, colorTolerance, v -> colorTolerance = v);
+            s.chips(new String[]{sameColor ? "✓ Aynı rengi sil" : "Aynı rengi sil", above ? "✓ Daire parmağın üstünde" : "Daire parmağın üstünde"}, i -> {
+                if (i == 0) sameColor = !sameColor;
+                else above = !above;
+                fill();
+            });
         } else if (mode == MAGIC) {
             options.addView(s.text("Silmek istediğin renge dokun; bağlı alan silinir.", 12));
             s.slider("Tolerans", 5, 200, tolerance, v -> tolerance = v);
@@ -194,8 +207,30 @@ final class CutoutScreen {
     private void history(ArrayDeque<byte[]> from, ArrayDeque<byte[]> to) {
         if (from.isEmpty() || busy) return;
         to.push(mask.clone());
-        mask = from.pop();
+        revert(from.pop());
         refresh();
+    }
+
+    /** Goes back to an earlier mask; pixels that come back get their own colour again. */
+    private void revert(byte[] to) {
+        for (int i = 0; i < to.length; i++) if (Matte.a(to[i]) > Matte.a(mask[i])) color[i] = src[i];
+        mask = to;
+    }
+
+    /** Takes the colour under the centre of the circle. */
+    private void pickColor(float x, float y) {
+        int px = (int) x, py = (int) y;
+        if (px < 0 || py < 0 || px >= w || py >= h || Matte.a(original[py * w + px]) == 0) return;
+        target = src[py * w + px] | 0xFF000000;
+        picked = true;
+    }
+
+    private void wipe(float x, float y) {
+        if (!picked) return;
+        float r = radius();
+        Matte.eraseColor(src, color, mask, w, h, x, y, r, target, colorTolerance);
+        shown = mask;
+        paint(Math.max(0, (int) (x - r)), Math.max(0, (int) (y - r)), Math.min(w, (int) (x + r) + 1), Math.min(h, (int) (y + r) + 1));
     }
 
     /** Rebuilds the preview with the edge settings applied. */
@@ -255,20 +290,28 @@ final class CutoutScreen {
 
     private void touch(int action, float x, float y) {
         if (busy) return;
+        if (mode == COLOR && above) y -= s.dp(64) / view.scale();
         fx = x;
         fy = y;
-        boolean brush = mode == ERASE || mode == RESTORE;
+        boolean brush = mode == ERASE || mode == RESTORE || mode == COLOR;
         if (action == MotionEvent.ACTION_DOWN) {
             downX = x;
             downY = y;
             lx = x;
             ly = y;
             before = brush ? mask.clone() : null;
-            if (brush) dab(x, y);
+            if (mode == COLOR) {
+                if (!sameColor || !picked) pickColor(x, y);
+                wipe(x, y);
+            } else if (brush) dab(x, y);
         } else if (action == MotionEvent.ACTION_MOVE && brush) {
             float length = (float) Math.hypot(x - lx, y - ly), step = Math.max(1, radius() / 4);
             if (length < step) return;
-            for (float t = step; t <= length; t += step) dab(lx + (x - lx) * t / length, ly + (y - ly) * t / length);
+            for (float t = step; t <= length; t += step) {
+                float px = lx + (x - lx) * t / length, py = ly + (y - ly) * t / length;
+                if (mode == COLOR) wipe(px, py);
+                else dab(px, py);
+            }
             lx = x;
             ly = y;
         } else if (action == MotionEvent.ACTION_UP) {
@@ -290,7 +333,7 @@ final class CutoutScreen {
         } else if (action == MotionEvent.ACTION_CANCEL) {      // a second finger: take the dab back
             fx = -1;
             if (before != null) {
-                mask = before;
+                revert(before);
                 before = null;
                 refresh();
             }
@@ -299,15 +342,27 @@ final class CutoutScreen {
 
     /** Brush outline and a magnifier so the finger does not hide the edge. */
     private void overlay(Canvas c, Matrix m) {
-        if (fx < 0 || mode != ERASE && mode != RESTORE) return;
+        if (fx < 0 || mode != ERASE && mode != RESTORE && mode != COLOR) return;
         float[] at = {fx, fy};
         m.mapPoints(at);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(s.dp(2));
-        p.setColor(mode == ERASE ? 0xFFE0533F : Ui.GREEN);
+        p.setColor(mode == RESTORE ? Ui.GREEN : 0xFFE0533F);
         float r = radius() * view.scale();
         c.drawCircle(at[0], at[1], r, p);
+        if (mode == COLOR) {                              // centre mark and the colour being erased
+            c.drawLine(at[0] - s.dp(5), at[1], at[0] + s.dp(5), at[1], p);
+            c.drawLine(at[0], at[1] - s.dp(5), at[0], at[1] + s.dp(5), p);
+            if (picked) {
+                Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+                dot.setColor(target);
+                c.drawCircle(at[0], at[1] - r - s.dp(16), s.dp(10), dot);
+                p.setColor(Color.WHITE);
+                c.drawCircle(at[0], at[1] - r - s.dp(16), s.dp(10), p);
+                p.setColor(0xFFE0533F);
+            }
+        }
         float big = s.dp(56), cx = at[0] < view.getWidth() / 2f ? view.getWidth() - big - s.dp(10) : big + s.dp(10), cy = big + s.dp(10);
         Path lens = new Path();
         lens.addCircle(cx, cy, big, Path.Direction.CW);

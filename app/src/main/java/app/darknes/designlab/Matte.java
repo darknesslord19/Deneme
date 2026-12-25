@@ -205,6 +205,42 @@ final class Matte {
         }
     }
 
+    /** Perceptual distance of two colours, 0..255. */
+    static float distance(int p, int q) {
+        int r = ((p >> 16) & 255) - ((q >> 16) & 255), g = ((p >> 8) & 255) - ((q >> 8) & 255), b = (p & 255) - (q & 255);
+        return (float) Math.sqrt((2 * r * r + 4 * g * g + 3 * b * b) / 9.0);
+    }
+
+    /**
+     * Erases only pixels near the target colour inside a circle. Pixels that are partly that colour
+     * (thin hair over the background) become half transparent and lose the background's tint.
+     */
+    static void eraseColor(int[] src, int[] color, byte[] mask, int w, int h, float cx, float cy, float r, int target, int tolerance) {
+        float inner = tolerance * 1.2f, outer = inner * 1.6f + 6;
+        int x0 = Math.max(0, (int) (cx - r)), y0 = Math.max(0, (int) (cy - r));
+        int x1 = Math.min(w, (int) (cx + r) + 1), y1 = Math.min(h, (int) (cy + r) + 1);
+        for (int y = y0; y < y1; y++)
+            for (int x = x0; x < x1; x++) {
+                float far = (float) Math.hypot(x - cx, y - cy) / r;
+                if (far > 1) continue;
+                int i = y * w + x;
+                float keep = Math.max(0, Math.min(1, (distance(src[i], target) - inner) / (outer - inner)));
+                if (far > .85f) keep = 1 - (1 - keep) * (1 - far) / .15f;       // soft rim
+                int v = Math.round(255 * keep);
+                if (v >= a(mask[i])) continue;
+                mask[i] = (byte) v;
+                if (v > 0 && v < 255) {
+                    int out = src[i] & 0xFF000000;
+                    for (int s = 0; s <= 16; s += 8) {
+                        float back = (target >> s) & 255, mixed = (src[i] >> s) & 255;
+                        float own = back + (mixed - back) / Math.max(.25f, keep);
+                        out |= Math.round(Math.max(0, Math.min(255, own))) << s;
+                    }
+                    color[i] = out;
+                }
+            }
+    }
+
     /** shift < 0 shrinks the cut-out, > 0 grows it; feather softens the edge. */
     static byte[] edges(byte[] mask, int w, int h, int shift, int feather) {
         byte[] out = mask.clone();
