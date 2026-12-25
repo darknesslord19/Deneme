@@ -197,6 +197,10 @@ public class MainActivity extends Activity {
             if (words) textTools(l);
             else switch (group) {
                 case "":
+                    if (!picture && l.device.isEmpty()) {
+                        tool("palette", "Renk", () -> colourPanel(l));
+                        tool("stroke", "Kontur", () -> strokePanel(l));
+                    }
                     if (!l.device.isEmpty()) {
                         tool("image", "Screen picture", () -> pickScreens(l));
                         if (l.screen != null) tool("zoom", "Adjust screen", () -> ScreenFit.open(this, l));
@@ -377,6 +381,8 @@ public class MainActivity extends Activity {
         tool("roller", "Stil", () -> styleSheet(l));
         tool("edit", "Düzenle", () -> editText(l));
         tool("trash", "Sil", this::remove);
+        tool("text", "Yazı tipi", () -> fontPanel(l));
+        tool("palette", "Renk", () -> colourPanel(l));
         tool("canvases", "Çoğalt", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
         tool("multi", "Daha fazla seç", () -> startMulti(l));
         tool("magic", "AI Prompt", () -> AiScreen.open(this));
@@ -386,13 +392,11 @@ public class MainActivity extends Activity {
         tool("align", "Göreli konum", () -> alignPanel(l));
         tool("size", "Boyut", () -> sizePanel(l));
         tool("padding", "İç boşluk", () -> paddingPanel(l));
-        tool("palette", "Renk", () -> { open("Renk"); swatches("", l.fill, true, c -> l.fill = c); });
         tool("texture", "Doku", () -> texturePanel(l));
         tool("opacity", "Opaklık", () -> { open("Opaklık"); slider("Opaklık", 0, 100, l.opacity, v -> l.opacity = v); });
         tool("rotate", "Döndür", () -> { open("Döndür"); slider("Açı", 0, 360, (int) l.angle, v -> l.angle = v); });
         tool("mask", "Maske", () -> maskPanel(l));
         tool("erase", "Silgi", () -> EraseScreen.open(this, l));
-        tool("text", "Yazı tipi", () -> fontPanel(l));
         tool("bezier", "Harfleri yeniden çiz", () -> LetterScreen.open(this, l));
         tool("fold", "Daralt", () -> foldPanel(l));
         tool("blend", "Karıştırma", () -> Workshop.steps(this, l));
@@ -897,32 +901,51 @@ public class MainActivity extends Activity {
         });
     }
 
+    private int fontTab = 0;
+
     private void fontPanel(Layer l) {
         LinearLayout body = open("Yazı tipi");
         if (Fonts.scan(this) > 0) toast("Klasörden yeni yazı tipi eklendi");
-        LinearLayout r = null;
+        LinearLayout list = column();
         TextView[] last = {null};
-        int i = 0;
-        for (String file : Fonts.names()) {
-            if (i++ % 2 == 0) { r = row(); body.addView(r); }
-            String key = Fonts.key(file);
-            TextView[] t = new TextView[1];
-            t[0] = pill(Fonts.label(file), key.equals(l.font), () -> {
-                refit(l, () -> { l.font = key; l.glyphs = ""; l.fontName = ""; });
-                if (last[0] != null) last[0].setBackground(outline(BAR, 14));
-                t[0].setBackground(round(LIGHT, 14));
-                last[0] = t[0];
-                editor.invalidate();
-            });
-            t[0].setTypeface(Fonts.face(key, false));
-            t[0].setTextSize(15);
-            t[0].setGravity(Gravity.CENTER);
-            t[0].setSingleLine();
-            if (key.equals(l.font)) last[0] = t[0];
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-            p.setMargins(dp(3), dp(3), dp(3), dp(3));
-            r.addView(t[0], p);
-        }
+        Runnable fill = () -> {
+            list.removeAllViews();
+            ArrayList<String> keys = new ArrayList<>(), labels = new ArrayList<>();
+            if (fontTab == 0) {
+                for (String file : Fonts.builtIn()) { keys.add(Fonts.ASSET + file); labels.add(Fonts.label(file)); }
+                for (String sys : new String[]{"sans-serif", "sans-serif-condensed", "serif", "monospace", "cursive", "casual"}) { keys.add(sys); labels.add("Sistem " + sys.replace("sans-serif", "düz")); }
+            } else for (String file : Fonts.names()) { keys.add(Fonts.key(file)); labels.add(Fonts.label(file)); }
+            if (keys.isEmpty()) list.addView(text("Henüz yazı tipi eklemedin. Aşağıdan .ttf / .otf dosyası ya da klasör seç.", 13));
+            LinearLayout r = null;
+            for (int i = 0; i < keys.size(); i++) {
+                if (i % 2 == 0) { r = row(); list.addView(r); }
+                String key = keys.get(i);
+                TextView[] t = new TextView[1];
+                t[0] = pill(labels.get(i), key.equals(l.font), () -> {
+                    refit(l, () -> { l.font = key; l.glyphs = ""; l.fontName = ""; });
+                    if (last[0] != null) last[0].setBackground(outline(BAR, 14));
+                    t[0].setBackground(round(LIGHT, 14));
+                    last[0] = t[0];
+                    editor.invalidate();
+                });
+                t[0].setTypeface(Fonts.face(key, false));
+                t[0].setTextSize(16);
+                t[0].setGravity(Gravity.CENTER);
+                t[0].setSingleLine();
+                if (key.equals(l.font)) last[0] = t[0];
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+                p.setMargins(dp(3), dp(3), dp(3), dp(3));
+                r.addView(t[0], p);
+            }
+        };
+        choices(body, new String[]{"Yazı tipleri", "Yazı Tiplerim"}, fontTab, i -> { fontTab = i; fill.run(); });
+        choices(body, new String[]{"+ Font dosyası", "Font klasörü seç"}, -1, i -> {
+            if (i == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 6);
+            else startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 7);
+        });
+        body.addView(list);
+        fill.run();
     }
 
     /** Side of the lines, how wide they may be and how far apart. */
@@ -1058,6 +1081,13 @@ public class MainActivity extends Activity {
     private void swatches(String label, int[] current, boolean gradients, Consumer<int[]> set) {
         if (!label.isEmpty()) body().addView(text(label, 14));
         body().addView(Ui.colors(this, current, gradients, c -> { set.accept(c); editor.invalidate(); }));
+    }
+
+    /** Fill colour at once; outline-only shapes get their line coloured. */
+    private void colourPanel(Layer l) {
+        open("Renk");
+        boolean hollow = (l.fill[0] >>> 24) == 0 && l.fill.length == 1 && l.strokeWidth > 0;
+        swatches("", hollow ? l.stroke : l.fill, true, c -> { if (hollow) l.stroke = c; else l.fill = c; });
     }
 
     private void shapePanel() {
@@ -1560,7 +1590,7 @@ public class MainActivity extends Activity {
                 if (Fonts.add(this, data.getClipData().getItemAt(i).getUri(), null)) added++;
         } else if (data.getData() != null && Fonts.add(this, data.getData(), null)) added = 1;
         toast(added > 0 ? added + " yazı tipi eklendi" : "Yeni .ttf / .otf bulunamadı");
-        if (editor.selected != null && editor.selected.shape.equals("text")) { closePanel(); textPanel(); }
+        if (editor.selected != null && editor.selected.shape.equals("text")) { closePanel(); fontTab = 1; fontPanel(editor.selected); }
     }
 
     /** Hands one or several chosen pictures to a tool. */
@@ -2099,7 +2129,8 @@ public class MainActivity extends Activity {
         input.setMinLines(3);
         input.setGravity(Gravity.TOP | Gravity.START);
         if (old != null) input.setText(old.text);
-        new AlertDialog.Builder(this).setTitle("Yazı").setView(Ui.form(input))
+        boolean[] thenFont = {false};
+        AlertDialog box = new AlertDialog.Builder(this).setTitle("Düzenle").setView(Ui.form(input))
                 .setPositiveButton("Tamam", (a, b) -> {
                     String t = input.getText().toString();
                     if (t.trim().isEmpty()) return;
@@ -2117,8 +2148,14 @@ public class MainActivity extends Activity {
                         old.cy = Math.max(old.h / 2, Math.min(page.h - old.h / 2, old.cy));
                         redraw();
                     }
+                    if (thenFont[0] && editor.selected != null) fontPanel(editor.selected);
                 })
+                .setNeutralButton("Yazı tipi", null)
                 .setNegativeButton("İptal", null).show();
+        box.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            thenFont[0] = true;
+            box.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        });
     }
 
     float textSize(Layer l) { return 100 * Math.max(1, l.h - l.padT - l.padB) / textHeight(l); }
@@ -2279,6 +2316,7 @@ public class MainActivity extends Activity {
         l.text = t;
         l.fill = new int[]{GREEN};
         l.wrap = WRAP;
+        l.align = 1;
         Render.fit(l, 150);
         float k = Math.min(1, Math.min(page.w * .9f / l.w, page.h * .9f / l.h));   // never wider or taller than the canvas
         l.w *= k;
@@ -2286,7 +2324,6 @@ public class MainActivity extends Activity {
         l.cx = page.w / 2f;
         l.cy = page.h / 2f;
         insert(l);
-        textPanel();
     }
 
     private void styleSheet(Layer l) {

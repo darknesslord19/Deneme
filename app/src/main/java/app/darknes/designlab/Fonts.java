@@ -21,8 +21,11 @@ final class Fonts {
     static final String PREFIX = "file:";
     private static final HashMap<String, Typeface> loaded = new HashMap<>();
     static File dir;
+    static final String ASSET = "asset:";
+    private static android.content.res.AssetManager assets;
 
     static void init(Context c) {
+        assets = c.getAssets();
         dir = new File(c.getFilesDir(), "fontfiles");
         dir.mkdirs();
     }
@@ -35,12 +38,33 @@ final class Fonts {
         return out;
     }
 
+    /** Fonts that come with the app, by file name. */
+    static List<String> builtIn() {
+        ArrayList<String> out = new ArrayList<>();
+        try {
+            for (String s : assets.list("fonts")) if (isFont(s)) out.add(s);
+        } catch (java.io.IOException ignored) {}
+        Collections.sort(out, String.CASE_INSENSITIVE_ORDER);
+        return out;
+    }
+
     static String key(String file) { return PREFIX + file; }
 
     static String label(String file) { return file.substring(0, file.lastIndexOf('.')); }
 
     static Typeface face(String font, boolean bold) {
         int style = bold ? Typeface.BOLD : Typeface.NORMAL;
+        if (font.startsWith(ASSET)) {
+            Typeface a = loaded.get(font);
+            if (a == null) {
+                try {                                   // variable files start thin unless told the weight
+                    a = new Typeface.Builder(assets, "fonts/" + font.substring(ASSET.length())).setFontVariationSettings("'wght' 400").build();
+                } catch (RuntimeException e) { a = null; }
+                if (a == null) a = Typeface.DEFAULT;
+                loaded.put(font, a);
+            }
+            return Typeface.create(a, style);
+        }
         if (!font.startsWith(PREFIX)) return Typeface.create(font, style);
         Typeface t = loaded.get(font);
         if (t == null) {

@@ -91,26 +91,36 @@ final class Render {
      * The text with long lines broken between words. A space turns into a line break, so every
      * letter keeps its position in the string (redrawn letters are found by it).
      */
+    /** Lines no wider than the limit: breaks at spaces, after / - . _ ? &, and inside a word when nothing else fits. */
     static String wrapped(Layer l) {
         if (l.wrap <= 0) return l.text;
         Paint p = textPaint(l);
         p.setTextAlign(Paint.Align.LEFT);
-        char[] all = l.text.toCharArray();
-        int line = 0, space = -1;
-        for (int i = 0; i <= all.length; i++) {
-            if (i < all.length && all[i] != ' ' && all[i] != '\n') continue;
-            float wide = p.measureText(all, line, i - line) + l.track * Math.max(0, i - line - 1);
-            if (wide > l.wrap && space >= line) {
-                all[space] = '\n';
-                line = space + 1;
+        StringBuilder out = new StringBuilder();
+        String[] paras = l.text.split("\n", -1);
+        for (int n = 0; n < paras.length; n++) {
+            String para = paras[n];
+            if (n > 0) out.append('\n');
+            int start = 0;
+            while (start < para.length()) {
+                int end = start, stop = -1;
+                while (end < para.length()) {
+                    int next = end + Character.charCount(para.codePointAt(end));
+                    if (next - start > 1 && p.measureText(para, start, next) + l.track * (next - start - 1) > l.wrap) break;
+                    end = next;
+                    if (" /-._?&".indexOf(para.charAt(end - 1)) >= 0) stop = end;
+                }
+                if (end == start) end = start + Character.charCount(para.codePointAt(start));
+                int cut = end < para.length() && stop > start && para.charAt(end) != ' ' ? stop : end;
+                int tail = cut;
+                while (tail > start && para.charAt(tail - 1) == ' ') tail--;
+                out.append(para, start, tail);
+                start = cut;
+                while (start < para.length() && para.charAt(start) == ' ') start++;
+                if (start < para.length()) out.append('\n');
             }
-            if (i == all.length) break;
-            if (all[i] == '\n') {
-                line = i + 1;
-                space = -1;
-            } else space = i;
         }
-        return new String(all);
+        return out.toString();
     }
 
     /** Outline of the text, centred on 0,0, at text size 100. */
