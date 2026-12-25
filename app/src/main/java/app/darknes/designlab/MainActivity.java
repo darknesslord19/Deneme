@@ -657,16 +657,24 @@ public class MainActivity extends Activity {
 
     private void pick() { gallery(1); }
 
-    /** Opens the phone's gallery app; the file browser is only the last resort. */
+    /** The person chooses where the picture comes from. */
     private void gallery(int request) {
-        Intent app = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-        app.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
-        try {
-            startActivityForResult(app, request);
-        } catch (android.content.ActivityNotFoundException none) {
-            startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
-                    .addCategory(Intent.CATEGORY_OPENABLE), request);
-        }
+        String[] names = {"Galeri", "Dosya yöneticisi", "Diğer uygulamalar"};
+        new AlertDialog.Builder(this).setTitle("Resim nereden seçilsin?").setItems(names, (d, i) -> {
+            Intent any = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+            Intent from;
+            if (i == 0) {
+                from = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+                from.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*");
+            } else if (i == 1) {
+                from = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
+            } else from = Intent.createChooser(any, "Resim seç");
+            try {
+                startActivityForResult(from, request);
+            } catch (android.content.ActivityNotFoundException none) {
+                startActivityForResult(any, request);
+            }
+        }).show();
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
