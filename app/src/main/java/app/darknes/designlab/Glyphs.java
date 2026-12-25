@@ -27,7 +27,6 @@ final class Glyphs {
 
     static Path path(ArrayList<ArrayList<float[]>> shape, float scale) {
         Path p = new Path();
-        p.setFillType(Path.FillType.EVEN_ODD);
         for (ArrayList<float[]> c : shape) {
             if (c.size() < 2) continue;
             p.moveTo(c.get(0)[0] * scale, c.get(0)[1] * scale);

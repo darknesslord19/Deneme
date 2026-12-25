@@ -97,7 +97,6 @@ final class Render {
             }
             at += line.length() + 1;
         }
-        if (set.length() > 0) all.setFillType(Path.FillType.EVEN_ODD);
         RectF r = new RectF();
         all.computeBounds(r, true);
         all.offset(-r.centerX(), -r.centerY());
