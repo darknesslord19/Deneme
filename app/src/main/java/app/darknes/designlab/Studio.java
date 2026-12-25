@@ -168,6 +168,111 @@ final class Studio {
                 if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) mask[y * w + x] = value;
     }
 
+    // ---------- eye colour ----------
+
+    static void eyes(MainActivity a, Layer l) {
+        Screen s = new Screen(a, "eye", "Göz Rengi");
+        Bitmap work = Fx.fitInside(l.image, 2000).copy(Bitmap.Config.ARGB_8888, true);
+        int w = work.getWidth(), h = work.getHeight();
+        int[] px = Fx.pixels(work);
+        byte[] erased = new byte[w * h];
+        java.util.ArrayList<float[]> eyes = new java.util.ArrayList<>();      // x, y, radius, colour
+        int[] color = {0xFF3D7FC4};
+        int[] o = {65, 20};                     // strength, brightening
+        int[] tool = {0}, held = {-1};
+        boolean[] before = {false};
+        BoardView v = new BoardView(a, work);
+        v.zoomable = true;
+        v.margin = .98f;
+        int[] out = px.clone();
+        Runnable draw = () -> {
+            System.arraycopy(px, 0, out, 0, px.length);
+            if (!before[0])
+                for (float[] e : eyes)
+                    Iris.tint(px, out, erased, w, h, e[0], e[1], e[2], (int) e[3], o[0] / 100f, o[1] / 100f);
+            work.setPixels(out, 0, w, 0, 0, w, h);
+            v.invalidate();
+        };
+        v.overlay = (c, m) -> {
+            if (before[0]) return;
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(s.dp(1));
+            p.setColor(Color.WHITE);
+            for (int i = 0; i < eyes.size(); i++) {
+                float[] at = {eyes.get(i)[0], eyes.get(i)[1]};
+                m.mapPoints(at);
+                if (i == held[0]) c.drawCircle(at[0], at[1], m.mapRadius(eyes.get(i)[2]), p);
+                else c.drawCircle(at[0], at[1], s.dp(2), p);
+            }
+        };
+        float[] radius = {Math.max(w, h) / 45f};
+        v.touch = (action, x, y) -> {
+            if (tool[0] == 1) {                 // wipe colour that spilled onto the lid
+                if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
+                    dab(erased, w, h, x, y, Math.max(1.5f, s.dp(7) / v.scale()), (byte) 1);
+                    draw.run();
+                }
+                return;
+            }
+            if (action == MotionEvent.ACTION_DOWN) {
+                held[0] = -1;
+                for (int i = 0; i < eyes.size(); i++)
+                    if (Math.hypot(x - eyes.get(i)[0], y - eyes.get(i)[1]) < eyes.get(i)[2] * 1.5f) held[0] = i;
+                if (held[0] < 0) {
+                    eyes.add(new float[]{x, y, radius[0], color[0]});
+                    held[0] = eyes.size() - 1;
+                }
+                draw.run();
+            } else if (action == MotionEvent.ACTION_MOVE && held[0] >= 0) {
+                eyes.get(held[0])[0] = x;
+                eyes.get(held[0])[1] = y;
+                draw.run();
+            } else if (action == MotionEvent.ACTION_CANCEL) {
+                if (held[0] >= 0 && held[0] < eyes.size()) eyes.remove(held[0]);
+                held[0] = -1;
+                draw.run();
+            }
+        };
+        s.work.addView(v);
+        s.controls.addView(s.text("Resmi iki parmakla yaklaştır, sonra göz bebeğinin ortasına dokun. Halkayı sürükleyebilirsin.", 12));
+        s.chips(new String[]{"Göz seç", "Taşanı sil"}, i -> { tool[0] = i; held[0] = -1; v.invalidate(); });
+        s.chips(new String[]{"Önce / sonra", "Son gözü kaldır", "İki gözü de boya"}, i -> {
+            if (i == 0) before[0] = !before[0];
+            if (i == 1 && !eyes.isEmpty()) eyes.remove(eyes.size() - 1);
+            if (i == 2) for (float[] e : eyes) e[3] = color[0];
+            held[0] = -1;
+            draw.run();
+        });
+        String[] names = {"Mavi", "Yeşil", "Ela", "Bal", "Gri", "Kahve", "Mor", "Turkuaz"};
+        int[] tones = {0xFF3D7FC4, 0xFF4E9A62, 0xFF8A7B3A, 0xFFC98B2E, 0xFF8796A5, 0xFF6E4326, 0xFF7A5AB5, 0xFF1FA6A8};
+        s.chips(names, i -> {
+            color[0] = tones[i];
+            for (float[] e : eyes) e[3] = color[0];
+            draw.run();
+        });
+        s.slider("Göz bebeği dairesi", 4, Math.max(40, Math.max(w, h) / 10), Math.round(radius[0]), p -> {
+            radius[0] = p;
+            for (float[] e : eyes) e[2] = p;
+            held[0] = eyes.size() - 1;
+            draw.run();
+        });
+        s.slider("Renk gücü", 0, 100, o[0], p -> { o[0] = p; draw.run(); });
+        s.slider("Parlaklaştır", 0, 100, o[1], p -> { o[1] = p; draw.run(); });
+        s.controls.addView(Ui.colors(a, color, false, c -> {
+            color[0] = c[0];
+            for (float[] e : eyes) e[3] = color[0];
+            draw.run();
+        }));
+        s.done = () -> {
+            if (eyes.isEmpty()) return;
+            before[0] = false;
+            draw.run();
+            a.replaceKeepingSize(l, work);
+        };
+        s.show();
+    }
+
     // ---------- remove an object or repair a crack ----------
 
     static void remove(MainActivity a, Layer l) {

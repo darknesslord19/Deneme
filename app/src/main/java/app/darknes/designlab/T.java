@@ -96,6 +96,7 @@ final class T {
         {"Sharpen", "Netleştir"},
         {"Skin Retouch", "Cilt Güzelleştir"},
         {"Remove Object", "Nesne Sil"},
+        {"Eye Colour", "Göz Rengi"},
         {"Cast Shadow", "Nesne Gölgesi"},
         {"Text Behind", "Yazı Arkada"},
         {"Pen", "Kalem"},

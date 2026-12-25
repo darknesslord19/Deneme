@@ -192,6 +192,7 @@ public class MainActivity extends Activity {
             } else if (!picture) tool("edit", "Edit", this::shapePanel);
             onPicture(l, "enhance", "Sharpen", x -> Studio.sharpen(this, x));
             onPicture(l, "face", "Skin Retouch", x -> Studio.skin(this, x));
+            onPicture(l, "eye", "Eye Colour", x -> Studio.eyes(this, x));
             onPicture(l, "heal", "Remove Object", x -> Studio.remove(this, x));
             onPicture(l, "shadow", "Cast Shadow", x -> Studio.shadow(this, x));
             onPicture(l, "text", "Text Behind", x -> Studio.textBehind(this, x));
