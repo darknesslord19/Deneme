@@ -3,8 +3,36 @@ package app.darknes.designlab;
 import android.graphics.*;
 
 final class Render {
-    static final String[] SHAPES = {"square", "circle", "triangle", "right", "diamond", "pentagon",
-            "hexagon", "octagon", "star", "heart", "cross", "arrow"};
+    static final String[] SHAPES = new String[ShapeData.ALL.length];
+    private static final java.util.HashMap<String, Path> UNIT = new java.util.HashMap<>();
+    static {
+        for (int i = 0; i < SHAPES.length; i++) SHAPES[i] = ShapeData.ALL[i][0];
+    }
+
+    /** A library shape built in the -1..1 box. */
+    private static Path unit(String kind) {
+        Path done = UNIT.get(kind);
+        if (done != null) return done;
+        for (String[] shape : ShapeData.ALL) {
+            if (!shape[0].equals(kind)) continue;
+            // built large, so that joining and cutting stay exact
+            Matrix big = new Matrix();
+            big.setScale(1000, 1000);
+            Path all = null;
+            for (int i = 1; i < shape.length; i++) {
+                Path part = SvgPath.parse(shape[i].substring(1));
+                part.transform(big);
+                if (all == null) all = part;
+                else all.op(part, shape[i].charAt(0) == '-' ? Path.Op.DIFFERENCE : Path.Op.UNION);
+            }
+            Matrix small = new Matrix();
+            small.setScale(.001f, .001f);
+            all.transform(small);
+            UNIT.put(kind, all);
+            return all;
+        }
+        return null;
+    }
 
     static Path path(String kind, float w, float h, int radius) {
         Path p = new Path();
@@ -16,27 +44,17 @@ final class Render {
                 return p;
             }
             case "circle": p.addOval(-x, -y, x, y, Path.Direction.CW); return p;
-            case "right": poly(p, x, y, -1, -1, 1, 1, -1, 1); return p;
-            case "triangle": poly(p, x, y, 0, -1, 1, 1, -1, 1); return p;
-            case "diamond": poly(p, x, y, 0, -1, 1, 0, 0, 1, -1, 0); return p;
-            case "pentagon": regular(p, x, y, 5, -90, 1); return p;
-            case "hexagon": regular(p, x, y, 6, 0, 1); return p;
-            case "octagon": regular(p, x, y, 8, 22.5f, 1); return p;
-            case "star": regular(p, x, y, 10, -90, .45f); return p;
-            case "cross":
-                poly(p, x, y, -.33f, -1, .33f, -1, .33f, -.33f, 1, -.33f, 1, .33f, .33f, .33f,
-                        .33f, 1, -.33f, 1, -.33f, .33f, -1, .33f, -1, -.33f, -.33f, -.33f);
-                return p;
             case "arrow":
                 poly(p, x, y, -1, -.35f, .1f, -.35f, .1f, -.8f, 1, 0, .1f, .8f, .1f, .35f, -1, .35f);
                 return p;
-            case "heart":
-                p.moveTo(0, y);
-                p.cubicTo(-x * 1.6f, -y * .1f, -x * .7f, -y * 1.5f, 0, -y * .45f);
-                p.cubicTo(x * .7f, -y * 1.5f, x * 1.6f, -y * .1f, 0, y);
-                p.close();
+            default: {
+                Path shape = unit(kind);
+                if (shape == null) { p.addRect(-x, -y, x, y, Path.Direction.CW); return p; }
+                Matrix m = new Matrix();
+                m.setScale(x, y);
+                shape.transform(m, p);
                 return p;
-            default: p.addRect(-x, -y, x, y, Path.Direction.CW); return p;
+            }
         }
     }
 
@@ -46,21 +64,11 @@ final class Render {
         p.close();
     }
 
-    private static void regular(Path p, float x, float y, int n, float start, float inner) {
-        for (int i = 0; i < n; i++) {
-            double a = Math.toRadians(start + 360.0 * i / n);
-            float k = (i % 2 == 1) ? inner : 1;
-            float px = (float) Math.cos(a) * x * k, py = (float) Math.sin(a) * y * k;
-            if (i == 0) p.moveTo(px, py); else p.lineTo(px, py);
-        }
-        p.close();
-    }
-
     static Paint textPaint(Layer l) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setTextSize(100);
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.create(l.font, l.bold ? Typeface.BOLD : Typeface.NORMAL));
+        p.setTypeface(Fonts.face(l.font, l.bold));
         return p;
     }
 

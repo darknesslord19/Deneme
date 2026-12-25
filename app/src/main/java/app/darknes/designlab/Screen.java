@@ -27,6 +27,9 @@ final class Screen {
         ((LinearLayout.LayoutParams) work.getLayoutParams()).setMargins(0, 0, 0, 0);
     }
 
+    /** For pages that bring their own action buttons. */
+    void noDone() { head.getChildAt(head.getChildCount() - 1).setVisibility(View.GONE); }
+
     /** A round button next to Done. */
     void headButton(String icon, Runnable action) {
         View b = Ui.round(a, icon, 36, Ui.CHIP, v -> action.run());

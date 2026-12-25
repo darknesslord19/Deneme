@@ -10,23 +10,21 @@ import java.util.ArrayList;
 
 /** Badges, words, ribbons, bubbles, comic bursts and emojis, all drawn in code. */
 final class Stickers {
-    private static final String[] GROUPS = {"Tümü", "Fırsatlar", "Yazılar", "Kurdeleler", "Konuşma", "Çizgi roman", "Emoji"};
+    private static final String[] GROUPS = {"Tümü", "Sevimli", "Kutlama", "Yılbaşı", "Doğa", "Yiyecek", "Fırsatlar", "Yazılar", "Kurdeleler", "Konuşma", "Çizgi roman"};
     /** group, kind, text, colour */
     private static final Object[][] ALL = {
-            {1, "burst", "İNDİRİM\nSINIRLI SÜRE", 0xFFE8283C}, {1, "burst", "%50\nİNDİRİM", 0xFFF9B000},
-            {1, "seal", "%70\nİNDİRİM", 0xFF5B3FE0}, {1, "seal", "YENİ\nGELDİ", 0xFF0FA3A0},
-            {1, "seal", "EN ÇOK\nSATAN", 0xFF17223F}, {1, "flame", "SICAK\nFIRSAT", 0xFFFF6A00},
-            {1, "tag", "ÜCRETSİZ\nKARGO", 0xFF1E9E55}, {1, "tag", "1 ALANA\n1 BEDAVA", 0xFFD81B60},
-            {2, "word", "MERHABA", 0xFFFF5A5F}, {2, "word", "HARİKA!", 0xFF7B2FF7}, {2, "word", "SÜPER", 0xFF00A8E8},
-            {2, "word", "TEBRİKLER", 0xFFFF9F1C}, {2, "word", "YENİ", 0xFF2EC4B6}, {2, "word", "BEDAVA", 0xFFE71D36},
-            {3, "ribbon", "KAMPANYA", 0xFFC1121F}, {3, "ribbon", "ÖZEL TEKLİF", 0xFF1D4ED8}, {3, "ribbon", "BUGÜNE ÖZEL", 0xFF15803D},
-            {3, "ribbon", "PREMIUM", 0xFF9A6B00}, {3, "ribbon", "AÇILIŞ", 0xFF7E22CE},
-            {4, "speech", "Selam!", 0xFFFFFFFF}, {4, "speech", "Vay be!", 0xFFFFE066}, {4, "thought", "Hmm...", 0xFFFFFFFF},
-            {4, "speech", "Kaçırma!", 0xFFB8F2C2}, {4, "thought", "Acaba?", 0xFFCFE8FF},
-            {5, "boom", "BOOM!", 0xFFFFD000}, {5, "boom", "POW!", 0xFFFF4D4D}, {5, "boom", "BAM!", 0xFF4DD2FF},
-            {5, "boom", "VAY!", 0xFFB967FF}, {5, "boom", "ZAP!", 0xFF7CF25B}};
-    private static final String EMOJI = "⭐ ❤️ 🔥 🎉 🎄 🦌 🎁 ❄️ 😎 🚀 🌿 📷 😀 😂 😍 🤩 🥳 👍 👏 🙌 💯 ✨ 🌈 ☀️ 🌙 ⚡ 🎵 🎈 🎂 🏆 👑 💎 📌 ✅ ❌ ❓ 🛒 💰 📱 💡";
-
+            {6, "burst", "İNDİRİM\nSINIRLI SÜRE", 0xFFE8283C}, {6, "burst", "%50\nİNDİRİM", 0xFFF9B000},
+            {6, "seal", "%70\nİNDİRİM", 0xFF5B3FE0}, {6, "seal", "YENİ\nGELDİ", 0xFF0FA3A0},
+            {6, "seal", "EN ÇOK\nSATAN", 0xFF17223F}, {6, "flame", "SICAK\nFIRSAT", 0xFFFF6A00},
+            {6, "tag", "ÜCRETSİZ\nKARGO", 0xFF1E9E55}, {6, "tag", "1 ALANA\n1 BEDAVA", 0xFFD81B60},
+            {7, "word", "MERHABA", 0xFFFF5A5F}, {7, "word", "HARİKA!", 0xFF7B2FF7}, {7, "word", "SÜPER", 0xFF00A8E8},
+            {7, "word", "TEBRİKLER", 0xFFFF9F1C}, {7, "word", "YENİ", 0xFF2EC4B6}, {7, "word", "BEDAVA", 0xFFE71D36},
+            {8, "ribbon", "KAMPANYA", 0xFFC1121F}, {8, "ribbon", "ÖZEL TEKLİF", 0xFF1D4ED8}, {8, "ribbon", "BUGÜNE ÖZEL", 0xFF15803D},
+            {8, "ribbon", "PREMIUM", 0xFF9A6B00}, {8, "ribbon", "AÇILIŞ", 0xFF7E22CE},
+            {9, "speech", "Selam!", 0xFFFFFFFF}, {9, "speech", "Vay be!", 0xFFFFE066}, {9, "thought", "Hmm...", 0xFFFFFFFF},
+            {9, "speech", "Kaçırma!", 0xFFB8F2C2}, {9, "thought", "Acaba?", 0xFFCFE8FF},
+            {10, "boom", "BOOM!", 0xFFFFD000}, {10, "boom", "POW!", 0xFFFF4D4D}, {10, "boom", "BAM!", 0xFF4DD2FF},
+            {10, "boom", "VAY!", 0xFFB967FF}, {10, "boom", "ZAP!", 0xFF7CF25B}};
     static void show(MainActivity a) {
         Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -63,9 +61,11 @@ final class Stickers {
             }
             grid.removeAllViews();
             ArrayList<Object[]> items = new ArrayList<>();
+            for (int i = 0; i < StickerArt.ALL.length; i++) {
+                int g = Integer.parseInt(StickerArt.ALL[i][0]);
+                if (group[0] == 0 || group[0] == g) items.add(new Object[]{g, "art", String.valueOf(i), 0});
+            }
             for (Object[] s : ALL) if (group[0] == 0 || (int) s[0] == group[0]) items.add(s);
-            if (group[0] == 0 || group[0] == 6)
-                for (String e : EMOJI.split(" ")) items.add(new Object[]{6, "emoji", e, 0});
             for (Object[] s : items) {
                 ImageView i = new ImageView(a);
                 i.setImageBitmap(draw((String) s[1], (String) s[2], (int) s[3], 200));
@@ -91,6 +91,66 @@ final class Stickers {
     }
 
     static Bitmap draw(String kind, String text, int color, int size) {
+        if (kind.equals("art")) return dieCut(art(Integer.parseInt(text), size * 86 / 100), size);
+        return dieCut(flat(kind, text, color, size * 86 / 100), size);
+    }
+
+    /** One illustration from StickerArt. */
+    private static Bitmap art(int index, int size) {
+        Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.scale(size / 100f, size / 100f);
+        String[] steps = StickerArt.ALL[index];
+        RectF box = new RectF();
+        for (int i = 1; i < steps.length; i++) {
+            int cut = steps[i].indexOf('|');
+            String[] head = steps[i].substring(0, cut).split(" ");
+            Path path = SvgPath.parse(steps[i].substring(cut + 1));
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            if (head[0].equals("F")) {
+                path.computeBounds(box, true);
+                p.setShader(new LinearGradient(0, box.top, 0, box.bottom, (int) Long.parseLong(head[1], 16),
+                        (int) Long.parseLong(head[2], 16), Shader.TileMode.CLAMP));
+            } else {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setStrokeJoin(Paint.Join.ROUND);
+                p.setColor((int) Long.parseLong(head[1], 16));
+                p.setStrokeWidth(Float.parseFloat(head[2]));
+            }
+            c.drawPath(path, p);
+        }
+        return b;
+    }
+
+    /** The white border and soft shadow of a real sticker. */
+    private static Bitmap dieCut(Bitmap art, int size) {
+        Bitmap out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        float edge = size * .033f, at = (size - art.getWidth()) / 2f;
+        Bitmap mask = art.extractAlpha();
+        Bitmap border = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas bc = new Canvas(border);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        p.setColor(Color.WHITE);
+        for (int ring = 1; ring <= 3; ring++)
+            for (int k = 0; k < 32; k++) {
+                double a = Math.PI * k / 16;
+                bc.drawBitmap(mask, at + edge * ring / 3 * (float) Math.cos(a), at + edge * ring / 3 * (float) Math.sin(a), p);
+            }
+        Paint soft = new Paint(Paint.ANTI_ALIAS_FLAG);
+        soft.setMaskFilter(new BlurMaskFilter(size * .018f, BlurMaskFilter.Blur.NORMAL));
+        int[] off = new int[2];
+        Bitmap shadow = border.extractAlpha(soft, off);
+        p.setColor(0x55000000);
+        c.drawBitmap(shadow, off[0], off[1] + size * .015f, p);
+        p.setColor(Color.BLACK);
+        c.drawBitmap(border, 0, 0, p);
+        c.drawBitmap(art, at, at, p);
+        return out;
+    }
+
+    private static Bitmap flat(String kind, String text, int color, int size) {
         Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         float u = size / 200f;

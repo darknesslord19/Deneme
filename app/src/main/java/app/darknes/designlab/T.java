@@ -163,6 +163,7 @@ final class T {
         {"Offset Y", "Dikey kayma"},
         {"One row per line, cells separated by ;", "Her satır bir sıra, hücreleri ; ile ayır"},
         {"Opacity", "Opaklık"},
+        {"Fill Color", "Dolgu Rengi"},
         {"Opposite", "Karşıt"},
         {"Orange", "Turuncu"},
         {"Original", "Orijinal"},

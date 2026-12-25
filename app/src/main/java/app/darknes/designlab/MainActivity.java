@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         d = getResources().getDisplayMetrics().density;
+        Fonts.init(this);
         getWindow().setStatusBarColor(BAR);
         getWindow().setNavigationBarColor(BAR);
         getWindow().getDecorView().setSystemUiVisibility(
@@ -383,9 +384,11 @@ public class MainActivity extends Activity {
 
     private void shapePanel() {
         Layer l = editor.selected;
-        open("Shapes");
+        LinearLayout body = open("Shapes");
+        if (l.image == null && !l.shape.equals("text") && !l.shape.equals("letter")) body.addView(shapePicker(l));
         if (l.shape.equals("square")) slider("Radius", 0, 100, l.radius, v -> l.radius = v);
-        swatches("Fill", l.fill, true, c -> l.fill = c);
+        slider("Opacity", 0, 100, l.opacity, v -> l.opacity = v);
+        swatches("Fill Color", l.fill, true, c -> l.fill = c);
         slider("Stroke Width", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
         swatches("Stroke Color", l.stroke, true, c -> l.stroke = c);
     }
@@ -468,43 +471,37 @@ public class MainActivity extends Activity {
     }
 
     private void shapeSheet() {
-        Dialog dialog = new Dialog(this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout v = column();
-        v.setBackground(round(BG, 28));
-        v.setPadding(dp(16), dp(16), dp(16), dp(20));
-        v.addView(text("Shapes", 18));
-        GridLayout g = new GridLayout(this);
-        g.setColumnCount(6);
-        for (String kind : Render.SHAPES) {
-            View cell = new View(this) {
-                @Override protected void onDraw(Canvas c) {
-                    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    p.setColor(GREEN);
-                    c.translate(getWidth() / 2f, getHeight() / 2f);
-                    c.drawPath(Render.path(kind, getWidth() * .55f, getHeight() * .55f, 0), p);
-                }
-            };
-            cell.setBackground(round(BAR, 14));
-            cell.setOnClickListener(x -> {
-                Layer l = new Layer();
-                l.shape = kind;
-                insert(l);
-                dialog.dismiss();
-                shapePanel();
-            });
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-            lp.width = lp.height = (getResources().getDisplayMetrics().widthPixels - dp(32)) / 6 - dp(6);
-            lp.setMargins(dp(3), dp(3), dp(3), dp(3));
-            g.addView(cell, lp);
-        }
-        v.addView(g);
-        dialog.setContentView(v);
-        Window w = dialog.getWindow();
-        w.setBackgroundDrawableResource(android.R.color.transparent);
-        w.setGravity(Gravity.BOTTOM);
-        dialog.show();
-        w.setLayout(-1, -2);
+        ShapeSheet.show(this, kind -> {
+            Layer l = new Layer();
+            l.shape = kind;
+            insert(l);
+            shapePanel();
+        });
+    }
+
+    /** The shape of the selected layer with an arrow that opens the library. */
+    private View shapePicker(Layer l) {
+        LinearLayout pick = row();
+        pick.setGravity(android.view.Gravity.CENTER);
+        pick.setBackground(round(CHIP, 18));
+        pick.setPadding(dp(6), dp(6), dp(10), dp(6));
+        View now = ShapeSheet.thumb(this, l.shape, .6f);
+        now.setBackground(round(LIGHT, 14));
+        pick.addView(now, dp(46), dp(46));
+        TextView chevron = text("  ▾", 16);
+        pick.addView(chevron);
+        pick.setOnClickListener(v -> ShapeSheet.show(this, kind -> {
+            page.snapshot();
+            l.shape = kind;
+            closePanel();
+            shapePanel();
+            editor.invalidate();
+        }));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+        p.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        p.setMargins(0, dp(4), 0, dp(10));
+        pick.setLayoutParams(p);
+        return pick;
     }
 
     // ---------- layers and canvases ----------
@@ -665,6 +662,20 @@ public class MainActivity extends Activity {
 
     private void pick() { gallery(1); }
 
+    private void fontsChosen(int request, Intent data) {
+        int added = 0;
+        if (request == 7 && data.getData() != null) {
+            getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            Fonts.setFolder(this, data.getData());
+            added = Fonts.scan(this);
+        } else if (request == 6 && data.getClipData() != null) {
+            for (int i = 0; i < data.getClipData().getItemCount(); i++)
+                if (Fonts.add(this, data.getClipData().getItemAt(i).getUri(), null)) added++;
+        } else if (data.getData() != null && Fonts.add(this, data.getData(), null)) added = 1;
+        toast(added > 0 ? added + " yazı tipi eklendi" : "Yeni .ttf / .otf bulunamadı");
+        if (editor.selected != null && editor.selected.shape.equals("text")) { closePanel(); textPanel(); }
+    }
+
     /** Hands one or several chosen pictures to a tool. */
     void pickPictures(boolean many, Consumer<java.util.List<Bitmap>> done) {
         Pick.waiting = done;
@@ -803,6 +814,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         if (result != RESULT_OK || data == null) return;
+        if (request == 6 || request == 7) { fontsChosen(request, data); return; }
         if (request >= 4) { deliver(data, request == 5 ? 60 : 1); return; }
         if (data.getData() == null) return;
         try {
@@ -1017,8 +1029,23 @@ public class MainActivity extends Activity {
     private void textPanel() {
         Layer l = editor.selected;
         LinearLayout body = open("Text");
+        if (Fonts.scan(this) > 0) toast("Klasörden yeni yazı tipi eklendi");
         HorizontalScrollView h = new HorizontalScrollView(this);
         LinearLayout r = row();
+        for (String file : Fonts.names()) {
+            String key = Fonts.key(file);
+            TextView t = pill(Fonts.label(file), key.equals(l.font), () -> {
+                float size = textSize(l);
+                l.font = key;
+                l.glyphs = "";
+                l.fontName = "";
+                Render.fit(l, size);
+                editor.invalidate();
+            });
+            t.setTypeface(Fonts.face(key, false));
+            t.setTextSize(15);
+            r.addView(t);
+        }
         for (String f : FONTS) {
             TextView t = pill(f.replace("sans-serif", "sans"), false, () -> {
                 l.font = f;
@@ -1041,6 +1068,12 @@ public class MainActivity extends Activity {
         }
         h.addView(r);
         body.addView(h);
+        choices(body, new String[]{"+ Font dosyası", "Font klasörü seç", "Klasörü yenile"}, -1, i -> {
+            if (i == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 6);
+            else if (i == 1) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 7);
+            else { int n = Fonts.scan(this); toast(n + " yeni yazı tipi"); closePanel(); textPanel(); }
+        });
         Switch mirror = new Switch(this);
         mirror.setText("Yansıma");
         mirror.setChecked(l.reflection);

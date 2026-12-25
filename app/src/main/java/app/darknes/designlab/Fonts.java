@@ -1,0 +1,113 @@
+package app.darknes.designlab;
+
+import android.content.Context;
+import android.database.Cursor;
+import android.graphics.Typeface;
+import android.net.Uri;
+import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+
+/** The user's own .ttf/.otf files: imported one by one or read from a chosen folder, kept inside the app. */
+final class Fonts {
+    private static final String PREFIX = "file:";
+    private static final HashMap<String, Typeface> loaded = new HashMap<>();
+    static File dir;
+
+    static void init(Context c) {
+        dir = new File(c.getFilesDir(), "fontfiles");
+        dir.mkdirs();
+    }
+
+    static List<String> names() {
+        ArrayList<String> out = new ArrayList<>();
+        String[] all = dir.list();
+        if (all != null) for (String s : all) out.add(s);
+        Collections.sort(out, String.CASE_INSENSITIVE_ORDER);
+        return out;
+    }
+
+    static String key(String file) { return PREFIX + file; }
+
+    static String label(String file) { return file.substring(0, file.lastIndexOf('.')); }
+
+    static Typeface face(String font, boolean bold) {
+        int style = bold ? Typeface.BOLD : Typeface.NORMAL;
+        if (!font.startsWith(PREFIX)) return Typeface.create(font, style);
+        Typeface t = loaded.get(font);
+        if (t == null) {
+            try { t = Typeface.createFromFile(new File(dir, font.substring(PREFIX.length()))); }
+            catch (RuntimeException e) { t = Typeface.DEFAULT; }
+            loaded.put(font, t);
+        }
+        return Typeface.create(t, style);
+    }
+
+    static boolean isFont(String name) {
+        String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        return n.endsWith(".ttf") || n.endsWith(".otf");
+    }
+
+    /** Copies one file in; false when it is not a readable font. */
+    static boolean add(Context c, Uri uri, String name) {
+        if (name == null) {
+            try (Cursor q = c.getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (q != null && q.moveToFirst()) name = q.getString(0);
+            } catch (Exception ignored) {}
+        }
+        if (!isFont(name)) return false;
+        name = name.replace('/', '_');
+        File to = new File(dir, name);
+        try (InputStream in = c.getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(to)) {
+            byte[] buf = new byte[16384];
+            long all = 0;
+            for (int n; (n = in.read(buf)) > 0; ) {
+                all += n;
+                if (all > 40_000_000) throw new Exception("too large");
+                out.write(buf, 0, n);
+            }
+        } catch (Exception e) {
+            to.delete();
+            return false;
+        }
+        if (Typeface.createFromFile(to).equals(Typeface.DEFAULT)) { to.delete(); return false; }
+        loaded.remove(key(name));
+        return true;
+    }
+
+    static Uri folder(Context c) {
+        String s = c.getSharedPreferences("fontfolder", Context.MODE_PRIVATE).getString("uri", null);
+        return s == null ? null : Uri.parse(s);
+    }
+
+    static void setFolder(Context c, Uri tree) {
+        c.getSharedPreferences("fontfolder", Context.MODE_PRIVATE).edit().putString("uri", tree.toString()).apply();
+    }
+
+    /** Takes in the fonts of the chosen folder that are not here yet. Returns how many were new. */
+    static int scan(Context c) {
+        Uri tree = folder(c);
+        if (tree == null) return 0;
+        int added = 0;
+        try {
+            Uri list = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+            try (Cursor q = c.getContentResolver().query(list, new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+                while (q != null && q.moveToNext()) {
+                    String name = q.getString(1);
+                    if (isFont(name) && !new File(dir, name.replace('/', '_')).exists()
+                            && add(c, DocumentsContract.buildDocumentUriUsingTree(tree, q.getString(0)), name)) added++;
+                }
+            }
+        } catch (Exception ignored) {}                 // folder gone or access withdrawn
+        return added;
+    }
+}
