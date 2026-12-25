@@ -11,6 +11,7 @@ class BoardView extends View {
     interface Overlay { void draw(Canvas c, Matrix toScreen); }
 
     Bitmap bitmap;
+    Bitmap back;                     // drawn underneath, not edited
     Touch touch = (a, x, y) -> {};
     Overlay overlay = (c, m) -> {};
     float margin = .84f;
@@ -28,6 +29,7 @@ class BoardView extends View {
             }
         if (!dragging) fit();
         p.setColor(Color.BLACK);
+        if (back != null) c.drawBitmap(back, toScreen, p);
         c.drawBitmap(bitmap, toScreen, p);
         overlay.draw(c, toScreen);
     }

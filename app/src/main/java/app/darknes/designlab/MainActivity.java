@@ -32,7 +32,8 @@ public class MainActivity extends Activity {
     private Page page = new Page();
     private Layer clipboard;
     private EditorView editor;
-    private LinearLayout panel, tools, tabs, side;
+    private LinearLayout panel, tools, tabs, side, layerButtons, titlePill;
+    private View toolScroll;
     private FrameLayout stage;
     private ImageView undo, redo;
     private String tab = "shapes", sideMode;
@@ -75,11 +76,15 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(BG);
 
         LinearLayout head = column();
-        head.setBackground(round(BAR, 28));
+        head.setBackground(Ui.sheet(this, true));
         head.setPadding(dp(12), dp(6), dp(12), dp(8));
         LinearLayout top = row();
+        top.setBackground(outline(BAR, 34));
+        top.setPadding(dp(5), dp(5), dp(5), dp(5));
         top.addView(circle("add", v -> addCanvas()));
+        top.addView(Ui.divider(this));
         top.addView(circle("export", v -> export()));
+        FrameLayout middle = new FrameLayout(this);
         LinearLayout title = row();
         title.setGravity(Gravity.CENTER);
         title.setBackground(round(GREEN, 30));
@@ -92,15 +97,28 @@ public class MainActivity extends Activity {
         name.setTextColor(Color.WHITE);
         name.setTypeface(Typeface.DEFAULT_BOLD);
         title.addView(name);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(44), 1);
-        tp.setMargins(dp(10), 0, dp(10), 0);
-        top.addView(title, tp);
+        middle.addView(title, new FrameLayout.LayoutParams(dp(150), dp(42), Gravity.CENTER));
+        layerButtons = row();
+        layerButtons.setGravity(Gravity.CENTER);
+        layerButtons.addView(circle("edit", v -> {
+            Layer l = editor.selected;
+            if (l == null) return;
+            if (l.image != null) ImageTools.filters(this, l);
+            else if (l.shape.equals("text")) editText(l);
+            else shapePanel();
+        }));
+        layerButtons.addView(circle("trash", v -> remove()));
+        middle.addView(layerButtons, new FrameLayout.LayoutParams(-1, -1));
+        titlePill = title;
+        top.addView(middle, new LinearLayout.LayoutParams(0, dp(44), 1));
+        top.addView(Ui.divider(this));
         top.addView(circle("quote", v -> quotes()));
         top.addView(circle("menu", this::menu));
         head.addView(top);
 
         LinearLayout second = row();
         second.setBackground(outline(BAR, 30));
+        second.setPadding(dp(6), 0, dp(6), 0);
         undo = small(second, "undo", v -> { page.undo(); drop(); });
         redo = small(second, "redo", v -> { page.redo(); drop(); });
         small(second, "zoom", v -> {
@@ -121,14 +139,14 @@ public class MainActivity extends Activity {
         editor.onChange = () -> { panel.removeAllViews(); refresh(); };
         stage.addView(editor, -1, -1);
         side = column();
-        side.setBackground(round(BAR, 16));
+        side.setBackground(round(BAR, 24));
         side.setPadding(dp(6), dp(6), dp(6), dp(6));
         side.setVisibility(View.GONE);
-        stage.addView(side, new FrameLayout.LayoutParams(dp(170), -1, Gravity.START));
+        stage.addView(side, new FrameLayout.LayoutParams(dp(196), -1, Gravity.START));
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout foot = column();
-        foot.setBackground(round(BAR, 28));
+        foot.setBackground(Ui.sheet(this, false));
         foot.setPadding(dp(8), dp(8), dp(8), dp(6));
         panel = column();
         foot.addView(panel);
@@ -137,6 +155,7 @@ public class MainActivity extends Activity {
         tools = row();
         scroll.addView(tools);
         foot.addView(scroll);
+        toolScroll = scroll;
         tabs = row();
         foot.addView(tabs);
         root.addView(foot);
@@ -150,6 +169,9 @@ public class MainActivity extends Activity {
         if (editor.selected != null && !page.layers.contains(editor.selected)) editor.selected = null;
         tools.removeAllViews();
         Layer l = editor.selected;
+        layerButtons.setVisibility(l != null ? View.VISIBLE : View.GONE);
+        titlePill.setVisibility(l != null ? View.GONE : View.VISIBLE);
+        toolScroll.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         if (l != null) {
             boolean picture = l.image != null, words = !picture && l.shape.equals("text");
             tool("replace", "Replace", () -> pickReplace(l));
@@ -183,7 +205,7 @@ public class MainActivity extends Activity {
             tool("position", "Position", () -> positionPanel(l));
             tool("align", "Relative Position", () -> alignPanel(l));
             tool("size", "Relative size", () -> sizePanel(l));
-            tool("palette", "Color", () -> { open("Color"); swatches("Fill", c -> {
+            tool("palette", "Color", () -> { open("Color"); swatches("", l.fill, true, c -> {
                 if (l.image == null) l.fill = c;
                 else l.image = tinted(l.image, c);
             }); });
@@ -193,7 +215,7 @@ public class MainActivity extends Activity {
             onPicture(l, "filter", "Filters", x -> ImageTools.filters(this, x));
             tool("stroke", "Stroke", () -> { open("Stroke");
                 slider("Stroke Width", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
-                swatches("Stroke Color", c -> l.stroke = c); });
+                swatches("Stroke Color", l.stroke, false, c -> l.stroke = c); });
             onPicture(l, "erase", "Eraser", x -> MoreTools.brush(this, x, "erase", "Eraser", new String[]{"Erase", "Restore"}));
             onPicture(l, "mask", "Mask", x -> MoreTools.brush(this, x, "mask", "Mask", new String[]{"Erase", "Restore"}));
             onPicture(l, "erasecolor", "Erase Color", x -> MoreTools.colorTool(this, x, "erasecolor", "Erase Color", "erase"));
@@ -221,7 +243,7 @@ public class MainActivity extends Activity {
         } else if (tab.equals("magic")) {
             tool("palette", "Palette", () -> PaletteScreen.open(this, Render.bitmap(page, 400)));
             tool("qr", "QR", () -> QrScreen.open(this));
-            tool("draw", "Draw", () -> ImageTools.draw(this));
+            tool("draw", "Draw", () -> DrawScreen.open(this));
         } else if (tab.equals("image")) {
             tool("palette", "Color", this::backgroundPanel);
             tool("opacity", "Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
@@ -230,7 +252,7 @@ public class MainActivity extends Activity {
             tool("shapes", "Shapes", this::shapeSheet);
             tool("image", "Import", this::pick);
             tool("sticker", "Stickers", this::stickers);
-            tool("draw", "Draw", () -> ImageTools.draw(this));
+            tool("draw", "Draw", () -> DrawScreen.open(this));
             tool("bezier", "Bezier", () -> MoreTools.bezier(this));
             tool("arrow", "Arrow", () -> { Layer n = new Layer(); n.shape = "arrow"; n.fill = new int[]{GREEN}; n.h = 260; insert(n); });
             tool("merge", "Flatten all", this::flatten);
@@ -243,6 +265,7 @@ public class MainActivity extends Activity {
             if (t.equals(tab)) i.setBackground(round(LIGHT, 20));
             i.setOnClickListener(v -> {
                 tab = t;
+                toolScroll.setVisibility(View.VISIBLE);
                 editor.selected = null;
                 panel.removeAllViews();
                 if (t.equals("palette")) backgroundPanel();
@@ -305,79 +328,48 @@ public class MainActivity extends Activity {
         panel.removeAllViews();
         page.snapshot();
         LinearLayout head = row();
-        TextView t = text(title, 14);
+        TextView t = text(title, 16);
         t.setTextColor(GREEN);
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
-        head.addView(pill("✕", false, () -> { page.undo(); drop(); }));
-        head.addView(pill("✓", true, () -> { panel.removeAllViews(); redraw(); }));
+        head.addView(Ui.round(this, "close", 42, Ui.CHIP, v -> { page.undo(); closePanel(); }));
+        ImageView ok = Ui.round(this, "check", 42, Ui.ACCENT, v -> closePanel());
+        head.addView(ok);
+        ((LinearLayout.LayoutParams) ok.getLayoutParams()).leftMargin = dp(12);
+        head.setPadding(dp(6), 0, dp(2), dp(6));
         panel.addView(head);
+        toolScroll.setVisibility(View.GONE);
         ScrollView sv = new ScrollView(this);
         LinearLayout body = column();
         sv.addView(body);
-        panel.addView(sv, -1, dp(190));
+        body.setPadding(dp(6), 0, dp(6), dp(6));
+        panel.addView(sv, -1, dp(215));
         redraw();
         return body;
+    }
+
+    private void closePanel() {
+        panel.removeAllViews();
+        refresh();
     }
 
     private LinearLayout body() { return (LinearLayout) ((ScrollView) panel.getChildAt(1)).getChildAt(0); }
 
     private void slider(String label, int min, int max, int value, IntConsumer set) {
-        LinearLayout head = row();
-        head.addView(text(label, 13), new LinearLayout.LayoutParams(0, -2, 1));
-        TextView n = text(String.valueOf(value), 12);
-        n.setBackground(round(LIGHT, 12));
-        n.setPadding(dp(10), dp(2), dp(10), dp(2));
-        head.addView(n);
-        body().addView(head);
-        SeekBar s = new SeekBar(this);
-        s.setMin(min);
-        s.setMax(max);
-        s.setProgress(value);
-        s.setProgressTintList(android.content.res.ColorStateList.valueOf(GREEN));
-        s.setThumbTintList(android.content.res.ColorStateList.valueOf(GREEN));
-        s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar bar, int p, boolean user) {
-                n.setText(String.valueOf(p));
-                if (user) { set.accept(p); editor.invalidate(); }
-            }
-            public void onStartTrackingTouch(SeekBar bar) {}
-            public void onStopTrackingTouch(SeekBar bar) {}
-        });
-        body().addView(s, -1, dp(34));
+        body().addView(Ui.slider(this, label, min, max, value, v -> { set.accept(v); editor.invalidate(); }));
     }
 
-    private void swatches(String label, Consumer<int[]> set) {
-        body().addView(text(label, 13));
-        for (boolean gradient : new boolean[]{false, true}) {
-            HorizontalScrollView h = new HorizontalScrollView(this);
-            h.setHorizontalScrollBarEnabled(false);
-            LinearLayout r = row();
-            int n = gradient ? GRADIENTS.length : COLORS.length;
-            for (int i = 0; i < n; i++) {
-                int[] c = gradient ? GRADIENTS[i] : new int[]{COLORS[i]};
-                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                        gradient ? c : new int[]{c[0], c[0]});
-                g.setShape(GradientDrawable.OVAL);
-                g.setStroke(dp(1), 0xFFBFC6B8);
-                View dot = new View(this);
-                dot.setBackground(g);
-                dot.setOnClickListener(v -> { set.accept(c.clone()); editor.invalidate(); });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(30), dp(30));
-                lp.setMargins(dp(3), dp(3), dp(3), dp(3));
-                r.addView(dot, lp);
-            }
-            h.addView(r);
-            body().addView(h);
-        }
+    private void swatches(String label, int[] current, boolean gradients, Consumer<int[]> set) {
+        if (!label.isEmpty()) body().addView(text(label, 14));
+        body().addView(Ui.colors(this, current, gradients, c -> { set.accept(c); editor.invalidate(); }));
     }
 
     private void shapePanel() {
         Layer l = editor.selected;
         open("Shapes");
         if (l.shape.equals("square")) slider("Radius", 0, 100, l.radius, v -> l.radius = v);
-        swatches("Fill", c -> l.fill = c);
+        swatches("Fill", l.fill, true, c -> l.fill = c);
         slider("Stroke Width", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
-        swatches("Stroke Color", c -> l.stroke = c);
+        swatches("Stroke Color", l.stroke, true, c -> l.stroke = c);
     }
 
     private void shadowPanel() {
@@ -402,7 +394,7 @@ public class MainActivity extends Activity {
         }
         hs.addView(r);
         body.addView(hs);
-        swatches("Color", c -> l.shadowColor = c[0]);
+        swatches("Color", new int[]{l.shadowColor}, false, c -> l.shadowColor = c[0]);
         slider("Blur Radius", 0, 80, l.blur, v -> l.blur = v);
         slider("Offset X", -80, 80, l.dx, v -> l.dx = v);
         slider("Offset Y", -80, 80, l.dy, v -> l.dy = v);
@@ -410,7 +402,7 @@ public class MainActivity extends Activity {
 
     private void backgroundPanel() {
         open("Color");
-        swatches("Background", c -> page.bg = c);
+        swatches("", page.bg, true, c -> page.bg = c);
     }
 
     private void shapeSheet() {
@@ -464,27 +456,70 @@ public class MainActivity extends Activity {
 
     private void fillSide() {
         side.removeAllViews();
+        boolean layers = sideMode.equals("layers");
         LinearLayout head = row();
-        head.addView(pill("Layers", sideMode.equals("layers"), () -> { sideMode = "layers"; fillSide(); }));
-        head.addView(pill("Canvases " + pages.size(), sideMode.equals("canvases"), () -> { sideMode = "canvases"; fillSide(); }));
+        for (String mode : new String[]{"layers", "canvases"}) {
+            LinearLayout b = row();
+            b.setGravity(Gravity.CENTER);
+            b.setBackground(round(mode.equals(sideMode) ? Ui.ACCENT : BAR, 24));
+            b.addView(icon(mode), dp(18), dp(18));
+            b.addView(text(mode.equals("layers") ? " Layers" : " Canvases", 12));
+            b.setOnClickListener(v -> { sideMode = mode; fillSide(); });
+            head.addView(b, new LinearLayout.LayoutParams(0, dp(36), 1));
+        }
         side.addView(head);
+        Layer sel = editor.selected;
+        if (layers && sel != null) {
+            LinearLayout box = column();
+            box.setBackground(round(Ui.CHIP, 16));
+            box.setPadding(dp(6), dp(6), dp(6), 0);
+            LinearLayout r = row();
+            r.addView(pill(sel.blend.charAt(0) + sel.blend.substring(1).toLowerCase().replace('_', ' '), true, () -> blendDialog(sel)),
+                    new LinearLayout.LayoutParams(0, -2, 1));
+            r.addView(Ui.round(this, "lock", 34, sel.locked ? Ui.ACCENT : BAR, v -> { sel.locked = !sel.locked; redraw(); }));
+            r.addView(Ui.round(this, "canvases", 34, BAR, v -> { Layer n = sel.copy(); n.cx += 40; n.cy += 40; insert(n); }));
+            box.addView(r);
+            box.addView(Ui.slider(this, "Opacity", 0, 100, sel.opacity, v -> { sel.opacity = v; editor.invalidate(); }));
+            side.addView(box);
+        }
+        TextView count = text(layers ? "Layers  " + page.layers.size() : "Canvases  " + pages.size(), 14);
+        count.setPadding(dp(6), dp(8), 0, dp(2));
+        side.addView(count);
         ScrollView sv = new ScrollView(this);
         LinearLayout list = column();
         sv.addView(list);
-        side.addView(sv, -1, -1);
-        if (sideMode.equals("layers")) {
+        side.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
+        if (layers) {
             if (page.layers.isEmpty()) list.addView(text("No layers yet", 13));
             for (int i = page.layers.size() - 1; i >= 0; i--) {
                 Layer l = page.layers.get(i);
                 Page one = new Page();
                 one.bg = null;
                 one.layers.add(l);
-                LinearLayout r = card(list, l == editor.selected);
-                r.addView(thumb(one), dp(44), dp(44));
-                r.addView(pill(l.visible ? "◉" : "◌", false, () -> { page.snapshot(); l.visible = !l.visible; redraw(); }));
-                r.addView(pill(l.locked ? "🔒" : "🔓", false, () -> { l.locked = !l.locked; redraw(); }));
+                LinearLayout r = card(list, l == sel);
+                r.addView(icon("drag"), dp(14), dp(22));
+                r.addView(thumb(one), dp(42), dp(42));
+                String kind = l.image != null ? "Picture" : l.shape.equals("text") ? "Text" : "Shape";
+                TextView label = text(" Layer " + (i + 1) + "\n " + kind, 11);
+                r.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+                r.addView(Ui.round(this, l.visible ? "eye" : "eyeoff", 30, Color.TRANSPARENT,
+                        v -> { page.snapshot(); l.visible = !l.visible; redraw(); }));
+                r.addView(Ui.round(this, "more", 30, Ui.CHIP, v -> layerMenu(v, l)));
                 r.setOnClickListener(v -> { editor.selected = l; panel.removeAllViews(); refresh(); });
             }
+            LinearLayout back = card(side, false);
+            Page plain = new Page();
+            plain.bg = page.bg;
+            back.addView(thumb(plain), dp(42), dp(42));
+            String kind = page.bg == null ? "Transparent" : page.bg.length > 1 ? "Gradient" : "Colour";
+            back.addView(text(" Back\n " + kind, 11), new LinearLayout.LayoutParams(0, -2, 1));
+            back.addView(Ui.round(this, "more", 30, Ui.CHIP, this::backMenu));
+            LinearLayout bottom = row();
+            bottom.setGravity(Gravity.CENTER);
+            bottom.addView(Ui.round(this, "plus", 38, Ui.CHIP, v -> pick()));
+            bottom.addView(Ui.round(this, "merge", 38, Ui.CHIP, v -> flatten()));
+            bottom.addView(Ui.round(this, "trash", 38, Ui.CHIP, v -> remove()));
+            side.addView(bottom);
         } else {
             for (int i = 0; i < pages.size(); i++) {
                 Page p = pages.get(i);
@@ -493,7 +528,31 @@ public class MainActivity extends Activity {
                 r.addView(text("  Canvas " + (i + 1), 13));
                 r.setOnClickListener(v -> show(p));
             }
+            side.addView(pill("+  New canvas", true, this::addCanvas));
         }
+    }
+
+    private void item(PopupMenu m, String name, Runnable action) {
+        m.getMenu().add(name).setOnMenuItemClickListener(i -> { action.run(); return true; });
+    }
+
+    private void layerMenu(View anchor, Layer l) {
+        PopupMenu m = new PopupMenu(this, anchor);
+        int at = page.layers.indexOf(l);
+        item(m, "Duplicate", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
+        if (at < page.layers.size() - 1) item(m, "Move up", () -> { page.snapshot(); java.util.Collections.swap(page.layers, at, at + 1); redraw(); });
+        if (at > 0) item(m, "Move down", () -> { page.snapshot(); java.util.Collections.swap(page.layers, at, at - 1); redraw(); });
+        item(m, l.locked ? "Unlock" : "Lock", () -> { l.locked = !l.locked; redraw(); });
+        item(m, "Delete", () -> { page.snapshot(); page.layers.remove(l); drop(); });
+        m.show();
+    }
+
+    private void backMenu(View anchor) {
+        PopupMenu m = new PopupMenu(this, anchor);
+        item(m, "Photo from gallery", () -> pick());
+        item(m, "Colour", this::backgroundPanel);
+        item(m, "Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
+        m.show();
     }
 
     private LinearLayout card(LinearLayout list, boolean active) {
@@ -639,6 +698,7 @@ public class MainActivity extends Activity {
     }
 
     private ImageView small(LinearLayout parent, String name, View.OnClickListener l) {
+        if (parent.getChildCount() > 0) parent.addView(Ui.divider(this));
         ImageView i = icon(name);
         i.setPadding(0, dp(11), 0, dp(11));
         i.setOnClickListener(l);
@@ -707,9 +767,9 @@ public class MainActivity extends Activity {
         mirror.setOnCheckedChangeListener((v, c) -> { l.reflection = c; editor.invalidate(); });
         body.addView(mirror);
         slider("3D Depth", 0, 60, l.depth, v -> l.depth = v);
-        swatches("Fill", c -> l.fill = c);
+        swatches("Fill", l.fill, true, c -> l.fill = c);
         slider("Stroke Width", 0, 30, l.strokeWidth, v -> l.strokeWidth = v);
-        swatches("Stroke Color", c -> l.stroke = c);
+        swatches("Stroke Color", l.stroke, true, c -> l.stroke = c);
     }
 
     private void quotes() {
@@ -805,7 +865,7 @@ public class MainActivity extends Activity {
         Paint p = new Paint();
         p.setColor(colors[0]);
         if (colors.length > 1)
-            p.setShader(new LinearGradient(0, 0, 0, src.getHeight(), colors[0], colors[1], Shader.TileMode.CLAMP));
+            p.setShader(Render.shader(colors, new RectF(0, 0, src.getWidth(), src.getHeight())));
         p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
         c.drawRect(0, 0, src.getWidth(), src.getHeight(), p);
         return out;

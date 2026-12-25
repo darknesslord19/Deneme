@@ -24,7 +24,7 @@ final class Screen {
         LinearLayout root = column();
         root.setBackgroundColor(MainActivity.BG);
         LinearLayout head = row();
-        head.setBackground(round(MainActivity.BAR, 28));
+        head.setBackground(Ui.sheet(a, true));
         head.setPadding(dp(14), dp(10), dp(14), dp(10));
         ImageView back = a.icon("left");
         back.setPadding(dp(9), dp(9), dp(9), dp(9));
@@ -40,7 +40,11 @@ final class Screen {
         head.addView(button("Done", true, () -> { done.run(); dialog.dismiss(); }));
         root.addView(head);
         work = new FrameLayout(a);
-        root.addView(work, new LinearLayout.LayoutParams(-1, 0, 1));
+        work.setBackground(round(Color.WHITE, 28));
+        work.setClipToOutline(true);
+        LinearLayout.LayoutParams area = new LinearLayout.LayoutParams(-1, 0, 1);
+        area.setMargins(dp(12), dp(14), dp(12), dp(14));
+        root.addView(work, area);
         ScrollView sv = new ScrollView(a);
         controls = column();
         controls.setPadding(dp(16), dp(10), dp(16), dp(14));
@@ -104,22 +108,6 @@ final class Screen {
     }
 
     void slider(String label, int min, int max, int value, IntConsumer set) {
-        TextView t = text(label + "  " + value, 13);
-        into.addView(t);
-        SeekBar s = new SeekBar(a);
-        s.setMin(min);
-        s.setMax(max);
-        s.setProgress(value);
-        s.setProgressTintList(android.content.res.ColorStateList.valueOf(MainActivity.GREEN));
-        s.setThumbTintList(android.content.res.ColorStateList.valueOf(MainActivity.GREEN));
-        s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            public void onProgressChanged(SeekBar bar, int p, boolean user) {
-                t.setText(label + "  " + p);
-                if (user) set.accept(p);
-            }
-            public void onStartTrackingTouch(SeekBar bar) {}
-            public void onStopTrackingTouch(SeekBar bar) {}
-        });
-        into.addView(s, -1, dp(36));
+        into.addView(Ui.slider(a, label, min, max, value, set));
     }
 }

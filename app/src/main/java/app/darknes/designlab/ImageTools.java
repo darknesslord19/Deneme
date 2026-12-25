@@ -348,43 +348,6 @@ final class ImageTools {
         s.show();
     }
 
-    static void draw(MainActivity a) {
-        Screen s = new Screen(a, "draw", "Draw");
-        Bitmap work = Bitmap.createBitmap(Page.SIZE, Page.SIZE, Bitmap.Config.ARGB_8888);
-        int[] size = {16}, color = {0xFF000000};
-        boolean[] used = {false};
-        BoardView v = new BoardView(a, work);
-        v.margin = .96f;
-        v.touch = new BoardView.Touch() {
-            float x0, y0;
-            public void on(int action, float x, float y) {
-                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                p.setColor(color[0]);
-                p.setStrokeCap(Paint.Cap.ROUND);
-                p.setStrokeWidth(size[0]);
-                if (action == MotionEvent.ACTION_DOWN) { x0 = x; y0 = y; }
-                new Canvas(work).drawLine(x0, y0, x, y, p);
-                x0 = x;
-                y0 = y;
-                used[0] = true;
-            }
-        };
-        // The current design is shown faintly underneath as a guide.
-        Bitmap under = Render.bitmap(a.current(), Page.SIZE);
-        v.overlay = (c, m) -> {
-            Paint p = new Paint();
-            p.setAlpha(70);
-            c.drawBitmap(under, m, p);
-        };
-        s.work.addView(v);
-        String[] names = {"Black", "White", "Red", "Blue", "Green", "Orange"};
-        int[] colors = {0xFF000000, 0xFFFFFFFF, 0xFFE60000, 0xFF2255DD, MainActivity.GREEN, 0xFFF49343};
-        s.chips(names, i -> color[0] = colors[i]);
-        s.slider("Brush size", 2, 90, size[0], p -> size[0] = p);
-        s.done = () -> { if (used[0]) a.addImage(work, Page.SIZE); };
-        s.show();
-    }
-
     static void filters(MainActivity a, Layer l) {
         Screen s = new Screen(a, "opacity", "Filters");
         int[] o = {0, 100, 100};                 // brightness, contrast, saturation

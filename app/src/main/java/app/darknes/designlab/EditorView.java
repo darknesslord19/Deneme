@@ -11,7 +11,8 @@ final class EditorView extends View {
     Runnable onChange = () -> {};
     boolean grid;
     private float scale = 1, left, top, downX, downY, startX, startY, startW, startH;
-    private boolean resizing, moving, saved;
+    private boolean moving, saved;
+    private int handle = 0;             // 0 none, 1 corner, 2 width, 3 height, 4 rotate
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float d = getResources().getDisplayMetrics().density;
 
@@ -44,17 +45,34 @@ final class EditorView extends View {
         if (selected == null) return;
         float x = sx(selected.cx), y = sy(selected.cy), w = selected.w * scale / 2, h = selected.h * scale / 2;
         if (moving) guides(c, x, y, w, h, side);
-        line(0x99999999, 1);
+        c.save();
+        c.rotate(selected.angle, x, y);
+        line(0xCCFFFFFF, 1.5f);
         c.drawRect(x - w, y - h, x + w, y + h, paint);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(Color.WHITE);
-        paint.setShadowLayer(3 * d, 0, d, 0x55000000);
-        c.drawCircle(x, y - h, 3.5f * d, paint);
-        c.drawCircle(x, y + h, 3.5f * d, paint);
-        c.drawCircle(x - w, y, 3.5f * d, paint);
-        c.drawCircle(x + w, y, 3.5f * d, paint);
-        c.drawCircle(x + w, y + h, 8 * d, paint);
+        paint.setShadowLayer(3 * d, 0, d, 0x66000000);
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++)
+                if (i != 0 || j != 0) c.drawCircle(x + i * w, y + j * h, (i != 0 && j != 0 ? 7.5f : 4) * d, paint);
+        line(Color.WHITE, 2.5f);
+        c.drawArc(x - 11 * d, y + h + 6 * d, x + 11 * d, y + h + 24 * d, 25, 130, false, paint);
         paint.clearShadowLayer();
+        c.restore();
+    }
+
+    /** Which handle is under the finger, worked out in the layer's own rotated frame. */
+    private int handleAt(float px, float py) {
+        if (selected == null || selected.locked) return 0;
+        double a = Math.toRadians(-selected.angle);
+        float dx = px - sx(selected.cx), dy = py - sy(selected.cy);
+        float x = (float) (dx * Math.cos(a) - dy * Math.sin(a)), y = (float) (dx * Math.sin(a) + dy * Math.cos(a));
+        float w = selected.w * scale / 2, h = selected.h * scale / 2, reach = 20 * d;
+        if (Math.hypot(x, y - h - 22 * d) < reach) return 4;
+        if (Math.hypot(Math.abs(x) - w, Math.abs(y) - h) < reach) return 1;
+        if (Math.hypot(Math.abs(x) - w, y) < reach) return 2;
+        if (Math.hypot(x, Math.abs(y) - h) < reach) return 3;
+        return 0;
     }
 
     private void guides(Canvas c, float x, float y, float w, float h, float side) {
@@ -111,9 +129,8 @@ final class EditorView extends View {
         float x = e.getX(), y = e.getY();
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
-                resizing = selected != null && !selected.locked && Math.hypot(
-                        x - sx(selected.cx + selected.w / 2), y - sy(selected.cy + selected.h / 2)) < 22 * d;
-                if (!resizing) {
+                handle = handleAt(x, y);
+                if (handle == 0) {
                     Layer found = null;
                     for (int i = page.layers.size() - 1; i >= 0 && found == null; i--) {
                         Layer l = page.layers.get(i);
@@ -128,15 +145,26 @@ final class EditorView extends View {
             case MotionEvent.ACTION_MOVE: {
                 if (selected == null || selected.locked || Math.hypot(x - downX, y - downY) < 4 * d && !saved) break;
                 if (!saved) { page.snapshot(); saved = true; }
-                float mx = (x - downX) / scale, my = (y - downY) / scale;
-                if (resizing) {
-                    float k = Math.max(40 / startW, Math.max((startW + mx * 2) / startW, (startH + my * 2) / startH));
+                float cx = sx(selected.cx), cy = sy(selected.cy);
+                double turn = Math.toRadians(-selected.angle);
+                float localX = (float) ((x - cx) * Math.cos(turn) - (y - cy) * Math.sin(turn));
+                float localY = (float) ((x - cx) * Math.sin(turn) + (y - cy) * Math.cos(turn));
+                if (handle == 1) {
+                    float k = (float) (Math.hypot(x - cx, y - cy) / Math.max(1, Math.hypot(startW, startH) * scale / 2));
+                    k = Math.max(k, 30 / Math.min(startW, startH));
                     selected.w = startW * k;
                     selected.h = startH * k;
+                } else if (handle == 2) selected.w = Math.max(30, Math.abs(localX) * 2 / scale);
+                else if (handle == 3) selected.h = Math.max(30, Math.abs(localY) * 2 / scale);
+                else if (handle == 4) {
+                    float angle = (float) Math.toDegrees(Math.atan2(y - cy, x - cx)) - 90;
+                    angle = (angle + 360) % 360;
+                    float nearest = Math.round(angle / 45) * 45;
+                    selected.angle = Math.abs(angle - nearest) < 4 ? nearest % 360 : angle;
                 } else {
                     moving = true;
-                    selected.cx = snap(startX + mx);
-                    selected.cy = snap(startY + my);
+                    selected.cx = snap(startX + (x - downX) / scale);
+                    selected.cy = snap(startY + (y - downY) / scale);
                 }
                 break;
             }

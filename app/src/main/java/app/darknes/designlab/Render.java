@@ -103,19 +103,32 @@ final class Render {
         return Color.argb(Color.alpha(c), (int) (Color.red(c) * k), (int) (Color.green(c) * k), (int) (Color.blue(c) * k));
     }
 
+    /** {colour} or {from, to, kind}; kinds follow Ui.KINDS. */
+    static Shader shader(int[] c, RectF r) {
+        if (c.length < 2) return null;
+        int kind = c.length > 2 ? c[2] : 1;
+        float x = r.centerX(), y = r.centerY(), far = Math.max(1, Math.max(r.width(), r.height()));
+        switch (kind) {
+            case 0: return new LinearGradient(r.left, y, r.right, y, c[0], c[1], Shader.TileMode.CLAMP);
+            case 2: return new LinearGradient(r.left, r.top, r.right, r.bottom, c[0], c[1], Shader.TileMode.CLAMP);
+            case 3: return new RadialGradient(x, y, far * .7f, c[0], c[1], Shader.TileMode.CLAMP);
+            case 4: return new RadialGradient(x, r.top, far, c[0], c[1], Shader.TileMode.CLAMP);
+            case 5: return new RadialGradient(r.left, y, far, c[0], c[1], Shader.TileMode.CLAMP);
+            case 6: return new SweepGradient(x, y, c[0], c[1]);
+            default: return new LinearGradient(x, r.top, x, r.bottom, c[0], c[1], Shader.TileMode.CLAMP);
+        }
+    }
+
     static void paintColors(Paint p, int[] colors, float w, float h) {
-        p.setShader(null);
         p.setColor(colors[0]);
-        if (colors.length > 1)
-            p.setShader(new LinearGradient(0, -h / 2, 0, h / 2, colors[0], colors[1], Shader.TileMode.CLAMP));
+        p.setShader(shader(colors, new RectF(-w / 2, -h / 2, w / 2, h / 2)));
     }
 
     static void background(Canvas c, int[] bg, float size) {
         Paint p = new Paint();
         if (bg == null) return;
         p.setColor(bg[0]);
-        if (bg.length > 1)
-            p.setShader(new LinearGradient(0, size, size, 0, bg[0], bg[1], Shader.TileMode.CLAMP));
+        p.setShader(shader(bg, new RectF(0, 0, size, size)));
         c.drawRect(0, 0, size, size, p);
     }
 
@@ -187,7 +200,7 @@ final class Render {
                 Paint side = new Paint(Paint.ANTI_ALIAS_FLAG);
                 side.setStyle(Paint.Style.FILL_AND_STROKE);
                 side.setStrokeWidth(l.strokeWidth);
-                int base = l.strokeWidth > 0 ? l.stroke[0] : l.fill[l.fill.length - 1];
+                int base = l.strokeWidth > 0 ? l.stroke[0] : l.fill[Math.min(1, l.fill.length - 1)];
                 for (int i = l.depth; i > 0; i--) {
                     side.setColor(darker(base, .5f + .25f * (l.depth - i) / l.depth));
                     side.setAlpha(Math.round(l.opacity * 2.55f));

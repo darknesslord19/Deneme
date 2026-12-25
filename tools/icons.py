@@ -87,6 +87,23 @@ I["read"] = [L("M8,17V11Q8,8 11,8H17M31,8H37Q40,8 40,11V17M40,31V37Q40,40 37,40H
 I["table"] = [B(8,8,32,32,6), L("M8,19H40M8,29H40M24,19V40")]
 I["video"] = [B(8,11,32,26,6), L("M20,18L31,24L20,30Z")]
 
+I["close"] = [L("M15,15L33,33M33,15L15,33")]
+I["check"] = [L("M11,25L20,34L37,15")]
+I["minus"] = [L("M13,24H35")]
+I["plus"] = [L("M13,24H35M24,13V35")]
+I["more"] = [D(13,24,3), D(24,24,3), D(35,24,3)]
+I["drag"] = [D(18,14,2.6), D(30,14,2.6), D(18,24,2.6), D(30,24,2.6), D(18,34,2.6), D(30,34,2.6)]
+I["eye"] = [L("M6,24Q14,12 24,12T42,24Q34,36 24,36T6,24Z"), O(24,24,5)]
+I["eyeoff"] = [L("M6,24Q14,12 24,12T42,24Q34,36 24,36T6,24ZM9,39L39,9")]
+I["lock"] = [B(11,21,26,19,6), L("M17,21V16Q17,9 24,9T31,16V21")]
+I["reset"] = [L("M36,17A14,14 0 0 0 12,19M12,31A14,14 0 0 0 36,29M36,9V17H28M12,39V31H20")]
+I["lazy"] = [O(32,16,8), L("M28,20L13,35"), D(12,36,4), D(32,16,3)]
+I["arc"] = [L("M11,38C11,22 22,12 37,11"), D(11,38,4), D(37,11,4), D(19,19,3)]
+I["fill"] = [L("M21,8L38,25L23,39L8,24L25,10M9,24H36"), D(40,37,3.5)]
+I["gradient"] = [O(20,21,12), L("M30,16A11,11 0 1 1 17,33")]
+I["sliders"] = [L("M8,16H40M8,32H40"), F(circ(19,16,5)+circ(30,32,5))]
+I["guides"] = [B(6,17,36,14,4), L("M14,17V24M21,17V22M28,17V24M35,17V22")]
+
 HEAD = '<?xml version="1.0" encoding="utf-8"?>\n<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="48" android:viewportHeight="48">\n'
 here = os.path.dirname(os.path.abspath(__file__))
 for name, parts in I.items():
