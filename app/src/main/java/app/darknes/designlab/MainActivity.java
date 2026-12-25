@@ -205,7 +205,7 @@ public class MainActivity extends Activity {
             onPicture(l, "blur", "Blur", x -> MoreTools.adjust(this, x, "blur", "Blur", "Strength", 0, 100, 20, Fx::blur));
             onPicture(l, "dodge", "Dodge / Burn", x -> MoreTools.brush(this, x, "dodge", "Dodge / Burn", new String[]{"Lighten", "Darken"}));
             onPicture(l, "effect", "Effect Brush", x -> MoreTools.brush(this, x, "effect", "Effect Brush", new String[]{"Blur", "Pixelate", "Restore"}));
-            onPicture(l, "drop", "Replace Colour", x -> MoreTools.colorTool(this, x, "drop", "Replace Colour", "replace"));
+            onPicture(l, "recolor", "Replace Colour", x -> MoreTools.colorTool(this, x, "recolor", "Replace Colour", "replace"));
             onPicture(l, "heal", "Healing Brush", x -> MoreTools.brush(this, x, "heal", "Healing Brush", new String[]{"Heal", "Restore"}));
             tool("trash", "Delete", this::remove);
             tool("copy", "Copy", () -> { clipboard = l.copy(); toast("Layer copied: Paste puts it in this or any other canvas"); refresh(); });
