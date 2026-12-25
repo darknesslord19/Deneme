@@ -437,8 +437,8 @@ public class MainActivity extends Activity {
         LinearLayout body = open("Maske");
         String[] shapes = {"", "square", "circle", "heart", "star", "diamond", "hexagon", "triangle", "wave", "shield", "lib000", "lib080"};
         String[] names = {"Yok", "Kare", "Daire", "Kalp", "Yıldız", "Eşkenar", "Altıgen", "Üçgen", "Dalga", "Kalkan", "Şekil 1", "Şekil 2"};
-        shapes[10] = ShapeLibrary.ALL[8][0][0];
-        shapes[11] = ShapeLibrary.ALL[8][9][0];
+        shapes[10] = ShapeLibrary.ALL[7][0][0];
+        shapes[11] = ShapeLibrary.ALL[7][9][0];
         names[10] = "Leke";
         names[11] = "Damla leke";
         int now = java.util.Arrays.asList(shapes).indexOf(l.mask);
@@ -837,7 +837,9 @@ public class MainActivity extends Activity {
         ShapeSheet.show(this, kind -> {
             Layer l = new Layer();
             l.shape = kind;
-            l.h = l.w * Math.max(.08f, Math.min(1.4f, Render.aspect(kind)));
+            float aspect = Math.max(.025f, Render.aspect(kind));
+            if (aspect > 1.4f) l.w = l.w * 1.4f / aspect;                 // tall shapes keep their proportions
+            l.h = l.w * aspect;
             if (LineShapes.is(kind)) l.fill = new int[]{INK};
             insert(l);
             shapePanel();
@@ -1154,7 +1156,7 @@ public class MainActivity extends Activity {
                 panel.removeAllViews();
                 editor.multi = null;
                 refresh();
-                if (k == 0) editText(null);
+                if (k == 0) addText("Darknes Lord");
                 else if (k == 1) addText(new java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.US).format(new java.util.Date()));
                 else if (k == 2) Stickers.panel(this);
                 else if (k == 3) shapeSheet();

@@ -22,7 +22,7 @@ final class ShapeSheet {
         return new View(a) {
             @Override protected void onDraw(Canvas c) {
                 Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                float w = getWidth() * share, h = getHeight() * share * aspect;
+                float w = getWidth() * share / Math.max(1, aspect), h = getHeight() * share * Math.min(1, aspect);
                 c.translate(getWidth() / 2f, getHeight() / 2f);
                 p.setColor(0x333F6B3A);                       // soft shadow below
                 c.save();
@@ -78,7 +78,7 @@ final class ShapeSheet {
             grid.removeAllViews();
             sv.scrollTo(0, 0);
             for (String kind : kinds) {
-                float aspect = Math.max(.2f, Math.min(1, Render.aspect(kind)));
+                float aspect = Math.max(.012f, Render.aspect(kind));
                 View t = thumb(a, kind, .62f, aspect);
                 t.setBackground(Ui.round(a, Ui.CHIP, 18));
                 t.setOnClickListener(x -> { d.dismiss(); pick.accept(kind); });

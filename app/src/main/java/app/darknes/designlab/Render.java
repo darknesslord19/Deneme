@@ -15,6 +15,7 @@ final class Render {
 
     static {
         for (String[][] group : ShapeLibrary.ALL) for (String[] s : group) LIBRARY.put(s[0], s);
+        for (String[][] group : LegacyShapes.ALL) for (String[] s : group) LIBRARY.put(s[0], s);
         for (int i = 0; i < ShapeData.ALL.length; i++) SHAPES[i] = ShapeData.ALL[i][0];
         System.arraycopy(LineShapes.NAMES, 0, SHAPES, ShapeData.ALL.length, LineShapes.NAMES.length);
     }
@@ -36,6 +37,8 @@ final class Render {
                 if (all == null) all = part;
                 else all.op(part, shape[i].charAt(0) == '-' ? Path.Op.DIFFERENCE : Path.Op.UNION);
             }
+            // one outline without inner edges, so that borders and shadows follow the shape
+            if (found != null && shape.length == 3 && shape[2].length() < 8000) all.op(new Path(), Path.Op.UNION);
             Matrix small = new Matrix();
             small.setScale(.001f, .001f);
             all.transform(small);
