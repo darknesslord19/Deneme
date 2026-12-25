@@ -110,7 +110,7 @@ final class IconScreen {
         foot.addView(Ui.slider(a, "Boyut (px)", 24, 2048, size[0], v -> size[0] = v));
         foot.addView(colorRow(a, s, color, () -> show.invalidate()));
         LinearLayout buttons = s.row();
-        pair(s, buttons, "İkon yap", () -> make(a, picked[0]), "＋ Tuvale ekle", () -> {
+        pair(s, buttons, "İkon yap", () -> make(a, picked[0], s.dialog), "＋ Tuvale ekle", () -> {
             Layer l = layer(a, picked[0], color[0], Math.min(size[0], 1000));
             s.dialog.dismiss();
             a.addLayers(java.util.Collections.singletonList(l));
@@ -158,7 +158,7 @@ final class IconScreen {
 
     private static final String[] GROUNDS = {"Köşeli", "Daire", "Kare", "Altıgen", "Zeminsiz"};
 
-    static void make(MainActivity a, String icon) {
+    static void make(MainActivity a, String icon, android.app.Dialog library) {
         Screen s = new Screen(a, "shapes", "İkon Oluştur");
         s.noDone();
         s.fullList();
@@ -233,6 +233,7 @@ final class IconScreen {
             made.add(mark);
             for (Layer l : made) { l.cx = a.current().w / 2f; l.cy = a.current().h / 2f; }
             s.dialog.dismiss();
+            library.dismiss();                  // straight back to the canvas
             a.addLayers(made);
             a.toast("İkon tuvale eklendi: katmanları ayrı ayrı düzenlenebilir");
         });
