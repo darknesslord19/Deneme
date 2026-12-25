@@ -1815,6 +1815,12 @@ public class MainActivity extends Activity {
             Runnable step = () -> {
                 l.cx += way[0] * nudge;
                 l.cy += way[1] * nudge;
+                if (l.group != 0)                        // grouped layers go along
+                    for (Layer other : page.layers)
+                        if (other != l && other.group == l.group && !other.locked) {
+                            other.cx += way[0] * nudge;
+                            other.cy += way[1] * nudge;
+                        }
                 editor.invalidate();
                 show.run();
             };
