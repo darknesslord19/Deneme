@@ -140,7 +140,7 @@ final class Render {
             int spaces = line.length() - line.replace(" ", "").length();
             float extra = l.justify && i < lines.length - 1 && spaces > 0 ? (widest - wide[i]) / spaces : 0;
             if (extra > 0) x = -widest / 2;
-            if (l.underline && !line.isEmpty()) all.addRect(x, y + 10, x + wide[i] + extra * spaces, y + 18, Path.Direction.CW);
+            if (l.underline && !line.isEmpty()) all.addRect(x, i * l.leading + 10, x + wide[i] + extra * spaces, i * l.leading + 18, Path.Direction.CW);
             float y = i * l.leading;
             if (set.length() == 0 && l.track == 0 && extra == 0) {
                 Path one = new Path();
