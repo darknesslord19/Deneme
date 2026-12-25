@@ -10,7 +10,7 @@ import java.util.ArrayList;
 
 /** Selection like a magnetic lasso: the line sticks to edges, then the inside can be cut, copied or deleted. */
 final class LassoScreen {
-    private static final int MAGNET = 0, FREE = 1, STRAIGHT = 2, DELETE = 3;
+    private static final int MAGNET = 0, FREE = 1, STRAIGHT = 2, DELETE = 3, RECT = 4, ELLIPSE = 5;
     private static final int CUT = 0, COPY = 1, ERASE = 2, KEEP = 3;
 
     private final MainActivity a;
@@ -34,6 +34,9 @@ final class LassoScreen {
     private Step atDown;
     private int stepsAtDown;
     private float fx = -1, fy, downX, downY;
+    private float[] frame;              // a rectangle or ellipse: centre, size, turn, corner rounding
+    private boolean round;
+    private float startX, startY;
 
     static void open(MainActivity a, Layer l) { new LassoScreen(a, l); }
 
@@ -62,12 +65,13 @@ final class LassoScreen {
         options.removeAllViews();
         s.into = options;
         if (!closed) {
-            String[] names = {"Mıknatıs", "Serbest", "Düz çizgi", "Çizgi sil"};
+            String[] names = {"Mıknatıs", "Serbest", "Düz çizgi", "Çizgi sil", "Dikdörtgen", "Yuvarlak"};
             for (int i = 0; i < names.length; i++) if (i == mode) names[i] = "✓ " + names[i];
-            s.chips(names, i -> { mode = i; fill(); });
+            s.chips(names, i -> { if (i >= RECT && first >= 0) clear(); mode = i; fill(); });
             options.addView(s.text(mode == MAGNET ? "Parmağını kenar boyunca gezdir, çizgi kenara yapışır. Başlangıç noktasına gelince seçim kapanır."
                     : mode == FREE ? "Kesmek istediğin yerin çevresini serbestçe çiz."
                     : mode == DELETE ? "Yanlış giden çizgiye dokun: ondan önceki odak noktasına kadar silinir. Sonra başka bir modla devam et."
+                    : mode >= RECT ? "Parmağını sürükleyerek çiz. Sonra sürgülerle boyutunu ayarla, içinden tutup taşı."
                     : "Köşelere dokun. Başlangıç noktasına dokununca seçim kapanır.", 12));
             if (mode == MAGNET) s.slider("Yapışma genişliği", 2, 40, grip, v -> grip = v);
             s.chips(new String[]{"⌫  Son noktayı sil"}, i -> dropLast());
@@ -77,10 +81,17 @@ final class LassoScreen {
             });
         } else {
             options.addView(s.text("Seçim hazır.", 13));
+            if (frame != null) {
+                int big = Math.max(wire.w, wire.h);
+                s.slider("Genişlik", 8, big, Math.round(frame[2]), v -> { frame[2] = v; outline(); });
+                s.slider("Yükseklik", 8, big, Math.round(frame[3]), v -> { frame[3] = v; outline(); });
+                s.slider("Döndürme", -180, 180, Math.round(frame[4]), v -> { frame[4] = v; outline(); });
+                if (!round) s.slider("Köşe yuvarlaklığı", 0, 100, Math.round(frame[5]), v -> { frame[5] = v; outline(); });
+            }
             action("✂  Kes (yeni katmana al)", true, () -> apply(CUT));
             action("Kopyala (yeni katman)", false, () -> apply(COPY));
             action("Bu alana desen giydir", false, this::dress);
-            action("Çizgiyi düzelt", false, () -> { mode = DELETE; remember(); closed = false; fill(); view.invalidate(); });
+            if (frame == null) action("Çizgiyi düzelt", false, () -> { mode = DELETE; remember(); closed = false; fill(); view.invalidate(); });
             action("Seçilen yeri sil", false, () -> apply(ERASE));
             action("Yalnız seçilen kalsın", false, () -> apply(KEEP));
             s.slider("Kenar yumuşatma", 0, 20, feather, v -> feather = v);
@@ -160,6 +171,7 @@ final class LassoScreen {
         marks.clear();
         first = anchor = -1;
         live = null;
+        frame = null;
         closed = false;
         fill();
         view.invalidate();
@@ -206,7 +218,56 @@ final class LassoScreen {
         view.invalidate();
     }
 
+    /** Turns the rectangle or ellipse into the outline the other tools use. */
+    private void outline() {
+        Path p = new Path();
+        float x = frame[2] / 2, y = frame[3] / 2;
+        if (round) p.addOval(-x, -y, x, y, Path.Direction.CW);
+        else {
+            float r = Math.min(x, y) * frame[5] / 100f;
+            p.addRoundRect(-x, -y, x, y, r, r, Path.Direction.CW);
+        }
+        Matrix m = new Matrix();
+        m.setRotate(frame[4]);
+        m.postTranslate(frame[0], frame[1]);
+        p.transform(m);
+        PathMeasure measure = new PathMeasure(p, false);
+        int n = Math.max(12, (int) (measure.getLength() / 2));
+        int[] piece = new int[n];
+        float[] at = new float[2];
+        for (int i = 0; i < n; i++) {
+            measure.getPosTan(measure.getLength() * i / n, at, null);
+            piece[i] = pixel(at[0], at[1]);
+        }
+        done.clear();
+        done.add(piece);
+        first = anchor = piece[0];
+        view.invalidate();
+    }
+
+    private void shapeTouch(int action, float x, float y) {
+        if (action == MotionEvent.ACTION_DOWN) {
+            downX = x;
+            downY = y;
+            if (closed) { startX = frame[0]; startY = frame[1]; }
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            if (closed) {                               // drag to move
+                frame[0] = startX + x - downX;
+                frame[1] = startY + y - downY;
+                outline();
+            } else if (Math.abs(x - downX) > 4 && Math.abs(y - downY) > 4) {
+                round = mode == ELLIPSE;
+                frame = new float[]{(x + downX) / 2, (y + downY) / 2, Math.abs(x - downX), Math.abs(y - downY), 0, 0};
+                outline();
+            }
+        } else if (action == MotionEvent.ACTION_UP && !closed && frame != null) {
+            closed = true;
+            fill();
+        }
+    }
+
     private void touch(int action, float x, float y) {
+        if (mode >= RECT) { shapeTouch(action, x, y); return; }
         if (closed) return;
         if (mode == DELETE) {                       // taps land where the finger is
             if (action == MotionEvent.ACTION_DOWN) { downX = x; downY = y; }
@@ -298,7 +359,7 @@ final class LassoScreen {
         p.setStyle(Paint.Style.FILL);
         for (int[] piece : done) dot(c, m, p, piece[piece.length - 1], s.dp(mode == DELETE ? 6 : 3));
         dot(c, m, p, first, s.dp(7));
-        if (fx < 0) return;
+        if (fx < 0 || mode >= RECT) return;
         float[] at = {fx, fy};
         m.mapPoints(at);
         p.setStyle(Paint.Style.STROKE);

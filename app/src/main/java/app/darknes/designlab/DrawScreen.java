@@ -24,7 +24,12 @@ final class DrawScreen {
             {"Sumi brush", "Ink & calligraphy", 160, 30, 50, 0, 5, 10, 100, 1},
             {"Marker", "Markers", 180, 100, 100, 0, 8, 0, 0, 0}, {"Highlighter", "Markers", 220, 100, 25, 80, 5, 0, 0, 0},
             {"Soft paint", "Paint", 220, 0, 100, 0, 8, 0, 0, 0}, {"Chalk", "Paint", 160, 60, 100, 0, 30, 60, 0, 0},
-            {"Spray", "Paint", 60, 20, 100, 0, 25, 300, 0, 0}};
+            {"Spray", "Paint", 60, 20, 100, 0, 25, 300, 0, 0},
+            // figure brushes: the name picks the shape from Figures
+            {"Kelebek", "Figürler", 300, 100, 100, 0, 130, 40, 0, 0}, {"Yaprak", "Figürler", 280, 100, 100, 0, 90, 60, 0, 0},
+            {"Yıldız", "Figürler", 260, 100, 100, 0, 120, 60, 0, 0}, {"Kalp", "Figürler", 260, 100, 100, 0, 120, 40, 0, 0},
+            {"Çiçek", "Figürler", 280, 100, 100, 0, 120, 50, 0, 0}, {"Kar tanesi", "Figürler", 260, 100, 100, 0, 130, 80, 0, 0},
+            {"Damla", "Figürler", 220, 100, 100, 0, 120, 30, 0, 0}, {"Işıltı", "Figürler", 240, 100, 100, 0, 110, 120, 0, 0}};
     private static final String[] NIB = {"Size %", "Hardness", "Roundness", "Angle", "Spacing %", "Scatter", "Taper %"};
     private static final int[] NIB_MIN = {10, 0, 5, 0, 1, 0, 0}, NIB_MAX = {400, 100, 100, 180, 100, 300, 100};
 
@@ -43,6 +48,7 @@ final class DrawScreen {
     private int[] color = {0xFF000000};
     private float x0, y0, lx, ly, travelled, finger[] = new float[2];
     private boolean down;
+    private float gap;
     private BoardView board;
     private LinearLayout panel, bar;
     private final Random random = new Random(1);
@@ -252,7 +258,7 @@ final class DrawScreen {
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout r = Ui.row(a);
-        for (String c : new String[]{"Pens", "Pencils", "Ink & calligraphy", "Markers", "Paint"})
+        for (String c : new String[]{"Pens", "Pencils", "Ink & calligraphy", "Markers", "Paint", "Figürler"})
             r.addView(chip(c, c.equals(category), () -> { category = c; fillPanel(); }));
         hs.addView(r);
         panel.addView(hs);
@@ -294,6 +300,7 @@ final class DrawScreen {
 
     private void wave(Canvas c, int w, int h, int tint) {
         random.setSeed(7);
+        gap = 0;
         float px = w * .1f, py = h * .5f;
         for (int i = 1; i <= 40; i++) {
             float t = i / 40f, x = w * (.1f + .8f * t), y = h * (.5f - .22f * (float) Math.sin(t * Math.PI * 2));
@@ -351,6 +358,22 @@ final class DrawScreen {
             p.setMaskFilter(new BlurMaskFilter(Math.max(.5f, r * (100 - nib[1]) / 120f), BlurMaskFilter.Blur.NORMAL));
         }
         float direction = turns ? (float) Math.toDegrees(Math.atan2(by - ay, bx - ax)) : 0;
+        int figure = BRUSHES[brush][1].equals("Figürler")
+                ? java.util.Arrays.asList(Figures.NAMES).indexOf((String) BRUSHES[brush][0]) : -1;
+        if (figure >= 0) {                  // spacing carries over from one short piece to the next
+            p.setMaskFilter(null);
+            p.setAlpha(255);
+            float d = gap;
+            for (; d <= length; d += Math.max(4, step)) {
+                float k = length == 0 ? 0 : d / length, spread = r * nib[5] / 100f;
+                float x = ax + (bx - ax) * k + (random.nextFloat() - .5f) * 2 * spread;
+                float y = ay + (by - ay) * k + (random.nextFloat() - .5f) * 2 * spread;
+                Figures.stamp(c, figure, x, y, r * (.7f + .5f * random.nextFloat()),
+                        nib[3] + (random.nextFloat() - .5f) * 70, p);
+            }
+            gap = d - length;
+            return;
+        }
         for (float d = 0; d <= length; d += step) {
             float k = length == 0 ? 0 : d / length;
             float x = ax + (bx - ax) * k, y = ay + (by - ay) * k;
@@ -392,6 +415,7 @@ final class DrawScreen {
             x0 = lx = x;
             y0 = ly = y;
             travelled = 0;
+            gap = 0;
             if (tool != 2) remember();
             if (tool == 0 || tool == 1) { points.clear(); points.add(new float[]{x, y}); line(x, y, x, y); }
             if (tool == 3) { points.clear(); points.add(new float[]{x, y}); }
