@@ -56,7 +56,7 @@ final class LetterScreen {
         guides[0] = m.ascent; guides[1] = caps.top; guides[2] = small.top; guides[3] = 0; guides[4] = m.descent;
 
         canvas = new View(a) {
-            @Override protected void onDraw(Canvas c) { draw(c); }
+            @Override protected void onDraw(Canvas c) { paintLetter(c); }
             @Override public boolean onTouchEvent(MotionEvent e) {
                 getParent().requestDisallowInterceptTouchEvent(true);
                 touch(e);
@@ -202,7 +202,7 @@ final class LetterScreen {
             String c = String.valueOf(layer.text.charAt(at));
             TextView t = s.text(c + (Glyphs.key(set, at, c) != null ? "•" : ""), 20);
             t.setGravity(android.view.Gravity.CENTER);
-            t.setTypeface(Typeface.create(layer.font, Typeface.BOLD));
+            t.setTypeface(Fonts.face(layer.font, true));
             t.setBackground(Ui.round(a, i == place ? Ui.ACCENT : Ui.CHIP, 22));
             t.setOnClickListener(v -> { load(k); fillModes(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(s.dp(44), s.dp(44));
@@ -213,7 +213,8 @@ final class LetterScreen {
 
     // ---------- drawing and touch ----------
 
-    private void draw(Canvas c) {
+    // not named draw: inside the anonymous View that would mean View.draw and recurse forever
+    private void paintLetter(Canvas c) {
         float w = canvas.getWidth(), h = canvas.getHeight();
         if (contour < 0 && node < 0 && beforeStroke == null) {       // keep the frame still while editing
             Paint p = Render.textPaint(layer);

@@ -7,9 +7,14 @@ import android.view.View;
 import android.view.Window;
 import android.widget.*;
 import java.util.ArrayList;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Badges, words, ribbons, bubbles, comic bursts and emojis, all drawn in code. */
 final class Stickers {
+    // thumbnails are drawn off the UI thread, once per run of the app
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
+    private static final ConcurrentHashMap<String, Bitmap> THUMBS = new ConcurrentHashMap<>();
     private static final String[] GROUPS = {"Tümü", "Sevimli", "Kutlama", "Yılbaşı", "Doğa", "Yiyecek", "Fırsatlar", "Yazılar", "Kurdeleler", "Konuşma", "Çizgi roman"};
     /** group, kind, text, colour */
     private static final Object[][] ALL = {
@@ -47,7 +52,9 @@ final class Stickers {
         Runnable[] fill = new Runnable[1];
         int[] group = {0};
         int cell = (a.getResources().getDisplayMetrics().widthPixels - Ui.dp(a, 28)) / 4 - Ui.dp(a, 6);
+        AtomicInteger shown = new AtomicInteger();                  // goes up when the list being filled is no longer on screen
         fill[0] = () -> {
+            int turn = shown.incrementAndGet();
             tabs.removeAllViews();
             for (int i = 0; i < GROUPS.length; i++) {
                 final int k = i;
@@ -68,7 +75,15 @@ final class Stickers {
             for (Object[] s : ALL) if (group[0] == 0 || (int) s[0] == group[0]) items.add(s);
             for (Object[] s : items) {
                 ImageView i = new ImageView(a);
-                i.setImageBitmap(draw((String) s[1], (String) s[2], (int) s[3], 200));
+                String key = s[1] + "/" + s[2] + "/" + s[3];
+                Bitmap ready = THUMBS.get(key);
+                if (ready != null) i.setImageBitmap(ready);
+                else WORKER.execute(() -> {
+                    if (turn != shown.get()) return;
+                    Bitmap made = draw((String) s[1], (String) s[2], (int) s[3], 200);
+                    THUMBS.put(key, made);
+                    i.post(() -> i.setImageBitmap(made));
+                });
                 i.setPadding(Ui.dp(a, 6), Ui.dp(a, 6), Ui.dp(a, 6), Ui.dp(a, 6));
                 i.setBackground(Ui.border(a, Ui.BG, 14));
                 i.setOnClickListener(x -> {
@@ -82,6 +97,7 @@ final class Stickers {
             }
         };
         fill[0].run();
+        d.setOnDismissListener(x -> shown.incrementAndGet());
         d.setContentView(v);
         d.show();
         Window w = d.getWindow();
@@ -133,10 +149,10 @@ final class Stickers {
         Canvas bc = new Canvas(border);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         p.setColor(Color.WHITE);
-        for (int ring = 1; ring <= 3; ring++)
-            for (int k = 0; k < 32; k++) {
-                double a = Math.PI * k / 16;
-                bc.drawBitmap(mask, at + edge * ring / 3 * (float) Math.cos(a), at + edge * ring / 3 * (float) Math.sin(a), p);
+        for (int ring = 1; ring <= 2; ring++)
+            for (int k = 0; k < 24; k++) {
+                double a = Math.PI * k / 12;
+                bc.drawBitmap(mask, at + edge * ring / 2 * (float) Math.cos(a), at + edge * ring / 2 * (float) Math.sin(a), p);
             }
         Paint soft = new Paint(Paint.ANTI_ALIAS_FLAG);
         soft.setMaskFilter(new BlurMaskFilter(size * .018f, BlurMaskFilter.Blur.NORMAL));
