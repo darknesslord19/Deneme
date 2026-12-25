@@ -56,6 +56,53 @@ final class Render {
         p.close();
     }
 
+    static Paint textPaint(Layer l) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTextSize(100);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(Typeface.create(l.font, l.bold ? Typeface.BOLD : Typeface.NORMAL));
+        return p;
+    }
+
+    /** Outline of the text, centred on 0,0, at text size 100. */
+    static Path textPath(Layer l) {
+        Paint p = textPaint(l);
+        Path all = new Path();
+        String[] lines = l.text.split("\n", -1);
+        for (int i = 0; i < lines.length; i++) {
+            Path one = new Path();
+            p.getTextPath(lines[i], 0, lines[i].length(), 0, i * 115, one);
+            all.addPath(one);
+        }
+        RectF r = new RectF();
+        all.computeBounds(r, true);
+        all.offset(-r.centerX(), -r.centerY());
+        return all;
+    }
+
+    /** Gives a text layer the box its words need, at the given letter size. */
+    static void fit(Layer l, float size) {
+        RectF r = new RectF();
+        textPath(l).computeBounds(r, true);
+        l.w = Math.max(20, r.width() * size / 100);
+        l.h = Math.max(20, r.height() * size / 100);
+    }
+
+    static Path outlineOf(Layer l) {
+        if (!l.shape.equals("text")) return path(l.shape, l.w, l.h, l.radius);
+        Path p = textPath(l);
+        RectF r = new RectF();
+        p.computeBounds(r, true);
+        Matrix m = new Matrix();
+        m.setScale(l.w / Math.max(1, r.width()), l.h / Math.max(1, r.height()));
+        p.transform(m);
+        return p;
+    }
+
+    static int darker(int c, float k) {
+        return Color.argb(Color.alpha(c), (int) (Color.red(c) * k), (int) (Color.green(c) * k), (int) (Color.blue(c) * k));
+    }
+
     static void paintColors(Paint p, int[] colors, float w, float h) {
         p.setShader(null);
         p.setColor(colors[0]);
@@ -75,9 +122,28 @@ final class Render {
     /** scale = output pixels per page unit; blur radius and offset follow it. */
     static void layer(Canvas c, Layer l, float scale) {
         if (!l.visible) return;
+        if (l.reflection) {
+            RectF area = new RectF(-l.w, l.h / 2, l.w, l.h * 1.5f);
+            c.save();
+            c.translate(l.cx, l.cy);
+            c.rotate(l.angle);
+            c.saveLayer(area, null);
+            c.save();
+            c.scale(1, -1, 0, l.h / 2 + 4);
+            Layer m = l.copy();
+            m.cx = 0; m.cy = 0; m.angle = 0; m.reflection = false; m.shadow = false;
+            layer(c, m, scale);
+            c.restore();
+            Paint fade = new Paint();
+            fade.setShader(new LinearGradient(0, l.h / 2, 0, l.h * 1.3f, 0x88000000, 0, Shader.TileMode.CLAMP));
+            fade.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+            c.drawRect(area, fade);
+            c.restore();
+            c.restore();
+        }
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         RectF box = new RectF(-l.w / 2, -l.h / 2, l.w / 2, l.h / 2);
-        Path path = l.image == null ? path(l.shape, l.w, l.h, l.radius) : null;
+        Path path = l.image == null ? outlineOf(l) : null;
         c.save();
         c.translate(l.cx, l.cy);
         c.rotate(l.angle);
@@ -97,6 +163,20 @@ final class Render {
             c.restore();
         }
         if (path != null) {
+            if (l.depth > 0) {
+                Paint side = new Paint(Paint.ANTI_ALIAS_FLAG);
+                side.setStyle(Paint.Style.FILL_AND_STROKE);
+                side.setStrokeWidth(l.strokeWidth);
+                int base = l.strokeWidth > 0 ? l.stroke[0] : l.fill[l.fill.length - 1];
+                for (int i = l.depth; i > 0; i--) {
+                    side.setColor(darker(base, .5f + .25f * (l.depth - i) / l.depth));
+                    side.setAlpha(Math.round(l.opacity * 2.55f));
+                    c.save();
+                    c.translate(i, i * .5f);
+                    c.drawPath(path, side);
+                    c.restore();
+                }
+            }
             paintColors(p, l.fill, l.w, l.h);
             p.setAlpha(Math.round(l.opacity * 2.55f));
             c.drawPath(path, p);

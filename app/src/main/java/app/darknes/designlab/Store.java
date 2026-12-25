@@ -1,0 +1,113 @@
+package app.darknes.designlab;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+
+/** Keeps the open canvases between launches. */
+final class Store {
+    static ArrayList<Page> load(Context c) {
+        ArrayList<Page> pages = new ArrayList<>();
+        try {
+            File dir = new File(c.getFilesDir(), "project");
+            JSONArray all = new JSONArray(new String(Files.readAllBytes(new File(dir, "project.json").toPath()),
+                    StandardCharsets.UTF_8));
+            for (int i = 0; i < all.length(); i++) {
+                JSONObject o = all.getJSONObject(i);
+                Page p = new Page();
+                p.bg = o.has("bg") ? ints(o.getJSONArray("bg")) : null;
+                JSONArray layers = o.getJSONArray("layers");
+                for (int j = 0; j < layers.length(); j++) {
+                    JSONObject x = layers.getJSONObject(j);
+                    Layer l = new Layer();
+                    l.shape = x.getString("shape"); l.text = x.getString("text"); l.font = x.getString("font");
+                    l.cx = (float) x.getDouble("cx"); l.cy = (float) x.getDouble("cy");
+                    l.w = (float) x.getDouble("w"); l.h = (float) x.getDouble("h");
+                    l.angle = (float) x.getDouble("angle");
+                    l.radius = x.getInt("radius"); l.opacity = x.getInt("opacity"); l.depth = x.getInt("depth");
+                    l.fill = ints(x.getJSONArray("fill")); l.stroke = ints(x.getJSONArray("stroke"));
+                    l.strokeWidth = x.getInt("strokeWidth"); l.shadow = x.getBoolean("shadow");
+                    l.visible = x.getBoolean("visible"); l.locked = x.getBoolean("locked");
+                    l.bold = x.getBoolean("bold"); l.reflection = x.getBoolean("reflection");
+                    l.shadowColor = x.getInt("shadowColor"); l.blur = x.getInt("blur");
+                    l.dx = x.getInt("dx"); l.dy = x.getInt("dy");
+                    if (x.has("image")) {
+                        l.image = BitmapFactory.decodeFile(new File(dir, x.getString("image")).getPath());
+                        if (l.image == null) continue;
+                    }
+                    p.layers.add(l);
+                }
+                pages.add(p);
+            }
+        } catch (Exception e) {
+            pages.clear(); // nothing saved yet, or unreadable
+        }
+        return pages;
+    }
+
+    static void save(Context c, ArrayList<Page> pages) {
+        try {
+            File dir = new File(c.getFilesDir(), "project");
+            dir.mkdirs();
+            IdentityHashMap<Bitmap, String> names = new IdentityHashMap<>();
+            JSONArray all = new JSONArray();
+            long stamp = System.currentTimeMillis();
+            for (Page p : pages) {
+                JSONObject o = new JSONObject();
+                if (p.bg != null) o.put("bg", array(p.bg));
+                JSONArray layers = new JSONArray();
+                for (Layer l : p.layers) {
+                    JSONObject x = new JSONObject();
+                    x.put("shape", l.shape).put("text", l.text).put("font", l.font)
+                            .put("cx", l.cx).put("cy", l.cy).put("w", l.w).put("h", l.h).put("angle", l.angle)
+                            .put("radius", l.radius).put("opacity", l.opacity).put("depth", l.depth)
+                            .put("fill", array(l.fill)).put("stroke", array(l.stroke))
+                            .put("strokeWidth", l.strokeWidth).put("shadow", l.shadow)
+                            .put("visible", l.visible).put("locked", l.locked)
+                            .put("bold", l.bold).put("reflection", l.reflection)
+                            .put("shadowColor", l.shadowColor).put("blur", l.blur).put("dx", l.dx).put("dy", l.dy);
+                    if (l.image != null) {
+                        String name = names.get(l.image);
+                        if (name == null) {
+                            name = stamp + "_" + names.size() + ".png";
+                            try (FileOutputStream out = new FileOutputStream(new File(dir, name))) {
+                                l.image.compress(Bitmap.CompressFormat.PNG, 100, out);
+                            }
+                            names.put(l.image, name);
+                        }
+                        x.put("image", name);
+                    }
+                    layers.put(x);
+                }
+                all.put(o.put("layers", layers));
+            }
+            File tmp = new File(dir, "project.tmp");
+            Files.write(tmp.toPath(), all.toString().getBytes(StandardCharsets.UTF_8));
+            if (!tmp.renameTo(new File(dir, "project.json"))) return;
+            File[] old = dir.listFiles((d, n) -> n.endsWith(".png") && !n.startsWith(stamp + "_"));
+            if (old != null) for (File f : old) f.delete();
+        } catch (Exception e) {
+            android.util.Log.e("DesignLab", "save failed", e);
+        }
+    }
+
+    private static JSONArray array(int[] v) {
+        JSONArray a = new JSONArray();
+        for (int i : v) a.put(i);
+        return a;
+    }
+
+    private static int[] ints(JSONArray a) throws Exception {
+        int[] v = new int[a.length()];
+        for (int i = 0; i < v.length; i++) v[i] = a.getInt(i);
+        return v;
+    }
+}

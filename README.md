@@ -3,9 +3,9 @@
 Android tasarım editörü (Java, ek kütüphane yok). Actions sekmesindeki **DesignLab APK** işinden APK indirilir.
 
 ## Hazır
-Açılış ekranı, üst/alt araç çubukları, 12 şekil, renk ve gradyan dolgu, kontur, gölge, saydamlık, döndürme,
-sürükleme ve ortalama kılavuzları, katmanlar, çoklu tuval, kopyala/yapıştır, geri/ileri al,
-galeriden görsel, arka plan, PNG kaydetme.
+Editör, şekiller, yazı (yazı tipi, 3D derinlik, yansıma), alıntılar, çıkartmalar, katmanlar, çoklu tuval, proje kaydetme,
+kırpma, Warp (Distort, Mesh, Puppet), basit 3D, filtreler, elle ve otomatik arka plan silme (yapay zekâsız), çizim,
+renk paleti, QR oluşturucu, PNG kaydetme.
 
-## Sırada
-Yazı, kırpma, 3D nesne, QR oluşturucu, Warp/Puppet, renk paleti, proje kaydetme.
+## Yok
+Yapay zekâ araçları, PSD/ASL içe aktarma, tablo, metin okuma (OCR), Bezier.

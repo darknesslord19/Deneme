@@ -13,12 +13,18 @@ final class Layer {
     boolean shadow = false, visible = true, locked = false;
     int shadowColor = 0xFF000000, blur = 18, dx = 0, dy = 10;
 
+    String text = "";                   // used when shape is "text"
+    String font = "sans-serif";
+    int depth = 0;                      // 3D extrusion
+    boolean bold = true, reflection = false;
+
     Layer copy() {
         Layer l = new Layer();
         l.shape = shape; l.image = image; l.cx = cx; l.cy = cy; l.w = w; l.h = h; l.angle = angle;
         l.radius = radius; l.opacity = opacity; l.fill = fill.clone(); l.stroke = stroke.clone();
         l.strokeWidth = strokeWidth; l.shadow = shadow; l.visible = visible; l.locked = locked;
         l.shadowColor = shadowColor; l.blur = blur; l.dx = dx; l.dy = dy;
+        l.text = text; l.font = font; l.depth = depth; l.bold = bold; l.reflection = reflection;
         return l;
     }
 }
