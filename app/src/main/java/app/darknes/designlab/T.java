@@ -7,6 +7,8 @@ final class T {
     private static final String[][] WORDS = {
         {"3D Depth", "3D Derinlik"},
         {"Templates", "Şablonlar"},
+        {"GIF Studio", "GIF Stüdyosu"},
+        {"AI Design", "YZ Tasarım"},
         {"Collage", "Kolaj"},
         {"Mosaic", "Mozaik"},
         {"Panorama", "Panorama"},

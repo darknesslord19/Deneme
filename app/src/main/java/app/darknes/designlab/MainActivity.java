@@ -251,6 +251,8 @@ public class MainActivity extends Activity {
             tool("grid", "Collage", () -> CollageScreen.open(this));
             tool("table", "Mosaic", () -> Combine.mosaic(this));
             tool("image", "Panorama", () -> Combine.panorama(this));
+            tool("play", "GIF Studio", () -> MotionScreen.open(this));
+            tool("magic", "AI Design", () -> AiScreen.open(this));
         } else if (tab.equals("image")) {
             tool("palette", "Color", this::backgroundPanel);
             tool("gradient", "Silk", () -> SilkScreen.open(this));
@@ -693,6 +695,9 @@ public class MainActivity extends Activity {
         }
         if (!out.isEmpty()) done.accept(out);
     }
+
+    /** The current canvas as one picture. */
+    Bitmap canvasPicture(int size) { return Render.bitmap(page, size); }
 
     void addLayers(java.util.List<Layer> made) {
         page.snapshot();
