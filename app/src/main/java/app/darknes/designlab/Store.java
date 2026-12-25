@@ -56,6 +56,7 @@ final class Store {
                     l.keyX = x.optInt("keyX"); l.keyY = x.optInt("keyY"); l.skewY = x.optInt("skewY"); l.rotX = x.optInt("rotX"); l.rotY = x.optInt("rotY");
                     l.soft = x.optInt("soft"); l.drop3d = x.optInt("drop3d"); l.drop3dAngle = x.optInt("drop3dAngle", 45);
                     l.back = x.optInt("back"); l.backRound = x.optInt("backRound", 20);
+                    l.mirrorGap = x.optInt("mirrorGap", 4); l.mirrorAlpha = x.optInt("mirrorAlpha", 55); l.mirrorLength = x.optInt("mirrorLength", 60);
                     l.blend = x.optString("blend", "Normal"); l.inner = x.optInt("inner");
                     l.bevel = x.optInt("bevel"); l.light = x.optInt("light", 135);
                     l.glyphs = x.optString("glyphs"); l.fontName = x.optString("fontName"); l.outline = x.optString("outline"); l.strokeStyle = x.optInt("strokeStyle");
@@ -113,7 +114,8 @@ final class Store {
                     x.put("track", l.track).put("leading", l.leading).put("align", l.align).put("slant", l.slant).put("wrap", l.wrap);
                     x.put("justify", l.justify).put("vertical", l.vertical).put("underline", l.underline).put("keyX", l.keyX).put("keyY", l.keyY)
                             .put("skewY", l.skewY).put("rotX", l.rotX).put("rotY", l.rotY).put("soft", l.soft).put("drop3d", l.drop3d)
-                            .put("drop3dAngle", l.drop3dAngle).put("back", l.back).put("backRound", l.backRound);
+                            .put("drop3dAngle", l.drop3dAngle).put("back", l.back).put("backRound", l.backRound)
+                            .put("mirrorGap", l.mirrorGap).put("mirrorAlpha", l.mirrorAlpha).put("mirrorLength", l.mirrorLength);
                     if (l.image != null) {
                         String name = names.get(l.image);
                         if (name == null) {

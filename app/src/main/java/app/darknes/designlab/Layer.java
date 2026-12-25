@@ -45,6 +45,7 @@ final class Layer {
     int keyX = 0, keyY = 0, skewY = 0, rotX = 0, rotY = 0;   // perspective, lean and turning in depth
     int soft = 0;                       // blur of the letters themselves
     int drop3d = 0, drop3dAngle = 45;   // solid shadow
+    int mirrorGap = 4, mirrorAlpha = 55, mirrorLength = 60;
     int back = 0, backRound = 20;       // colour behind the words, 0 = none
 
     Layer copy() {
@@ -60,7 +61,7 @@ final class Layer {
         l.track = track; l.leading = leading; l.align = align; l.slant = slant; l.wrap = wrap;
         l.blend = blend; l.inner = inner; l.bevel = bevel; l.light = light;
         l.justify = justify; l.vertical = vertical; l.underline = underline; l.keyX = keyX; l.keyY = keyY; l.skewY = skewY; l.rotX = rotX; l.rotY = rotY;
-        l.soft = soft; l.drop3d = drop3d; l.drop3dAngle = drop3dAngle; l.back = back; l.backRound = backRound;
+        l.soft = soft; l.drop3d = drop3d; l.drop3dAngle = drop3dAngle; l.back = back; l.backRound = backRound; l.mirrorGap = mirrorGap; l.mirrorAlpha = mirrorAlpha; l.mirrorLength = mirrorLength;
         return l;
     }
 }

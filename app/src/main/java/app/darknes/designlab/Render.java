@@ -284,19 +284,19 @@ final class Render {
             return;
         }
         if (l.reflection) {
-            RectF area = new RectF(-l.w, l.h / 2, l.w, l.h * 1.5f);
+            RectF area = new RectF(-l.w, l.h / 2 + Math.min(0, l.mirrorGap), l.w, l.h * 1.5f + Math.max(0, l.mirrorGap));
             c.save();
             c.translate(l.cx, l.cy);
             c.rotate(l.angle);
             c.saveLayer(area, null);
             c.save();
-            c.scale(1, -1, 0, l.h / 2 + 4);
+            c.scale(1, -1, 0, l.h / 2 + l.mirrorGap / 2f);
             Layer m = l.copy();
             m.cx = 0; m.cy = 0; m.angle = 0; m.reflection = false; m.shadow = false;
             layer(c, m, scale);
             c.restore();
             Paint fade = new Paint();
-            fade.setShader(new LinearGradient(0, l.h / 2, 0, l.h * 1.3f, 0x88000000, 0, Shader.TileMode.CLAMP));
+            fade.setShader(new LinearGradient(0, l.h / 2, 0, l.h / 2 + l.h * l.mirrorLength / 75f, Math.round(l.mirrorAlpha * 2.55f) << 24, 0, Shader.TileMode.CLAMP));
             fade.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
             c.drawRect(area, fade);
             c.restore();

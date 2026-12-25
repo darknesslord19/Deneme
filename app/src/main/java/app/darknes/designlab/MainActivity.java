@@ -382,7 +382,7 @@ public class MainActivity extends Activity {
         tool("magic", "AI Prompt", () -> AiScreen.open(this));
         tool("front", "Öne getir", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
         tool("back", "Arkaya gönder", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(0, l); redraw(); });
-        tool("position", "Konum", () -> nudgePanel(l));
+        tool("position", "Konum", () -> stepPanel(l));
         tool("align", "Göreli konum", () -> alignPanel(l));
         tool("size", "Boyut", () -> sizePanel(l));
         tool("padding", "İç boşluk", () -> paddingPanel(l));
@@ -395,17 +395,17 @@ public class MainActivity extends Activity {
         tool("text", "Yazı tipi", () -> fontPanel(l));
         tool("bezier", "Harfleri yeniden çiz", () -> LetterScreen.open(this, l));
         tool("fold", "Daralt", () -> foldPanel(l));
-        tool("blend", "Karıştırma", () -> blendDialog(l));
+        tool("blend", "Karıştırma", () -> Studio.steps(this, l));
         tool("envelope", "Zarf", () -> BendScreen.open(this, l, 4, 2, "Zarf"));
         tool("mesh", "Ağ", () -> BendScreen.open(this, l, 4, 4, "Ağ"));
-        tool("bendbrush", "Bükme fırçası", () -> later("Bükme fırçası"));
-        tool("cutfill", "Kes ve doldur", () -> later("Kes ve doldur"));
-        tool("puppet", "Kukla", () -> later("Kukla"));
-        tool("liquid", "Sıvı birleştirme", () -> later("Sıvı birleştirme"));
-        tool("cutfold", "Kes ve katla", () -> later("Kes ve katla"));
+        tool("bendbrush", "Bükme fırçası", () -> Studio.brush(this, l));
+        tool("cutfill", "Kes ve doldur", () -> Studio.builder(this, l));
+        tool("puppet", "Kukla", () -> Studio.puppet(this, l));
+        tool("liquid", "Sıvı birleştirme", () -> Studio.liquid(this, l));
+        tool("cutfold", "Kes ve katla", () -> Studio.cutFold(this, l));
         tool("weave", "Harfleri dokuma", () -> later("Harfleri dokuma"));
-        tool("mockup", "Maket", () -> later("Maket"));
-        tool("sticker", "Stil", () -> styleSheet(l));
+        tool("mockup", "Maket", () -> Studio.mockup(this, l));
+        tool("sticker", "Stil", () -> biuPanel(l));
         tool("transform", "Dönüştür", () -> transformPanel(l));
         tool("charstyle", "Karakter stilleri", () -> charPanel(l));
         tool("curve", "Eğri", () -> curvePanel(l));
@@ -416,7 +416,7 @@ public class MainActivity extends Activity {
             refitSlider(l, "Yatay eğim", -100, 100, l.slant, v -> l.slant = v);
             refitSlider(l, "Dikey eğim", -100, 100, l.skewY, v -> l.skewY = v); });
         tool("onpath", "Yol üzerinde", () -> pathPanel(l));
-        tool("vertical", "Dikey", () -> { page.snapshot(); refit(l, () -> l.vertical = !l.vertical); redraw(); });
+        tool("vertical", "Dikey", () -> verticalPanel(l));
         tool("textbox", "Metin kutusu", () -> { paddingPanel(l);
             refitSlider(l, "Satır genişliği (0 = sınırsız)", 0, 2000, l.wrap, v -> l.wrap = v); });
         tool("backdrop", "Arka plan", () -> backPanel(l));
@@ -439,7 +439,7 @@ public class MainActivity extends Activity {
             slider("Işık açısı", 0, 360, l.light, v -> l.light = v); });
         tool("bevel", "Eğim ve kabartma", () -> bevelPanel(l));
         tool("blur", "Bulanıklık", () -> { open("Bulanıklık"); slider("Bulanıklık", 0, 60, l.soft, v -> l.soft = v); });
-        tool("feather", "3D Tüy", () -> later("3D Tüy"));
+        tool("feather", "3D Tüy", () -> Studio.fur(this, l));
         tool("rotate3d", "3D döndürme", () -> { open("3D döndürme");
             slider("X ekseni", -75, 75, l.rotX, v -> l.rotX = v);
             slider("Y ekseni", -75, 75, l.rotY, v -> l.rotY = v); });
@@ -448,7 +448,7 @@ public class MainActivity extends Activity {
             slider("Uzunluk", 0, 120, l.drop3d, v -> l.drop3d = v);
             slider("Açı", 0, 360, l.drop3dAngle, v -> l.drop3dAngle = v);
             swatches("Renk", new int[]{l.shadowColor}, false, c -> l.shadowColor = c[0]); });
-        tool("reflect", "Yansıma", () -> { page.snapshot(); l.reflection = !l.reflection; redraw(); });
+        tool("reflect", "Yansıma", () -> reflectPanel(l));
         tool("layerblend", "Katman karışım modu", () -> blendDialog(l));
         tool("play", "Canlandır", () -> animPanel(l));
         tool("menu", "Hizalama", () -> linePanel(l));
@@ -539,11 +539,128 @@ public class MainActivity extends Activity {
 
     private void transformPanel(Layer l) {
         LinearLayout body = open("Dönüştür");
-        slider("Açı", 0, 360, (int) l.angle, v -> l.angle = v);
+        java.util.Locale tr = new java.util.Locale("tr", "TR");
+        String original = l.text;
+        body.addView(text("Harf durumu", 13));
+        choices(body, new String[]{"BÜYÜK", "küçük", "Başlık Biçimi", "Cümle biçimi", "tERS"}, -1, i -> {
+            StringBuilder out = new StringBuilder();
+            String low = original.toLowerCase(tr);
+            if (i == 0) out.append(original.toUpperCase(tr));
+            else if (i == 1) out.append(low);
+            else if (i == 4) {
+                for (char c : original.toCharArray()) {
+                    String one = String.valueOf(c);
+                    out.append(Character.isUpperCase(c) ? one.toLowerCase(tr) : one.toUpperCase(tr));
+                }
+            } else {
+                boolean first = true;
+                for (char c : low.toCharArray()) {
+                    out.append(first && Character.isLetter(c) ? String.valueOf(c).toUpperCase(tr) : String.valueOf(c));
+                    if (Character.isLetter(c)) first = false;
+                    else if (i == 2 ? Character.isWhitespace(c) : c == '.' || c == '!' || c == '?' || c == '\n') first = true;
+                }
+            }
+            refit(l, () -> l.text = out.toString());
+            editor.invalidate();
+        });
         float w = l.w, h = l.h;
-        slider("Ölçek %", 20, 300, 100, v -> { l.w = w * v / 100f; l.h = h * v / 100f; });
+        slider("Yatay ölçek %", 30, 300, 100, v -> l.w = w * v / 100f);
+        slider("Dikey ölçek %", 30, 300, 100, v -> l.h = h * v / 100f);
         flag(body, "Yatay çevir", l.rotY == 180, c -> l.rotY = c ? 180 : 0);
         flag(body, "Dikey çevir", l.rotX == 180, c -> l.rotX = c ? 180 : 0);
+    }
+
+    /** "Stil": bold, italic, underline and a button that clears all three. */
+    private void biuPanel(Layer l) {
+        LinearLayout body = open("Stil");
+        LinearLayout four = row();
+        four.setGravity(Gravity.CENTER);
+        String[] marks = {"B", "I", "U", "✕"};
+        TextView[] all = new TextView[4];
+        Runnable show = () -> {
+            boolean[] on = {l.bold, l.slant != 0, l.underline, false};
+            for (int i = 0; i < 4; i++) all[i].setBackground(round(on[i] ? Ui.LIGHT : Ui.CHIP, 23));
+        };
+        for (int i = 0; i < 4; i++) {
+            final int k = i;
+            all[i] = text(marks[i], 18);
+            all[i].setGravity(Gravity.CENTER);
+            all[i].setOnClickListener(v -> {
+                refit(l, () -> {
+                    if (k == 0) l.bold = !l.bold;
+                    else if (k == 1) l.slant = l.slant == 0 ? 22 : 0;
+                    else if (k == 2) l.underline = !l.underline;
+                    else { l.bold = false; l.slant = 0; l.underline = false; }
+                });
+                show.run();
+                editor.invalidate();
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(46), dp(46));
+            p.setMargins(dp(8), dp(6), dp(8), dp(6));
+            four.addView(all[i], p);
+        }
+        show.run();
+        body.addView(four, -1, -2);
+    }
+
+    /** "Dikey metin" lays the line on its side; "Dik harfler" stacks upright letters. */
+    private void verticalPanel(Layer l) {
+        LinearLayout body = open("Dikey");
+        flag(body, "Dikey metin", l.angle == 90 && !l.vertical, c -> {
+            if (c) refit(l, () -> l.vertical = false);
+            l.angle = c ? 90 : 0;
+        });
+        flag(body, "Dik harfler (üst üste)", l.vertical, c -> {
+            l.angle = 0;
+            refit(l, () -> l.vertical = c);
+        });
+    }
+
+    /** "Konum": the layer moves by the chosen step, or to an edge. */
+    private void stepPanel(Layer l) {
+        LinearLayout body = open("Konum");
+        int[] step = {12};
+        slider("Taşıma miktarı (px)", 1, 100, step[0], v -> step[0] = v);
+        String[] arrows = {"◀", "▲", "▼", "▶"};
+        LinearLayout four = row();
+        four.setGravity(Gravity.CENTER);
+        for (int i = 0; i < 4; i++) {
+            final int k = i;
+            TextView t = text(arrows[i], 17);
+            t.setGravity(Gravity.CENTER);
+            t.setBackground(round(Ui.CHIP, 23));
+            t.setOnClickListener(v -> {
+                if (k == 0) l.cx -= step[0];
+                else if (k == 1) l.cy -= step[0];
+                else if (k == 2) l.cy += step[0];
+                else l.cx += step[0];
+                editor.invalidate();
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(46), dp(46));
+            p.setMargins(dp(8), dp(6), dp(8), dp(6));
+            four.addView(t, p);
+        }
+        body.addView(four, -1, -2);
+    }
+
+    private void reflectPanel(Layer l) {
+        LinearLayout body = open("Yansıma");
+        flag(body, "Etkin", l.reflection, c -> l.reflection = c);
+        slider("Dikey kayma", -40, 120, l.mirrorGap, v -> l.mirrorGap = v);
+        slider("Opaklık %", 0, 100, l.mirrorAlpha, v -> l.mirrorAlpha = v);
+        slider("Uzunluk %", 10, 100, l.mirrorLength, v -> l.mirrorLength = v);
+    }
+
+    /** A workshop's picture takes the layer's place in the stack. */
+    void swapLayer(Layer old, Layer now) {
+        int at = page.layers.indexOf(old);
+        if (at < 0) return;
+        page.snapshot();
+        page.layers.set(at, now);
+        editor.selected = now;
+        closePanel();
+        redraw();
+        toast("Katman resme dönüştü; yazıya dönmek için geri al.");
     }
 
     private void curvePanel(Layer l) {
