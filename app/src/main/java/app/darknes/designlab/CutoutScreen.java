@@ -138,11 +138,11 @@ final class CutoutScreen {
         if (mode == ERASE || mode == RESTORE || mode == COLOR) options.addView(view.liftSlider());
         view.invalidate();
         if (mode == ERASE || mode == RESTORE) {
-            s.slider("Fırça boyutu", 4, 150, size, v -> size = v);
+            s.slider("Fırça boyutu", 4, 150, size, v -> { size = v; view.invalidate(); });
             s.slider("Sertlik", 0, 100, hardness, v -> hardness = v);
         } else if (mode == COLOR) {
             options.addView(s.text("Dairenin ortasını silmek istediğin renge koy ve gezdir. Yalnız o renk silinir.", 12));
-            s.slider("Daire boyutu", 4, 150, size, v -> size = v);
+            s.slider("Daire boyutu", 4, 150, size, v -> { size = v; view.invalidate(); });
             s.slider("Renk hassasiyeti", 2, 90, colorTolerance, v -> colorTolerance = v);
             s.chips(new String[]{sameColor ? "✓ Aynı rengi sil" : "Aynı rengi sil"}, i -> {
                 sameColor = !sameColor;

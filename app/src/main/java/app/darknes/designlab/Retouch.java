@@ -329,16 +329,26 @@ final class Retouch {
         m.postRotate(angle);
         m.postTranslate(x, y);
         p.transform(m);
-        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(Color.BLACK);
         float blur = Math.min(sx, sy) * soft / 100f * (tool == 1 ? .8f : .25f);
         if (blur > .5f) paint.setMaskFilter(new BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL));
-        new Canvas(b).drawPath(p, paint);
-        int[] row = new int[w];
-        for (int yy = 0; yy < h; yy++) {
-            b.getPixels(row, 0, w, 0, yy, w, 1);
-            for (int xx = 0; xx < w; xx++) out[yy * w + xx] = (byte) (row[xx] >>> 24);
+        java.util.Arrays.fill(out, (byte) 0);
+        RectF box = new RectF();                  // only the shape's own surroundings are drawn, so dragging stays smooth
+        p.computeBounds(box, true);
+        box.inset(-2 * blur - 2, -2 * blur - 2);
+        if (!box.intersect(0, 0, w, h)) return;
+        int left = (int) box.left, top = (int) box.top;
+        int bw = Math.min(w - left, (int) Math.ceil(box.width()) + 1), bh = Math.min(h - top, (int) Math.ceil(box.height()) + 1);
+        if (bw <= 0 || bh <= 0) return;
+        Bitmap b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.translate(-left, -top);
+        c.drawPath(p, paint);
+        int[] row = new int[bw];
+        for (int yy = 0; yy < bh; yy++) {
+            b.getPixels(row, 0, bw, 0, yy, bw, 1);
+            for (int xx = 0; xx < bw; xx++) out[(top + yy) * w + left + xx] = (byte) (row[xx] >>> 24);
         }
         b.recycle();
     }

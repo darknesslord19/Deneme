@@ -144,6 +144,7 @@ final class Studio {
         s.slider("Aydınlatma", 0, 100, o[2], p -> { o[2] = p; draw.run(); });
         s.slider("Ton eşitleme", 0, 100, o[3], p -> { o[3] = p; draw.run(); });
         s.slider("Fırça boyutu", 8, 120, size[0], p -> { size[0] = p; v.invalidate(); });
+        v.invalidate();
         s.into.addView(v.liftSlider());
         s.done = () -> {
             Bitmap big = Fx.fitInside(l.image, 2000).copy(Bitmap.Config.ARGB_8888, false);

@@ -79,6 +79,7 @@ final class PatternScreen {
     private void fill() {
         options.removeAllViews();
         s.into = options;
+        view.invalidate();
         String[] tabs = TABS.clone();
         tabs[tab] = "✓ " + tabs[tab];
         s.chips(tabs, i -> { tab = i; fill(); });
@@ -91,7 +92,7 @@ final class PatternScreen {
                     : "Parmağınla boya. İki parmakla yakınlaştır.", 12));
             if (tool == TAP) s.slider("Tolerans", 5, 70, tolerance, v -> tolerance = v);
             else {
-                s.slider(tool >= COLOR_ADD ? "Daire boyutu" : "Fırça boyutu", 4, 120, size, v -> size = v);
+                s.slider(tool >= COLOR_ADD ? "Daire boyutu" : "Fırça boyutu", 4, 120, size, v -> { size = v; view.invalidate(); });
                 if (tool >= COLOR_ADD) s.slider("Renk hassasiyeti", 2, 80, sense, v -> sense = v);
                 view.ring = tool == PAINT || tool == COLOR_ADD ? Ui.GREEN : 0xFFE0533F;
                 options.addView(view.liftSlider());
