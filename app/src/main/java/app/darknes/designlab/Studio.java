@@ -486,7 +486,7 @@ final class Studio {
     static void textBehind(MainActivity a, Layer photo) {
         EditText input = new EditText(a);
         input.setHint("Yazı");
-        new AlertDialog.Builder(a).setTitle("Kişinin arkasına yazılacak yazı").setView(input)
+        new AlertDialog.Builder(a).setTitle("Kişinin arkasına yazılacak yazı").setView(Ui.form(input))
                 .setNegativeButton("İptal", null)
                 .setPositiveButton("Tamam", (d, i) -> {
                     String text = input.getText().toString().trim();

@@ -101,7 +101,7 @@ final class Library {
         EditText input = new EditText(a);
         input.setText(start);
         input.selectAll();
-        new AlertDialog.Builder(a).setTitle(title).setView(input).setNegativeButton("İptal", null)
+        new AlertDialog.Builder(a).setTitle(title).setView(Ui.form(input)).setNegativeButton("İptal", null)
                 .setPositiveButton("Tamam", (d, i) -> done.accept(input.getText().toString().trim())).show();
     }
 }

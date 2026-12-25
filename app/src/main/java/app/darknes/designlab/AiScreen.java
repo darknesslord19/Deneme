@@ -28,7 +28,7 @@ final class AiScreen {
         int pad = Ui.dp(a, 20);
         box.setPadding(pad, pad / 2, pad, 0);
         EditText ask = field(a, box, "Ne tasarlayayım? (ör. yaz indirimi afişi)", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        new AlertDialog.Builder(a).setTitle("Yapay zekâ ile tasarla").setView(box)
+        new AlertDialog.Builder(a).setTitle("Yapay zekâ ile tasarla").setView(Ui.form(box))
                 .setPositiveButton("Oluştur", (d, w) -> {
                     String prompt = ask.getText().toString().trim();
                     if (key(a).isEmpty()) settings(a);
@@ -70,7 +70,7 @@ final class AiScreen {
         EditText key = field(a, box, "API anahtarı", key(a), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         TextView note = Ui.text(a, "Anthropic veya OpenAI uyumlu bir adres kullan. Anahtar yalnızca bu telefonda saklanır; kullanım ücreti kendi hesabına yazılır.", 12);
         box.addView(note);
-        new AlertDialog.Builder(a).setTitle("Yapay zekâ ayarları").setView(box)
+        new AlertDialog.Builder(a).setTitle("Yapay zekâ ayarları").setView(Ui.form(box))
                 .setPositiveButton("Kaydet", (d, w) -> {
                     saveKey(a, key.getText().toString().trim());
                     p.edit().putString("url", url.getText().toString().trim())

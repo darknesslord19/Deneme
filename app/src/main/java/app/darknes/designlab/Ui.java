@@ -7,6 +7,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.*;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -345,5 +346,29 @@ final class Ui {
         new AlertDialog.Builder(c).setView(v)
                 .setPositiveButton("Tamam", (d, w) -> done.accept(Color.HSVToColor(hsv)))
                 .setNegativeButton("İptal", null).show();
+    }
+
+    /** Dialog contents kept off the edges, with each text field in its own rounded box. */
+    static View form(View v) {
+        Context c = v.getContext();
+        if (v instanceof ViewGroup) v.setPadding(0, 0, 0, 0);
+        fields(v);
+        FrameLayout out = new FrameLayout(c);
+        out.setPadding(dp(c, 36), dp(c, 8), dp(c, 36), dp(c, 4));
+        out.addView(v, new FrameLayout.LayoutParams(-1, -2));
+        return out;
+    }
+
+    private static void fields(View v) {
+        Context c = v.getContext();
+        if (v instanceof EditText) {
+            v.setBackground(border(c, BG, 16));
+            v.setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14));
+            ViewGroup.LayoutParams p = v.getLayoutParams();
+            if (p instanceof LinearLayout.LayoutParams) ((LinearLayout.LayoutParams) p).setMargins(0, dp(c, 5), 0, dp(c, 5));
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) fields(g.getChildAt(i));
+        }
     }
 }

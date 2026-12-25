@@ -1216,7 +1216,7 @@ public class MainActivity extends Activity {
         EditText input = new EditText(this);
         input.setHint("Bir şeyler yaz");
         if (old != null) input.setText(old.text);
-        new AlertDialog.Builder(this).setTitle("Yazı").setView(input)
+        new AlertDialog.Builder(this).setTitle("Yazı").setView(Ui.form(input))
                 .setPositiveButton("Tamam", (a, b) -> {
                     String t = input.getText().toString();
                     if (t.trim().isEmpty()) return;

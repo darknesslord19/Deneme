@@ -463,7 +463,7 @@ final class LetterScreen {
         actions.add(() -> {
             EditText input = new EditText(a);
             input.setText("Yazı tipim " + (Glyphs.names(a).size() + 1));
-            new AlertDialog.Builder(a).setTitle("Yazı tipinin adı").setView(input)
+            new AlertDialog.Builder(a).setTitle("Yazı tipinin adı").setView(Ui.form(input))
                     .setPositiveButton("Kaydet", (d, i) -> {
                         String name = input.getText().toString().trim();
                         if (name.isEmpty()) return;
