@@ -118,7 +118,13 @@ final class Render {
         Paint p = textPaint(l);
         org.json.JSONObject set = Glyphs.of(l.glyphs);
         Path all = new Path();
-        String[] lines = wrapped(l).split("\n", -1);
+        String words = wrapped(l);
+        if (l.vertical) {                       // one letter under the other
+            StringBuilder down = new StringBuilder();
+            words.replace('\n', ' ').codePoints().forEach(k -> { if (down.length() > 0) down.append('\n'); down.appendCodePoint(k); });
+            words = down.toString();
+        }
+        String[] lines = words.split("\n", -1);
         int at = 0;
         Paint left = new Paint(p);
         left.setTextAlign(Paint.Align.LEFT);
@@ -131,8 +137,12 @@ final class Render {
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i];
             float x = l.align == 1 ? -widest / 2 : l.align == 2 ? widest / 2 - wide[i] : -wide[i] / 2;
+            int spaces = line.length() - line.replace(" ", "").length();
+            float extra = l.justify && i < lines.length - 1 && spaces > 0 ? (widest - wide[i]) / spaces : 0;
+            if (extra > 0) x = -widest / 2;
+            if (l.underline && !line.isEmpty()) all.addRect(x, y + 10, x + wide[i] + extra * spaces, y + 18, Path.Direction.CW);
             float y = i * l.leading;
-            if (set.length() == 0 && l.track == 0) {
+            if (set.length() == 0 && l.track == 0 && extra == 0) {
                 Path one = new Path();
                 left.getTextPath(line, 0, line.length(), x, y, one);
                 all.addPath(one);
@@ -147,21 +157,30 @@ final class Render {
                         one.offset(x, y);
                     }
                     all.addPath(one);
-                    x += left.measureText(ch) + l.track;
+                    x += left.measureText(ch) + l.track + (ch.equals(" ") ? extra : 0);
                     k += n;
                 }
             }
             at += line.length() + 1;
         }
-        if (l.slant != 0) {
+        if (l.slant != 0 || l.skewY != 0) {
             Matrix lean = new Matrix();
-            lean.setSkew(-l.slant / 100f, 0);
+            lean.setSkew(-l.slant / 100f, -l.skewY / 100f);
             all.transform(lean);
         }
         all = Warp.apply(all, l.warp, l.bend);
         all = Fx2.mesh(all, l.mesh);
         RectF r = new RectF();
         all.computeBounds(r, true);
+        if ((l.keyX != 0 || l.keyY != 0) && r.width() > 0 && r.height() > 0) {   // one side drawn nearer than the other
+            float ax = l.keyY / 200f * r.width(), ay = l.keyX / 200f * r.height();
+            float[] from = {r.left, r.top, r.right, r.top, r.right, r.bottom, r.left, r.bottom};
+            float[] to = {r.left + ax, r.top + ay, r.right - ax, r.top - ay, r.right + ax, r.bottom + ay, r.left - ax, r.bottom - ay};
+            Matrix key = new Matrix();
+            key.setPolyToPoly(from, 0, to, 0, 4);
+            all.transform(key);
+            all.computeBounds(r, true);
+        }
         all.offset(-r.centerX(), -r.centerY());
         return all;
     }
@@ -289,6 +308,34 @@ final class Render {
         c.save();
         c.translate(l.cx, l.cy);
         c.rotate(l.angle);
+        if (l.rotX != 0 || l.rotY != 0) {
+            Camera camera = new Camera();
+            camera.setLocation(0, 0, -Math.max(8, Math.max(l.w, l.h) / 24f));   // far enough not to tear large layers
+            camera.rotateX(l.rotX);
+            camera.rotateY(l.rotY);
+            Matrix turned = new Matrix();
+            camera.getMatrix(turned);
+            c.concat(turned);
+        }
+        if (l.back != 0) {
+            Paint behind = new Paint(Paint.ANTI_ALIAS_FLAG);
+            behind.setColor(l.back);
+            behind.setAlpha(Math.round(l.opacity * 2.55f));
+            float round = Math.min(l.w, l.h) * l.backRound / 100f;
+            c.drawRoundRect(box.left - 16, box.top - 16, box.right + 16, box.bottom + 16, round, round, behind);
+        }
+        if (l.drop3d > 0 && path != null) {
+            Paint solid = new Paint(Paint.ANTI_ALIAS_FLAG);
+            solid.setColor(l.shadowColor);
+            solid.setAlpha(Math.round(l.opacity * 2.55f));
+            float ux = (float) Math.cos(Math.toRadians(l.drop3dAngle)), uy = (float) Math.sin(Math.toRadians(l.drop3dAngle));
+            for (int i = l.drop3d; i > 0; i--) {
+                c.save();
+                c.translate(ux * i, uy * i);
+                c.drawPath(path, solid);
+                c.restore();
+            }
+        }
         if (l.shadow) {
             Paint s = new Paint(Paint.ANTI_ALIAS_FLAG);
             s.setColor(l.shadowColor);
@@ -322,6 +369,7 @@ final class Render {
             }
             paintColors(p, l.fill, l.w, l.h);
             p.setAlpha(Math.round(l.opacity * 2.55f));
+            if (l.soft > 0) p.setMaskFilter(new BlurMaskFilter(Math.max(.1f, l.soft * scale), BlurMaskFilter.Blur.NORMAL));
             if (l.fill.length > 1 || (l.fill[0] >>> 24) != 0) c.drawPath(path, p);     // a clear fill leaves only the outline
             Stroke.draw(c, l, path, Math.round(l.opacity * 2.55f));
         } else {

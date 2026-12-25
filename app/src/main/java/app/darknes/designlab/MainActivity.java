@@ -379,7 +379,7 @@ public class MainActivity extends Activity {
         tool("trash", "Sil", this::remove);
         tool("canvases", "Çoğalt", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
         tool("multi", "Daha fazla seç", () -> startMulti(l));
-        tool("magic", "AI Design", () -> AiScreen.open(this));
+        tool("magic", "AI Prompt", () -> AiScreen.open(this));
         tool("front", "Öne getir", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
         tool("back", "Arkaya gönder", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(0, l); redraw(); });
         tool("position", "Konum", () -> nudgePanel(l));
@@ -398,18 +398,193 @@ public class MainActivity extends Activity {
         tool("blend", "Karıştırma", () -> blendDialog(l));
         tool("envelope", "Zarf", () -> BendScreen.open(this, l, 4, 2, "Zarf"));
         tool("mesh", "Ağ", () -> BendScreen.open(this, l, 4, 4, "Ağ"));
-        tool("play", "Canlandır", () -> animPanel(l));
-        tool("menu", "Hizalama", () -> linePanel(l));
-        tool("stroke", "Kenarlık", () -> strokePanel(l));
+        tool("bendbrush", "Bükme fırçası", () -> later("Bükme fırçası"));
+        tool("cutfill", "Kes ve doldur", () -> later("Kes ve doldur"));
+        tool("puppet", "Kukla", () -> later("Kukla"));
+        tool("liquid", "Sıvı birleştirme", () -> later("Sıvı birleştirme"));
+        tool("cutfold", "Kes ve katla", () -> later("Kes ve katla"));
+        tool("weave", "Harfleri dokuma", () -> later("Harfleri dokuma"));
+        tool("mockup", "Maket", () -> later("Maket"));
+        tool("sticker", "Stil", () -> styleSheet(l));
+        tool("transform", "Dönüştür", () -> transformPanel(l));
+        tool("charstyle", "Karakter stilleri", () -> charPanel(l));
+        tool("curve", "Eğri", () -> curvePanel(l));
+        tool("perspective", "Perspektif", () -> { open("Perspektif");
+            refitSlider(l, "Yatay", -80, 80, l.keyX, v -> l.keyX = v);
+            refitSlider(l, "Dikey", -80, 80, l.keyY, v -> l.keyY = v); });
+        tool("skew", "Çarpıt", () -> { open("Çarpıt");
+            refitSlider(l, "Yatay eğim", -100, 100, l.slant, v -> l.slant = v);
+            refitSlider(l, "Dikey eğim", -100, 100, l.skewY, v -> l.skewY = v); });
+        tool("onpath", "Yol üzerinde", () -> pathPanel(l));
+        tool("vertical", "Dikey", () -> { page.snapshot(); refit(l, () -> l.vertical = !l.vertical); redraw(); });
+        tool("textbox", "Metin kutusu", () -> { paddingPanel(l);
+            refitSlider(l, "Satır genişliği (0 = sınırsız)", 0, 2000, l.wrap, v -> l.wrap = v); });
+        tool("backdrop", "Arka plan", () -> backPanel(l));
+        tool("al_center", "Hizala", () -> alignText(l));
+        tool("paragraph", "Paragraf", () -> paragraphPanel(l));
+        tool("parastyle", "Paragraf stilleri", () -> paragraphStyles(l));
+        tool("spacing", "Aralık", () -> { open("Aralık");
+            refitSlider(l, "Harf aralığı", -20, 100, l.track, v -> l.track = v);
+            refitSlider(l, "Satır aralığı", 60, 250, l.leading, v -> l.leading = v); });
+        tool("letterspace", "Harf aralığı", () -> { open("Harf aralığı");
+            refitSlider(l, "Harf aralığı", -20, 100, l.track, v -> l.track = v); });
+        tool("linespace", "Satır aralığı", () -> { open("Satır aralığı");
+            refitSlider(l, "Satır aralığı", 60, 250, l.leading, v -> l.leading = v); });
+        tool("stroke", "Kontur", () -> strokePanel(l));
+        tool("dotted", "Noktalı kenar", () -> { strokePanel(l); l.strokeStyle = java.util.Arrays.asList(Stroke.STYLES).indexOf("Noktalı"); editor.invalidate(); });
+        tool("swapfill", "Dolgu / kontur değiştir", () -> swapFill(l));
         tool("shadow", "Gölge", this::shadowPanel);
-        tool("glow", "Parlama", () -> glowPanel(l));
         tool("inner", "İç gölge", () -> { open("İç gölge");
             slider("Boyut", 0, 80, l.inner, v -> l.inner = v);
             slider("Işık açısı", 0, 360, l.light, v -> l.light = v); });
-        tool("bevel", "Kabartma", () -> bevelPanel(l));
+        tool("bevel", "Eğim ve kabartma", () -> bevelPanel(l));
+        tool("blur", "Bulanıklık", () -> { open("Bulanıklık"); slider("Bulanıklık", 0, 60, l.soft, v -> l.soft = v); });
+        tool("feather", "3D Tüy", () -> later("3D Tüy"));
+        tool("rotate3d", "3D döndürme", () -> { open("3D döndürme");
+            slider("X ekseni", -75, 75, l.rotX, v -> l.rotX = v);
+            slider("Y ekseni", -75, 75, l.rotY, v -> l.rotY = v); });
+        tool("cube", "3D metin", () -> { open("3D metin"); slider("Derinlik", 0, 80, l.depth, v -> l.depth = v); });
+        tool("shadow3d", "3D gölge", () -> { open("3D gölge");
+            slider("Uzunluk", 0, 120, l.drop3d, v -> l.drop3d = v);
+            slider("Açı", 0, 360, l.drop3dAngle, v -> l.drop3dAngle = v);
+            swatches("Renk", new int[]{l.shadowColor}, false, c -> l.shadowColor = c[0]); });
+        tool("reflect", "Yansıma", () -> { page.snapshot(); l.reflection = !l.reflection; redraw(); });
+        tool("layerblend", "Katman karışım modu", () -> blendDialog(l));
+        tool("play", "Canlandır", () -> animPanel(l));
+        tool("menu", "Hizalama", () -> linePanel(l));
+        tool("glow", "Parlama", () -> glowPanel(l));
         tool("bezier", "Dış hat", () -> Outline.open(this, l));
         tool("copy", "Kopyala", () -> { clipboard = l.copy(); toast("Kopyalandı"); refresh(); });
         tool("add", "Yeni yazı", () -> editText(null));
+    }
+
+    private void later(String name) {
+        open(name);
+        body().addView(text("Bu aracın içi henüz hazır değil. Videosunu gönderince aynısı eklenecek.", 14));
+    }
+
+    /** A slider that lays the box out again, so the letters keep their size. */
+    private void refitSlider(Layer l, String label, int min, int max, int value, IntConsumer set) {
+        slider(label, min, max, value, v -> refit(l, () -> set.accept(v)));
+    }
+
+    private Switch flag(LinearLayout into, String label, boolean on, Consumer<Boolean> set) {
+        Switch s = new Switch(this);
+        s.setText(label);
+        s.setTextSize(15);
+        s.setChecked(on);
+        s.setPadding(dp(4), dp(10), dp(4), dp(10));
+        s.setOnCheckedChangeListener((v, c) -> { set.accept(c); editor.invalidate(); });
+        into.addView(s, -1, -2);
+        return s;
+    }
+
+    /** Three round buttons for the side the lines hold to, and justification. */
+    private void alignText(Layer l) {
+        LinearLayout body = open("Hizala");
+        LinearLayout three = row();
+        three.setGravity(Gravity.CENTER);
+        String[] icons = {"al_left", "al_center", "al_right"};
+        int[] side = {1, 0, 2};
+        ImageView[] all = new ImageView[3];
+        for (int i = 0; i < 3; i++) {
+            final int k = i;
+            all[i] = Ui.round(this, icons[i], 46, l.align == side[i] ? Ui.LIGHT : Ui.CHIP, v -> {
+                refit(l, () -> l.align = side[k]);
+                for (int j = 0; j < 3; j++) all[j].setBackground(round(j == k ? Ui.LIGHT : Ui.CHIP, 23));
+                editor.invalidate();
+            });
+            three.addView(all[i]);
+            ((LinearLayout.LayoutParams) all[i].getLayoutParams()).setMargins(dp(8), dp(4), dp(8), dp(4));
+        }
+        body.addView(three, -1, -2);
+        flag(body, "İki yana yasla", l.justify, c -> refit(l, () -> l.justify = c));
+    }
+
+    private void paragraphPanel(Layer l) {
+        alignText(l);
+        ((TextView) ((LinearLayout) panel.getChildAt(0)).getChildAt(0)).setText("Paragraf");
+        refitSlider(l, "Satır genişliği (0 = sınırsız)", 0, 2000, l.wrap, v -> l.wrap = v);
+        refitSlider(l, "Satır aralığı", 60, 250, l.leading, v -> l.leading = v);
+    }
+
+    private void paragraphStyles(Layer l) {
+        float size = textSize(l);
+        LinearLayout body = open("Paragraf stilleri");
+        String[] names = {"Başlık", "Alt başlık", "Gövde", "Alıntı", "Not"};
+        float[] grow = {1.6f, 1.15f, .8f, .9f, .6f};
+        boolean[] bold = {true, true, false, false, false};
+        int[] lead = {105, 115, 140, 135, 125}, lean = {0, 0, 0, 20, 0};
+        choices(body, names, -1, i -> {
+            Render.fit(l, size);
+            l.bold = bold[i];
+            l.leading = lead[i];
+            l.slant = lean[i];
+            Render.fit(l, size * grow[i]);
+            editor.invalidate();
+        });
+    }
+
+    private void charPanel(Layer l) {
+        LinearLayout body = open("Karakter stilleri");
+        flag(body, "Kalın", l.bold, c -> refit(l, () -> l.bold = c));
+        flag(body, "Eğik", l.slant != 0, c -> refit(l, () -> l.slant = c ? 22 : 0));
+        flag(body, "Altı çizili", l.underline, c -> refit(l, () -> l.underline = c));
+        java.util.Locale tr = new java.util.Locale("tr", "TR");
+        choices(body, new String[]{"BÜYÜK HARF", "küçük harf"}, -1, i -> {
+            refit(l, () -> l.text = i == 0 ? l.text.toUpperCase(tr) : l.text.toLowerCase(tr));
+            editor.invalidate();
+        });
+    }
+
+    private void transformPanel(Layer l) {
+        LinearLayout body = open("Dönüştür");
+        slider("Açı", 0, 360, (int) l.angle, v -> l.angle = v);
+        float w = l.w, h = l.h;
+        slider("Ölçek %", 20, 300, 100, v -> { l.w = w * v / 100f; l.h = h * v / 100f; });
+        flag(body, "Yatay çevir", l.rotY == 180, c -> l.rotY = c ? 180 : 0);
+        flag(body, "Dikey çevir", l.rotX == 180, c -> l.rotX = c ? 180 : 0);
+    }
+
+    private void curvePanel(Layer l) {
+        LinearLayout body = open("Eğri");
+        int arch = java.util.Arrays.asList(Warp.NAMES).indexOf("Kemer");
+        if (l.warp != arch) refit(l, () -> { l.warp = arch; l.bend = 50; });
+        refitSlider(l, "Eğrilik", 0, 100, l.bend, v -> l.bend = v);
+        choices(body, new String[]{"Düzleştir"}, -1, i -> { refit(l, () -> l.warp = 0); editor.invalidate(); });
+        editor.invalidate();
+    }
+
+    private void pathPanel(Layer l) {
+        LinearLayout body = open("Yol üzerinde");
+        String[] names = {"Düz", "Daire", "Dalga", "Kemer", "Zikzak"};
+        String[] warps = {"Düz", "Yuvarlak", "Dalga", "Kemer", "Zikzak"};
+        choices(body, names, -1, i -> {
+            refit(l, () -> l.warp = java.util.Arrays.asList(Warp.NAMES).indexOf(warps[i]));
+            editor.invalidate();
+        });
+        refitSlider(l, "Miktar", 0, 100, l.bend, v -> l.bend = v);
+    }
+
+    private void backPanel(Layer l) {
+        LinearLayout body = open("Arka plan");
+        swatches("", new int[]{l.back == 0 ? 0xFFFFFFFF : l.back}, false, c -> l.back = c[0]);
+        choices(body, new String[]{"Arka planı kaldır"}, -1, i -> { l.back = 0; editor.invalidate(); });
+        slider("Köşe yuvarlaklığı", 0, 50, l.backRound, v -> l.backRound = v);
+    }
+
+    /** Filled letters become outlined ones and the other way round. */
+    private void swapFill(Layer l) {
+        page.snapshot();
+        if ((l.fill[0] >>> 24) == 0) {
+            l.fill = l.stroke.clone();
+            l.strokeWidth = 0;
+        } else {
+            l.stroke = l.fill.clone();
+            l.fill = new int[]{0};
+            if (l.strokeWidth == 0) l.strokeWidth = 6;
+        }
+        redraw();
     }
 
     /** Room inside the box on each side; the letters keep their size. */

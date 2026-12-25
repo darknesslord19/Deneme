@@ -52,6 +52,10 @@ final class Store {
                     l.foldShift = x.optInt("foldShift", 25); l.foldShade = x.optInt("foldShade", 45);
                     l.warp = x.optInt("warp"); l.bend = x.optInt("bend", 50); l.group = x.optInt("group");
                     l.track = x.optInt("track"); l.leading = x.optInt("leading", 115); l.align = x.optInt("align"); l.slant = x.optInt("slant"); l.wrap = x.optInt("wrap");
+                    l.justify = x.optBoolean("justify"); l.vertical = x.optBoolean("vertical"); l.underline = x.optBoolean("underline");
+                    l.keyX = x.optInt("keyX"); l.keyY = x.optInt("keyY"); l.skewY = x.optInt("skewY"); l.rotX = x.optInt("rotX"); l.rotY = x.optInt("rotY");
+                    l.soft = x.optInt("soft"); l.drop3d = x.optInt("drop3d"); l.drop3dAngle = x.optInt("drop3dAngle", 45);
+                    l.back = x.optInt("back"); l.backRound = x.optInt("backRound", 20);
                     l.blend = x.optString("blend", "Normal"); l.inner = x.optInt("inner");
                     l.bevel = x.optInt("bevel"); l.light = x.optInt("light", 135);
                     l.glyphs = x.optString("glyphs"); l.fontName = x.optString("fontName"); l.outline = x.optString("outline"); l.strokeStyle = x.optInt("strokeStyle");
@@ -107,6 +111,9 @@ final class Store {
                             .put("fold", l.fold).put("foldShift", l.foldShift).put("foldShade", l.foldShade);
                     x.put("anim", l.anim).put("animSpeed", l.animSpeed).put("warp", l.warp).put("bend", l.bend).put("group", l.group);
                     x.put("track", l.track).put("leading", l.leading).put("align", l.align).put("slant", l.slant).put("wrap", l.wrap);
+                    x.put("justify", l.justify).put("vertical", l.vertical).put("underline", l.underline).put("keyX", l.keyX).put("keyY", l.keyY)
+                            .put("skewY", l.skewY).put("rotX", l.rotX).put("rotY", l.rotY).put("soft", l.soft).put("drop3d", l.drop3d)
+                            .put("drop3dAngle", l.drop3dAngle).put("back", l.back).put("backRound", l.backRound);
                     if (l.image != null) {
                         String name = names.get(l.image);
                         if (name == null) {
