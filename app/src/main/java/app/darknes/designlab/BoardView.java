@@ -27,8 +27,9 @@ class BoardView extends View {
     static int lift = 70;                                     // dp between the finger and the brush, for every screen
     java.util.function.Supplier<Float> brush;                 // radius on screen; 0 while the tool only taps
     int ring = 0xFFE0533F;
-    private float holdX = -1, holdY = -1;
-    private boolean holding, magnifying;
+    private float curX = -1, curY = -1;                       // the brush circle on screen
+    private float downX, downY, fromX, fromY;
+    private boolean holding, magnifying, gripping, tapping, stroking;
 
     private float radius() { return brush == null ? 0 : brush.get(); }
 
@@ -36,7 +37,7 @@ class BoardView extends View {
 
     /** The slider that sets how far above the finger the brush paints. */
     View liftSlider() {
-        return Ui.slider(getContext(), "Tutma mesafesi (0: parmağın altı)", 0, 160, lift, v -> { lift = v; invalidate(); });
+        return Ui.slider(getContext(), "Tutma uzaklığı (0: tutma yok, parmakla boya)", 0, 160, lift, v -> { lift = v; invalidate(); });
     }
 
     @Override public void draw(Canvas c) {
@@ -44,8 +45,10 @@ class BoardView extends View {
         float r = radius();
         if (r <= 0) return;
         float d = getResources().getDisplayMetrics().density, up = liftPx();
-        float fx = holdX < 0 ? getWidth() / 2f : holdX, fy = holdY < 0 ? getHeight() * .75f : holdY;
-        float x = fx, y = fy - up;
+        if (up == 0 && !holding) return;
+        if (curX < 0) { curX = getWidth() / 2f; curY = getHeight() * .45f; }
+        float x = curX, y = curY;
+        float fx = x, fy = Math.max(y, Math.min(y + up, getHeight() - 16 * d));      // the grip stays reachable
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         if (holding) {                                        // a magnifier in the corner away from the brush
             float big = 52 * d, cx = x < getWidth() / 2f ? getWidth() - big - 8 * d : big + 8 * d, cy = big + 8 * d;
@@ -67,13 +70,16 @@ class BoardView extends View {
         }
         mark(c, p, x, y, r, d);
         if (up > 0) {
+            p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(2 * d);
             p.setColor(Color.WHITE);
-            if (up > r) c.drawLine(x, y + r, fx, fy, p);
+            if (fy - y > r) c.drawLine(x, y + r, fx, fy, p);
             p.setStyle(Paint.Style.FILL);
             p.setShadowLayer(3 * d, 0, d, 0x66000000);
-            c.drawCircle(fx, fy, 13 * d, p);
+            c.drawCircle(fx, fy, 15 * d, p);
             p.clearShadowLayer();
+            p.setColor(ring);
+            c.drawCircle(fx, fy, 5 * d, p);
         }
     }
 
@@ -123,21 +129,59 @@ class BoardView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
+        getParent().requestDisallowInterceptTouchEvent(true);
         if (zoomable && pinch(e)) return true;
         int what = e.getActionMasked();
-        holdX = e.getX();
-        holdY = e.getY();
+        if (liftPx() > 0) return held(what, e.getX(), e.getY());
+        curX = e.getX();
+        curY = e.getY();
         holding = what == MotionEvent.ACTION_DOWN || what == MotionEvent.ACTION_MOVE;
-        float[] v = {e.getX(), e.getY() - liftPx()};
-        Matrix back = new Matrix();
-        toScreen.invert(back);
-        back.mapPoints(v);
-        int a = e.getActionMasked();
-        dragging = a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_MOVE;
-        getParent().requestDisallowInterceptTouchEvent(true);
-        touch.on(a, v[0], v[1]);
+        send(what, curX, curY);
+        return true;
+    }
+
+    /** With a grip: only dragging the grip paints; a tap elsewhere only brings the brush there. */
+    private boolean held(int what, float x, float y) {
+        float d = getResources().getDisplayMetrics().density;
+        if (curX < 0) { curX = getWidth() / 2f; curY = getHeight() * .45f; }
+        if (what == MotionEvent.ACTION_DOWN) {
+            float gripY = Math.max(curY, Math.min(curY + liftPx(), getHeight() - 16 * d));
+            gripping = Math.hypot(x - curX, y - gripY) < 34 * d;
+            tapping = !gripping;
+            downX = x;
+            downY = y;
+            fromX = curX;
+            fromY = curY;
+            if (gripping) {
+                holding = true;
+                send(what, curX, curY);
+            }
+        } else if (gripping) {
+            curX = Math.max(0, Math.min(getWidth(), fromX + x - downX));
+            curY = Math.max(0, Math.min(getHeight(), fromY + y - downY));
+            if (what == MotionEvent.ACTION_UP || what == MotionEvent.ACTION_CANCEL) gripping = holding = false;
+            send(what, curX, curY);
+        } else if (tapping) {
+            if (Math.hypot(x - downX, y - downY) > 12 * d) tapping = false;       // a sliding finger moves nothing
+            else if (what == MotionEvent.ACTION_UP) {
+                curX = x;
+                curY = y;
+                tapping = false;
+            }
+        }
         invalidate();
         return true;
+    }
+
+    private void send(int what, float x, float y) {
+        float[] v = {x, y};
+        Matrix inverse = new Matrix();
+        toScreen.invert(inverse);
+        inverse.mapPoints(v);
+        dragging = what == MotionEvent.ACTION_DOWN || what == MotionEvent.ACTION_MOVE;
+        stroking = dragging;
+        touch.on(what, v[0], v[1]);
+        invalidate();
     }
 
     private boolean pinch(MotionEvent e) {
@@ -149,7 +193,9 @@ class BoardView extends View {
         holding = false;
         if (!pinching) {
             pinching = true;
-            touch.on(MotionEvent.ACTION_CANCEL, 0, 0);
+            gripping = tapping = false;
+            if (stroking) touch.on(MotionEvent.ACTION_CANCEL, 0, 0);     // only a stroke in progress is taken back
+            stroking = false;
         } else if (action == MotionEvent.ACTION_MOVE && span > 0) {
             float next = Math.max(1, Math.min(12, zoom * d / span)), k = next / zoom;
             panX = x - getWidth() / 2f - (midX - getWidth() / 2f - panX) * k;
