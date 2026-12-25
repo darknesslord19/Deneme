@@ -680,6 +680,51 @@ final class Workshop {
         s.show();
     }
 
+    // ---------- Bulanıklık ----------
+
+    static void blur(MainActivity a, Layer l) {
+        Workshop s = new Workshop(a, l, "Bulanıklık");
+        int w = s.base.getWidth(), h = s.base.getHeight();
+        int[] kind = {0}, amount = {25};
+        Runnable run = () -> {
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(b);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            float k = amount[0] / 100f;
+            if (kind[0] == 3) {                              // pixels
+                int n = Math.max(1, Math.round(1 + k * w / 30f));
+                Bitmap small = Bitmap.createScaledBitmap(s.base, Math.max(1, w / n), Math.max(1, h / n), true);
+                c.drawBitmap(small, null, new Rect(0, 0, w, h), new Paint());
+            } else if (kind[0] == 4) {                       // glow behind sharp letters
+                Paint soft = new Paint(Paint.ANTI_ALIAS_FLAG);
+                soft.setMaskFilter(new BlurMaskFilter(1 + k * 40, BlurMaskFilter.Blur.NORMAL));
+                int[] off = new int[2];
+                Bitmap halo = s.base.extractAlpha(soft, off);
+                soft = new Paint(Paint.ANTI_ALIAS_FLAG);
+                soft.setColor(inkOf(s.base));
+                for (int i = 0; i < 2; i++) c.drawBitmap(halo, off[0], off[1], soft);
+                c.drawBitmap(s.base, 0, 0, p);
+            } else {
+                int n = 24;                                  // many faint copies, moved, grown or turned
+                for (int i = 0; i < n; i++) {
+                    float t = i / (n - 1f) - .5f;
+                    p.setAlpha(Math.round(255f / (i + 1)));
+                    c.save();
+                    if (kind[0] == 0) c.translate(t * k * w * .2f, 0);
+                    else if (kind[0] == 1) c.scale(1 + t * k * .5f, 1 + t * k * .5f, w / 2f, h / 2f);
+                    else c.rotate(t * k * 40, w / 2f, h / 2f);
+                    c.drawBitmap(s.base, 0, 0, p);
+                    c.restore();
+                }
+            }
+            s.paint(b);
+        };
+        s.chips(new String[]{"Hareket", "Yakınlaş", "Dön", "Pikselleştir", "Parıltı"}, 0, i -> { kind[0] = i; run.run(); });
+        s.slider("Miktar", 0, 100, amount[0], v -> { amount[0] = v; run.run(); });
+        run.run();
+        s.show();
+    }
+
     // ---------- Kes ve doldur (Şekil oluşturucu) ----------
 
     static void builder(MainActivity a, Layer l) {

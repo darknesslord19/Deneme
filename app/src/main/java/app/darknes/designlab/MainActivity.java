@@ -387,7 +387,7 @@ public class MainActivity extends Activity {
         tool("size", "Boyut", () -> sizePanel(l));
         tool("padding", "İç boşluk", () -> paddingPanel(l));
         tool("palette", "Renk", () -> { open("Renk"); swatches("", l.fill, true, c -> l.fill = c); });
-        tool("texture", "Doku", () -> pickTexture(l));
+        tool("texture", "Doku", () -> texturePanel(l));
         tool("opacity", "Opaklık", () -> { open("Opaklık"); slider("Opaklık", 0, 100, l.opacity, v -> l.opacity = v); });
         tool("rotate", "Döndür", () -> { open("Döndür"); slider("Açı", 0, 360, (int) l.angle, v -> l.angle = v); });
         tool("mask", "Maske", () -> maskPanel(l));
@@ -396,7 +396,7 @@ public class MainActivity extends Activity {
         tool("bezier", "Harfleri yeniden çiz", () -> LetterScreen.open(this, l));
         tool("fold", "Daralt", () -> foldPanel(l));
         tool("blend", "Karıştırma", () -> Workshop.steps(this, l));
-        tool("envelope", "Zarf", () -> BendScreen.open(this, l, 4, 2, "Zarf"));
+        tool("envelope", "Zarf", () -> envelopePanel(l));
         tool("mesh", "Ağ", () -> BendScreen.open(this, l, 4, 4, "Ağ"));
         tool("bendbrush", "Bükme fırçası", () -> Workshop.brush(this, l));
         tool("cutfill", "Kes ve doldur", () -> Workshop.builder(this, l));
@@ -409,10 +409,9 @@ public class MainActivity extends Activity {
         tool("transform", "Dönüştür", () -> transformPanel(l));
         tool("charstyle", "Karakter stilleri", () -> charPanel(l));
         tool("curve", "Eğri", () -> curvePanel(l));
-        tool("perspective", "Perspektif", () -> { open("Perspektif");
-            refitSlider(l, "Yatay", -80, 80, l.keyX, v -> l.keyX = v);
-            refitSlider(l, "Dikey", -80, 80, l.keyY, v -> l.keyY = v); });
-        tool("skew", "Çarpıt", () -> { open("Çarpıt");
+        tool("perspective", "Perspektif", () -> perspectivePanel(l));
+        tool("skew", "Çarpıt", () -> { warpPanel(l, "Çarpıt", new String[]{"Yay", "Alt yay", "Üst yay", "Kemer", "Şişkin", "Bayrak", "Yükselen", "Düz"},
+                    new String[]{"Üst yay", "Alt yay", "Köprü", "Kemer", "Şişkin", "Bayrak", "Yükselen", "Düz"});
             refitSlider(l, "Yatay eğim", -100, 100, l.slant, v -> l.slant = v);
             refitSlider(l, "Dikey eğim", -100, 100, l.skewY, v -> l.skewY = v); });
         tool("onpath", "Yol üzerinde", () -> pathPanel(l));
@@ -438,7 +437,8 @@ public class MainActivity extends Activity {
             slider("Boyut", 0, 80, l.inner, v -> l.inner = v);
             slider("Işık açısı", 0, 360, l.light, v -> l.light = v); });
         tool("bevel", "Eğim ve kabartma", () -> bevelPanel(l));
-        tool("blur", "Bulanıklık", () -> { open("Bulanıklık"); slider("Bulanıklık", 0, 60, l.soft, v -> l.soft = v); });
+        tool("blur", "Bulanıklık", () -> { open("Bulanıklık"); slider("Gauss", 0, 60, l.soft, v -> l.soft = v);
+            choices(body(), new String[]{"Diğer bulanıklık türleri"}, -1, i -> Workshop.blur(this, l)); });
         tool("feather", "3D Tüy", () -> Workshop.fur(this, l));
         tool("rotate3d", "3D döndürme", () -> { open("3D döndürme");
             slider("X ekseni", -75, 75, l.rotX, v -> l.rotX = v);
@@ -663,24 +663,74 @@ public class MainActivity extends Activity {
         toast("Katman resme dönüştü; yazıya dönmek için geri al.");
     }
 
+    /** Preset buttons that bend the letters with one of Warp's shapes, and the amount. */
+    private void warpPanel(Layer l, String title, String[] labels, String[] warps) {
+        LinearLayout body = open(title);
+        int now = -1;
+        for (int i = 0; i < warps.length; i++) if (java.util.Arrays.asList(Warp.NAMES).indexOf(warps[i]) == l.warp) now = i;
+        choices(body, labels, now, i -> {
+            refit(l, () -> { l.warp = java.util.Arrays.asList(Warp.NAMES).indexOf(warps[i]); if (l.bend == 0) l.bend = 50; });
+            editor.invalidate();
+        });
+        refitSlider(l, "Bükme", -100, 100, l.bend, v -> l.bend = v);
+    }
+
     private void curvePanel(Layer l) {
-        LinearLayout body = open("Eğri");
-        int arch = java.util.Arrays.asList(Warp.NAMES).indexOf("Kemer");
-        if (l.warp != arch) refit(l, () -> { l.warp = arch; l.bend = 50; });
-        refitSlider(l, "Eğrilik", 0, 100, l.bend, v -> l.bend = v);
-        choices(body, new String[]{"Düzleştir"}, -1, i -> { refit(l, () -> l.warp = 0); editor.invalidate(); });
-        editor.invalidate();
+        String[] looks = {"Düz", "Daire", "Dalga", "S eğrisi", "Zikzak", "Tepe", "Yay", "Yukarı yay", "Aşağı yay"};
+        warpPanel(l, "Eğri", looks, new String[]{"Düz", "Yuvarlak", "Dalga", "S eğrisi", "Zikzak", "Tepe", "Kemer", "Üst yay", "Alt yay"});
+        refitSlider(l, "Yatay bozulma", -100, 100, l.keyX, v -> l.keyX = v);
+        refitSlider(l, "Dikey bozulma", -100, 100, l.keyY, v -> l.keyY = v);
     }
 
     private void pathPanel(Layer l) {
-        LinearLayout body = open("Yol üzerinde");
-        String[] names = {"Düz", "Daire", "Dalga", "Kemer", "Zikzak"};
-        String[] warps = {"Düz", "Yuvarlak", "Dalga", "Kemer", "Zikzak"};
-        choices(body, names, -1, i -> {
-            refit(l, () -> l.warp = java.util.Arrays.asList(Warp.NAMES).indexOf(warps[i]));
+        String[] looks = {"Yok", "Daire", "Yay", "Dalga", "Sarmal", "Elips"};
+        warpPanel(l, "Yol üzerinde", looks, new String[]{"Düz", "Yuvarlak", "Kemer", "Dalga", "Sarmal", "Elips"});
+    }
+
+    private void envelopePanel(Layer l) {
+        String[] looks = {"Daire", "Kalp", "Papyon", "Büyüt", "Küçült", "Kemer", "Köprü", "Şişkinlik", "Bayrak", "Gülümseme"};
+        warpPanel(l, "Zarf", looks, new String[]{"Daire içine", "Kalp", "Papyon", "Büyüt", "Küçült", "Kemer", "Köprü", "Şişkin", "Bayrak", "Gülümseme"});
+        choices(body(), new String[]{"Ağ ile elle düzenle"}, -1, i -> BendScreen.open(this, l, 4, 2, "Zarf"));
+    }
+
+    private void perspectivePanel(Layer l) {
+        LinearLayout body = open("Perspektif");
+        String[] looks = {"Geriye yasla", "Öne eğ", "Sola dön", "Sağa dön", "Zemin", "Tavan", "Sıfırla"};
+        int[][] set = {{0, 0, 30, 0}, {0, 0, -30, 0}, {0, 0, 0, -35}, {0, 0, 0, 35}, {0, 0, 55, 0}, {0, 0, -55, 0}, {0, 0, 0, 0}};
+        choices(body, looks, -1, i -> {
+            refit(l, () -> { l.keyX = set[i][0]; l.keyY = set[i][1]; });
+            l.rotX = set[i][2];
+            l.rotY = set[i][3];
             editor.invalidate();
         });
-        refitSlider(l, "Miktar", 0, 100, l.bend, v -> l.bend = v);
+        refitSlider(l, "Dikey eğim", -80, 80, l.keyY, v -> l.keyY = v);
+        refitSlider(l, "Yatay eğim", -80, 80, l.keyX, v -> l.keyX = v);
+    }
+
+    /** Ready surfaces poured into the letters; the layer turns into a picture on the first pick. */
+    private void texturePanel(Layer l) {
+        LinearLayout body = open("Doku");
+        int[] strength = {100}, pick = {-1};
+        Bitmap[] shape = {null};
+        Runnable apply = () -> {
+            if (pick[0] < 0) return;
+            if (shape[0] == null) {
+                if (l.image == null) rasterize(l);
+                shape[0] = l.image;
+            }
+            Bitmap out = shape[0].copy(Bitmap.Config.ARGB_8888, true);
+            Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+            p.setAlpha(Math.round(strength[0] * 2.55f));
+            p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
+            new Canvas(out).drawBitmap(Textures.make(pick[0]), null, new Rect(0, 0, out.getWidth(), out.getHeight()), p);
+            l.image = out;
+            editor.invalidate();
+        };
+        body.addView(text("Hazır dokular", 13));
+        choices(body, Textures.NAMES, -1, i -> { pick[0] = i; apply.run(); });
+        slider("Doku opaklığı %", 0, 100, strength[0], v -> { strength[0] = v; apply.run(); });
+        body.addView(text("Dokularım", 13));
+        choices(body, new String[]{"Görsel seç"}, -1, i -> pickTexture(l));
     }
 
     private void backPanel(Layer l) {
@@ -1077,15 +1127,16 @@ public class MainActivity extends Activity {
 
     private void shadowPanel() {
         Layer l = editor.selected;
-        LinearLayout body = open("Shadow");
+        LinearLayout body = open("Gölge");
         Switch on = new Switch(this);
         on.setText("Açık");
         on.setChecked(l.shadow);
         on.setOnCheckedChangeListener((v, c) -> { l.shadow = c; editor.invalidate(); });
         body.addView(on);
-        String[] looks = {"Soft", "Hard", "Lifted", "Glow", "Neon", "Long"};
+        String[] looks = {"Yumuşak", "Sert", "Kalkık", "Parıltı", "Neon", "Uzun", "Soldurma", "Yankı", "Retro", "Gün batımı", "Zemine oturan"};
         int[][] values = {{18, 0, 10, 0xFF000000}, {0, 14, 14, 0xFF000000}, {36, 0, 40, 0xFF000000},
-                {40, 0, 0, 0xFFFFFFFF}, {28, 0, 0, 0xFF33E89E}, {4, 60, 60, 0xFF000000}};
+                {40, 0, 0, 0xFFFFFFFF}, {28, 0, 0, 0xFF33E89E}, {4, 60, 60, 0xFF000000},
+                {60, 30, 30, 0xFF000000}, {0, 26, -26, 0xFF9AA0A6}, {0, 8, 8, 0xFFD9553F}, {24, 0, 22, 0xFFFF7A3C}, {10, 0, 4, 0xFF000000}};
         HorizontalScrollView hs = new HorizontalScrollView(this);
         LinearLayout r = row();
         for (int i = 0; i < looks.length; i++) {
@@ -1097,11 +1148,11 @@ public class MainActivity extends Activity {
         }
         hs.addView(r);
         body.addView(hs);
-        swatches("Color", new int[]{l.shadowColor}, false, c -> l.shadowColor = c[0]);
+        swatches("Renk", new int[]{l.shadowColor}, false, c -> l.shadowColor = c[0]);
         slider("Şeffaflık", 0, 100, l.shadowClear, v -> { l.shadowClear = v; l.shadow = true; on.setChecked(true); });
-        slider("Blur Radius", 0, 80, l.blur, v -> l.blur = v);
-        slider("Offset X", -80, 80, l.dx, v -> l.dx = v);
-        slider("Offset Y", -80, 80, l.dy, v -> l.dy = v);
+        slider("Bulanıklık yarıçapı", 0, 80, l.blur, v -> l.blur = v);
+        slider("X kayması", -80, 80, l.dx, v -> l.dx = v);
+        slider("Y kayması", -80, 80, l.dy, v -> l.dy = v);
     }
 
     private void glowPanel(Layer l) {
