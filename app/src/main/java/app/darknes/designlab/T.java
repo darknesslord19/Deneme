@@ -95,6 +95,7 @@ final class T {
         {"Pattern Dress", "Desen Giydir"},
         {"Follow Outline", "Dış Hattı İzle"},
         {"Glow", "Parlaklık"},
+        {"Icons", "İkonlar"},
         {"Clone Stamp", "Klon Damgası"},
         {"Makeup", "Makyaj"},
         {"Change Sky", "Gökyüzü"},

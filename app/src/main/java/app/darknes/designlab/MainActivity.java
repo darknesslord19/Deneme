@@ -282,6 +282,7 @@ public class MainActivity extends Activity {
             tool("canvases", "Templates", () -> TemplateScreen.open(this));
         } else {
             tool("shapes", "Shapes", this::shapeSheet);
+            tool("sticker", "Icons", () -> IconScreen.open(this));
             tool("image", "Import", this::pick);
             tool("sticker", "Stickers", () -> Stickers.show(this));
             tool("draw", "Draw", () -> DrawScreen.open(this));
@@ -407,7 +408,7 @@ public class MainActivity extends Activity {
     private void shapePanel() {
         Layer l = editor.selected;
         LinearLayout body = open("Shapes");
-        if (l.image == null && !l.shape.equals("text") && !l.shape.equals("letter")) body.addView(shapePicker(l));
+        if (l.image == null && !l.shape.equals("text") && !l.shape.equals("letter") && !l.shape.equals("icon")) body.addView(shapePicker(l));
         if (l.shape.equals("square") || l.shape.equals("ln_frame") || l.shape.equals("ln_double"))
             slider("Radius", 0, 100, l.radius, v -> l.radius = v);
         if (LineShapes.is(l.shape)) {
@@ -710,6 +711,7 @@ public class MainActivity extends Activity {
     private void menu(View anchor) {
         PopupMenu m = new PopupMenu(this, anchor);
         m.getMenu().add("Kaydet / Paylaş").setOnMenuItemClickListener(i -> { Export.open(this); return true; });
+        m.getMenu().add("İkonlar").setOnMenuItemClickListener(i -> { IconScreen.open(this); return true; });
         m.getMenu().add("Projelerim").setOnMenuItemClickListener(i -> { Library.open(this); return true; });
         m.getMenu().add("Dosya aç (.design, .psd)").setOnMenuItemClickListener(i -> { openFile(); return true; });
         m.getMenu().add("Tuval boyutu").setOnMenuItemClickListener(i -> { chooseSize(false); return true; });

@@ -124,6 +124,14 @@ final class Render {
 
     static Path outlineOf(Layer l) {
         if (l.shape.equals("letter")) return sized(Glyphs.path(Shape2.read(l.outline), 1), l);
+        if (l.shape.equals("icon")) {                       // the 24×24 box of the library fills the layer
+            Matrix m = new Matrix();
+            m.setTranslate(-12, -12);
+            m.postScale(l.w / 24, l.h / 24);
+            Path p = new Path();
+            Icons.path(l.outline).transform(m, p);
+            return p;
+        }
         if (LineShapes.is(l.shape)) return LineShapes.path(l.shape, l.w, l.h, l.radius, l.thick, l.cells);
         if (!l.shape.equals("text")) return path(l.shape, l.w, l.h, l.radius);
         Path p = textPath(l);

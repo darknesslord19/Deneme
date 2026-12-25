@@ -1,0 +1,2 @@
+icons.tsv: Material Design Icons by Pictogrammers (https://pictogrammers.com/library/mdi/),
+Pictogrammers Free License; icons under Apache License 2.0. Brand logos are trademarks of their owners.
