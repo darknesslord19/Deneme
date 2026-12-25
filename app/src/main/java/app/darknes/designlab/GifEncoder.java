@@ -30,12 +30,17 @@ final class GifEncoder {
     private void number(int v) throws IOException { out.write(v & 255); out.write((v >> 8) & 255); }
 
     /** pixels are ARGB; transparency is not kept. */
-    void frame(int[] pixels, int milliseconds) throws IOException {
+    void frame(int[] pixels, int milliseconds) throws IOException { frame(pixels, milliseconds, false); }
+
+    /** With clear, see-through pixels stay see-through (the last colour is kept free for them). */
+    void frame(int[] pixels, int milliseconds, boolean clear) throws IOException {
         int[] palette = palette(pixels);
+        if (clear && palette.length > 255) palette = java.util.Arrays.copyOf(palette, 255);
         byte[] index = map(pixels, palette);
-        out.write(0x21); out.write(0xF9); out.write(4); out.write(0x04);
+        if (clear) for (int i = 0; i < index.length; i++) if (pixels[i] >>> 24 < 128) index[i] = (byte) 255;
+        out.write(0x21); out.write(0xF9); out.write(4); out.write(clear ? 0x09 : 0x04);
         number(Math.max(2, milliseconds / 10));
-        out.write(0); out.write(0);
+        out.write(clear ? 255 : 0); out.write(0);
         out.write(0x2C);
         number(0); number(0); number(w); number(h);
         out.write(0x87);                                   // own table of 256 colours

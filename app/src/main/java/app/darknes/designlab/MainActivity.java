@@ -187,11 +187,12 @@ public class MainActivity extends Activity {
                     } else if (picture && !frames().isEmpty()) tool("canvases", "Into screen", () -> intoScreen(l));
                     if (words) {
                         tool("edit", "Edit", () -> editText(l));
-                        tool("text", "Style", this::textPanel);
+                        tool("text", "Style", () -> styleSheet(l));
                         tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
                     } else if (!picture) tool("edit", "Edit", this::shapePanel);
                     tool("nudge", "Hassas Taşı", () -> nudgePanel(l));
                     tool("size", "Boyut", () -> sizePanel(l));
+                    tool("play", "Canlandır", () -> animPanel(l));
                     if (!picture) folder("shadow", "Stil");
                     onPicture(l, "sliders", "Ayarla", x -> PhotoStudio.open(this, x, PhotoStudio.ADJUST));
                     onPicture(l, "tint", "Filtreler", x -> PhotoStudio.open(this, x, PhotoStudio.LOOKS));
@@ -308,6 +309,7 @@ public class MainActivity extends Activity {
             tool("grid", "Collage", () -> CollageScreen.open(this));
             tool("table", "Mosaic", () -> Combine.mosaic(this));
             tool("image", "Panorama", () -> Combine.panorama(this));
+            tool("play", "Animasyon", () -> AnimScreen.open(this));
             tool("play", "GIF Studio", () -> MotionScreen.open(this));
             tool("magic", "AI Design", () -> AiScreen.open(this));
         } else if (tab.equals("image")) {
@@ -356,7 +358,8 @@ public class MainActivity extends Activity {
     private void textTools(Layer l) {
         tool("add", "Yeni yazı", () -> editText(null));
         tool("edit", "Düzenle", () -> editText(l));
-        tool("text", "Stil", this::textPanel);
+        tool("text", "Stil", () -> styleSheet(l));
+        tool("play", "Canlandır", () -> animPanel(l));
         tool("read", "Yazı tipi", () -> fontPanel(l));
         tool("size", "Boyut", () -> sizePanel(l));
         tool("menu", "Hizalama", () -> linePanel(l));
@@ -649,6 +652,7 @@ public class MainActivity extends Activity {
         ShapeSheet.show(this, kind -> {
             Layer l = new Layer();
             l.shape = kind;
+            l.h = l.w * Math.max(.08f, Math.min(1.4f, Render.aspect(kind)));
             if (LineShapes.is(kind)) l.fill = new int[]{INK};
             insert(l);
             shapePanel();
@@ -1673,16 +1677,54 @@ public class MainActivity extends Activity {
         textPanel();
     }
 
+    private void styleSheet(Layer l) {
+        float size = textSize(l);
+        StyleSheet.show(this, l, size, s -> {
+            page.snapshot();
+            refit(l, () -> StyleSheet.apply(l, s, size));
+            closePanel();
+            editor.invalidate();
+        });
+    }
+
+    /** Movement of the chosen layer (and of its group), with a small live preview. */
+    private void animPanel(Layer l) {
+        LinearLayout body = open("Canlandır");
+        java.util.ArrayList<Layer> moving = new java.util.ArrayList<>();
+        for (Layer o : page.layers) if (o == l || (l.group > 0 && o.group == l.group)) moving.add(o);
+        android.widget.ImageView preview = new android.widget.ImageView(this);
+        body.addView(preview, -1, dp(120));
+        choices(body, Anim.NAMES, l.anim, i -> { for (Layer o : moving) o.anim = i; });
+        slider("Hız", 1, 4, l.animSpeed, v -> { for (Layer o : moving) o.animSpeed = v; });
+        TextView export = text("Çıkartma / video olarak kaydet  ›", 15);
+        export.setGravity(android.view.Gravity.CENTER);
+        export.setPadding(dp(12), dp(12), dp(12), dp(12));
+        export.setBackground(round(LIGHT, 22));
+        export.setOnClickListener(v -> AnimScreen.open(this));
+        body.addView(export);
+        float k = 360f / Math.max(page.w, page.h);
+        int w = Math.max(1, Math.round(page.w * k)), h = Math.max(1, Math.round(page.h * k));
+        Page shown = page;
+        preview.post(new Runnable() {
+            @Override public void run() {
+                if (!preview.isAttachedToWindow()) return;
+                float t = System.currentTimeMillis() % 3000 / 3000f;
+                preview.setImageBitmap(Anim.frame(shown, t, 3, w, h, false));
+                preview.postDelayed(this, 60);
+            }
+        });
+    }
+
     private void textPanel() {
         Layer l = editor.selected;
         LinearLayout body = open("Text");
         glowControls(l);
-        body.addView(text("Hazır yazı stili", 13));
-        choices(body, Social.STYLES, -1, i -> {
-            page.snapshot();
-            Social.style(l, i);
-            editor.invalidate();
-        });
+        TextView gallery = text("Yazı stilleri galerisi  ›", 15);
+        gallery.setGravity(android.view.Gravity.CENTER);
+        gallery.setPadding(dp(12), dp(12), dp(12), dp(12));
+        gallery.setBackground(round(LIGHT, 22));
+        gallery.setOnClickListener(v -> styleSheet(l));
+        body.addView(gallery);
         body.addView(text("Hizalama", 13));
         choices(body, new String[]{"Orta", "Sol", "Sağ"}, l.align, i -> {
             refit(l, () -> l.align = i);

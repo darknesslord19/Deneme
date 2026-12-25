@@ -5,22 +5,32 @@ import android.graphics.*;
 final class Render {
     static final String[] SHAPES = new String[ShapeData.ALL.length + LineShapes.NAMES.length];
     private static final java.util.HashMap<String, Path> UNIT = new java.util.HashMap<>();
+    private static final java.util.HashMap<String, String[]> LIBRARY = new java.util.HashMap<>();
+
+    /** Height to width of a shape as it was drawn. */
+    static float aspect(String kind) {
+        String[] s = LIBRARY.get(kind);
+        return s == null ? 1 : Float.parseFloat(s[1]);
+    }
+
     static {
+        for (String[][] group : ShapeLibrary.ALL) for (String[] s : group) LIBRARY.put(s[0], s);
         for (int i = 0; i < ShapeData.ALL.length; i++) SHAPES[i] = ShapeData.ALL[i][0];
         System.arraycopy(LineShapes.NAMES, 0, SHAPES, ShapeData.ALL.length, LineShapes.NAMES.length);
     }
 
     /** A library shape built in the -1..1 box. */
-    private static Path unit(String kind) {
+    private static synchronized Path unit(String kind) {
         Path done = UNIT.get(kind);
         if (done != null) return done;
-        for (String[] shape : ShapeData.ALL) {
+        String[] found = LIBRARY.get(kind);
+        for (String[] shape : found != null ? new String[][]{found} : ShapeData.ALL) {
             if (!shape[0].equals(kind)) continue;
             // built large, so that joining and cutting stay exact
             Matrix big = new Matrix();
             big.setScale(1000, 1000);
             Path all = null;
-            for (int i = 1; i < shape.length; i++) {
+            for (int i = found != null ? 2 : 1; i < shape.length; i++) {
                 Path part = SvgPath.parse(shape[i].substring(1));
                 part.transform(big);
                 if (all == null) all = part;
@@ -206,6 +216,8 @@ final class Render {
             case 4: return new RadialGradient(x, r.top, far, c[0], c[1], Shader.TileMode.CLAMP);
             case 5: return new RadialGradient(r.left, y, far, c[0], c[1], Shader.TileMode.CLAMP);
             case 6: return new SweepGradient(x, y, c[0], c[1]);
+            case 7: return new LinearGradient(x, r.top, x, r.bottom, new int[]{c[0], c[1], c[0], c[1]},   // metal: two bands
+                    new float[]{0, .5f, .54f, 1}, Shader.TileMode.CLAMP);
             default: return new LinearGradient(x, r.top, x, r.bottom, c[0], c[1], Shader.TileMode.CLAMP);
         }
     }

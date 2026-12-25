@@ -36,6 +36,13 @@ final class MotionScreen {
 
     static void open(MainActivity a) { new MotionScreen(a); }
 
+    /** Opens with these frames in place of the old ones. */
+    static void open(MainActivity a, List<Bitmap> pictures, int each) {
+        frames.clear();
+        for (Bitmap b : pictures) if (frames.size() < LIMIT) frames.add(new Frame(b, each));
+        new MotionScreen(a);
+    }
+
     private MotionScreen(MainActivity a) {
         this.a = a;
         s = new Screen(a, "play", "GIF Stüdyosu");
