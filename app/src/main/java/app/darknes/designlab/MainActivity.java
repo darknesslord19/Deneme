@@ -759,6 +759,7 @@ public class MainActivity extends Activity {
         copy.shadow = false;
         copy.reflection = false;
         copy.opacity = 100;
+        copy.blend = "Normal";
         Render.layer(new Canvas(b), copy, 1);
         page.snapshot();
         l.image = b;
@@ -766,6 +767,9 @@ public class MainActivity extends Activity {
         l.h = b.getHeight();
         l.depth = 0;
         l.strokeWidth = 0;
+        l.inner = 0;
+        l.bevel = 0;
+        l.reflection = false;
         panel.removeAllViews();
         refresh();
     }
