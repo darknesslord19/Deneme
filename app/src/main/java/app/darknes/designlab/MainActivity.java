@@ -190,6 +190,10 @@ public class MainActivity extends Activity {
                 tool("text", "Style", this::textPanel);
                 tool("bezier", "Redraw letters", () -> LetterScreen.open(this, l));
             } else if (!picture) tool("edit", "Edit", this::shapePanel);
+            tool("bezier", "Follow Outline", () -> Outline.open(this, l));
+            onPicture(l, "copy", "Clone Stamp", x -> Retouch.clone(this, x));
+            onPicture(l, "face", "Makeup", x -> Retouch.makeup(this, x));
+            onPicture(l, "gradient", "Change Sky", x -> Retouch.sky(this, x));
             onPicture(l, "enhance", "Sharpen", x -> Studio.sharpen(this, x));
             onPicture(l, "face", "Skin Retouch", x -> Studio.skin(this, x));
             onPicture(l, "eye", "Eye Colour", x -> Studio.eyes(this, x));
@@ -1351,6 +1355,19 @@ public class MainActivity extends Activity {
     private void textPanel() {
         Layer l = editor.selected;
         LinearLayout body = open("Text");
+        body.addView(text("Yazı şekli", 13));
+        choices(body, Warp.NAMES, l.warp, i -> {
+            float size = textSize(l);
+            l.warp = i;
+            Render.fit(l, size);
+            editor.invalidate();
+        });
+        body.addView(Ui.slider(this, "Bükme", -100, 100, l.bend, v -> {
+            float size = textSize(l);
+            l.bend = v;
+            Render.fit(l, size);
+            editor.invalidate();
+        }));
         if (Fonts.scan(this) > 0) toast("Klasörden yeni yazı tipi eklendi");
         HorizontalScrollView h = new HorizontalScrollView(this);
         LinearLayout r = row();

@@ -105,6 +105,7 @@ final class Render {
             }
             at += line.length() + 1;
         }
+        all = Warp.apply(all, l.warp, l.bend);
         RectF r = new RectF();
         all.computeBounds(r, true);
         all.offset(-r.centerX(), -r.centerY());
