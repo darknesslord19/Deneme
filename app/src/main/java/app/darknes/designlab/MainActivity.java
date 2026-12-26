@@ -152,7 +152,7 @@ public class MainActivity extends Activity {
         side.setBackground(round(BAR, 24));
         side.setPadding(dp(6), dp(6), dp(6), dp(6));
         side.setVisibility(View.GONE);
-        FrameLayout.LayoutParams sideAt = new FrameLayout.LayoutParams(dp(196), -1, Gravity.START);
+        FrameLayout.LayoutParams sideAt = new FrameLayout.LayoutParams(dp(224), -1, Gravity.START);
         sideAt.setMargins(dp(6), dp(12), 0, dp(12));
         stage.addView(side, sideAt);
         buildQuick();
@@ -1340,21 +1340,20 @@ public class MainActivity extends Activity {
             if (page.layers.isEmpty()) list.addView(text("No layers yet", 13));
             for (int i = page.layers.size() - 1; i >= 0; i--) {
                 Layer l = page.layers.get(i);
-                Page one = new Page();
-                one.bg = null;
-                one.layers.add(l);
                 LinearLayout r = card(list, l == sel);
                 ImageView grip = icon("drag");
-                grip.setPadding(dp(2), dp(10), dp(2), dp(10));
-                r.addView(grip, dp(20), dp(42));
+                grip.setPadding(0, dp(12), 0, dp(12));
+                r.addView(grip, dp(14), dp(42));
                 reorder(r, grip, list, sv, l);
-                r.addView(thumb(one), dp(42), dp(42));
-                String kind = l.image != null ? "Picture" : l.shape.equals("text") ? "Text" : "Shape";
-                TextView label = text(" Katman " + (i + 1) + "\n " + T.t(kind), 11);
-                r.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
-                r.addView(Ui.round(this, l.visible ? "eye" : "eyeoff", 30, Color.TRANSPARENT,
+                r.addView(layerThumb(l), dp(36), dp(36));
+                LinearLayout words = column();
+                words.setPadding(dp(6), 0, 0, 0);
+                words.addView(line(layerName(l), 13, true));
+                words.addView(line(T.t(l.image != null ? "Picture" : l.shape.equals("text") ? "Text" : "Shape"), 11, false));
+                r.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+                r.addView(Ui.round(this, l.visible ? "eye" : "eyeoff", 26, Color.TRANSPARENT,
                         v -> { page.snapshot(); l.visible = !l.visible; redraw(); }));
-                r.addView(Ui.round(this, "more", 30, Ui.CHIP, v -> layerMenu(v, l)));
+                r.addView(Ui.round(this, "more", 26, Color.TRANSPARENT, v -> layerMenu(v, l)));
                 r.setOnClickListener(v -> { editor.selected = l; panel.removeAllViews(); refresh(); });
             }
             LinearLayout back = card(side, false);
@@ -1379,16 +1378,136 @@ public class MainActivity extends Activity {
             }
             side.addView(bottom);
         } else {
-            for (int i = 0; i < pages.size(); i++) {
-                Page p = pages.get(i);
-                LinearLayout r = card(list, p == page);
-                r.addView(thumb(p), dp(60), dp(60));
-                r.addView(text("  Tuval " + (i + 1), 13), new LinearLayout.LayoutParams(0, -2, 1));
-                r.addView(Ui.round(this, "trash", 34, Ui.CHIP, v -> deleteCanvas(p)));
-                r.setOnClickListener(v -> show(p));
-            }
-            side.addView(pill("+  Yeni tuval", true, this::addCanvas));
+            for (int i = 0; i < pages.size(); i++) canvasCard(list, pages.get(i));
+            TextView hint = text("Bir tuvalde katmanları kopyala veya kes, burada başka birini aç, sonra yapıştır.", 12);
+            hint.setPadding(dp(4), dp(8), dp(4), dp(4));
+            list.addView(hint);
+            View rule = new View(this);
+            rule.setBackgroundColor(Ui.LINE);
+            side.addView(rule, new LinearLayout.LayoutParams(-1, dp(1)));
+            LinearLayout bottom = row();
+            bottom.setGravity(Gravity.CENTER);
+            bottom.setPadding(0, dp(8), 0, dp(2));
+            bottom.addView(Ui.round(this, "plus", 38, Ui.CHIP, v -> addCanvas()));
+            bottom.addView(Ui.round(this, "image", 38, Ui.CHIP, v -> pickPictures(false, got -> {
+                if (got.isEmpty()) return;
+                addPage(new Page());
+                addImage(got.get(0), Page.SIZE);
+            })));
+            for (int i = 0; i < bottom.getChildCount(); i++)
+                ((LinearLayout.LayoutParams) bottom.getChildAt(i).getLayoutParams()).setMargins(dp(8), 0, dp(8), 0);
+            side.addView(bottom);
         }
+    }
+
+    private String canvasName(Page p) {
+        return p.name.isEmpty() ? "Tuval " + (pages.indexOf(p) + 1) : p.name;
+    }
+
+    /** A canvas in the side list: its picture, its name, then rename, copy and delete. */
+    private void canvasCard(LinearLayout list, Page p) {
+        LinearLayout c = column();
+        c.setPadding(dp(7), dp(7), dp(7), dp(7));
+        GradientDrawable ground = round(p == page ? LIGHT : BG, 18);
+        if (p == page) ground.setStroke(dp(2), Ui.EDGE);
+        c.setBackground(ground);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+        lp.topMargin = dp(6);
+        list.addView(c, lp);
+        ImageView picture = new ImageView(this);
+        picture.setImageBitmap(Render.bitmap(p, 480));
+        picture.setBackground(round(CHECK, 12));
+        picture.setPadding(dp(2), dp(2), dp(2), dp(2));
+        c.addView(picture, new LinearLayout.LayoutParams(-1, dp(108)));
+        TextView title = line(canvasName(p), 15, true);
+        title.setPadding(dp(4), dp(6), dp(4), 0);
+        c.addView(title);
+        if (p == page) {
+            TextView open = line("Şimdi açık", 12, false);
+            open.setPadding(dp(4), 0, dp(4), 0);
+            c.addView(open);
+        }
+        LinearLayout buttons = row();
+        buttons.setPadding(0, dp(6), 0, 0);
+        View[] three = {
+                Ui.round(this, "edit", 34, BAR, v -> renameCanvas(p)),
+                Ui.round(this, "copy", 34, BAR, v -> copyCanvas(p)),
+                Ui.round(this, "trash", 34, BAR, v -> deleteCanvas(p))};
+        three[2].setEnabled(pages.size() > 1);
+        three[2].setAlpha(pages.size() > 1 ? 1f : .4f);
+        for (View one : three) {
+            LinearLayout slot = row();
+            slot.setGravity(Gravity.CENTER);
+            slot.addView(one);
+            buttons.addView(slot, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        c.addView(buttons);
+        c.setOnClickListener(v -> show(p));
+    }
+
+    private void renameCanvas(Page p) {
+        android.widget.EditText box = new android.widget.EditText(this);
+        box.setSingleLine(true);
+        box.setText(canvasName(p));
+        box.selectAll();
+        new AlertDialog.Builder(this).setTitle("Tuval adı").setView(box)
+                .setPositiveButton("Tamam", (d, i) -> { p.name = box.getText().toString().trim(); fillSide(); })
+                .setNegativeButton("İptal", null).show();
+    }
+
+    private void copyCanvas(Page p) {
+        Page n = new Page();
+        n.w = p.w;
+        n.h = p.h;
+        n.bg = p.bg == null ? null : p.bg.clone();
+        for (Layer l : p.layers) n.layers.add(l.copy());
+        n.name = canvasName(p) + " kopya";
+        pages.add(pages.indexOf(p) + 1, n);
+        show(n);
+    }
+
+    /** What a layer is called in the list: its words, or its kind and number. */
+    private String layerName(Layer l) {
+        if (l.image == null && l.shape.equals("text")) {
+            String words = l.text.replace('\n', ' ').trim();
+            return words.isEmpty() ? T.t("Text") : words;
+        }
+        int n = 0;
+        for (Layer other : page.layers) {
+            if ((other.image != null) == (l.image != null) && (l.image != null || !other.shape.equals("text"))) n++;
+            if (other == l) break;
+        }
+        return (l.image != null ? "Resim " : "Şekil ") + n;
+    }
+
+    /** The layer alone, filling a small checkered square; lettering shows as a T. */
+    private ImageView layerThumb(Layer l) {
+        ImageView v;
+        if (l.image == null && l.shape.equals("text")) {
+            v = icon("text");
+            v.setPadding(dp(7), dp(7), dp(7), dp(7));
+        } else {
+            Layer alone = l.copy();
+            Page one = new Page();
+            one.bg = null;
+            one.w = one.h = Math.max(1, Math.round(Math.max(l.w, l.h) * 1.15f));
+            alone.cx = alone.cy = one.w / 2f;
+            alone.visible = true;
+            one.layers.add(alone);
+            v = thumb(one);
+            v.setPadding(dp(2), dp(2), dp(2), dp(2));
+        }
+        v.setBackground(outline(CHECK, 10));
+        return v;
+    }
+
+    private TextView line(String words, int size, boolean bold) {
+        TextView t = text("", size);
+        t.setText(words);                               // the user's own words are never translated
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if (bold) t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        return t;
     }
 
     /** Deletes a canvas; one with work on it only after asking, as this cannot be undone. */
@@ -1401,7 +1520,7 @@ public class MainActivity extends Activity {
             show(p == page ? pages.get(Math.min(at, pages.size() - 1)) : page);
         };
         if (p.layers.isEmpty()) go.run();
-        else new AlertDialog.Builder(this).setMessage("Tuval " + (pages.indexOf(p) + 1) + " silinsin mi? Geri alınamaz.")
+        else new AlertDialog.Builder(this).setMessage(canvasName(p) + " silinsin mi? Geri alınamaz.")
                 .setPositiveButton("Sil", (d, i) -> go.run()).setNegativeButton("İptal", null).show();
     }
 
@@ -1497,8 +1616,9 @@ public class MainActivity extends Activity {
 
     private LinearLayout card(LinearLayout list, boolean active) {
         LinearLayout r = row();
-        r.setPadding(dp(6), dp(6), dp(6), dp(6));
-        r.setBackground(active ? outline(LIGHT, 14) : round(BG, 14));
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(5), dp(8), dp(3), dp(8));
+        r.setBackground(active ? outline(LIGHT, 16) : round(BG, 16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(6);
         list.addView(r, lp);

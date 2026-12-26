@@ -29,6 +29,7 @@ final class Store {
                 p.bg = o.has("bg") ? ints(o.getJSONArray("bg")) : null;
                 p.w = o.optInt("w", Page.SIZE);
                 p.h = o.optInt("h", Page.SIZE);
+                p.name = o.optString("name");
                 JSONArray layers = o.getJSONArray("layers");
                 for (int j = 0; j < layers.length(); j++) {
                     JSONObject x = layers.getJSONObject(j);
@@ -92,7 +93,7 @@ final class Store {
             long stamp = System.currentTimeMillis();
             for (Page p : pages) {
                 JSONObject o = new JSONObject();
-                o.put("w", p.w).put("h", p.h);
+                o.put("w", p.w).put("h", p.h).put("name", p.name);
                 if (p.bg != null) o.put("bg", array(p.bg));
                 JSONArray layers = new JSONArray();
                 for (Layer l : p.layers) {

@@ -7,6 +7,7 @@ final class Page {
     static final int SIZE = 1080;
     ArrayList<Layer> layers = new ArrayList<>();
     int w = SIZE, h = SIZE;
+    String name = "";                   // empty: "Tuval N"
     int[] bg = {0xFFEBF0E5};
     private final ArrayDeque<State> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
 
