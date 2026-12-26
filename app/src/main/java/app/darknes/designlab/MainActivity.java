@@ -40,6 +40,7 @@ public class MainActivity extends Activity {
     private ImageView undo, redo;
     private LinearLayout head, textHead, dock, quick;
     private java.util.ArrayList<TextUi.Tool> gathered;
+    private boolean textMode;           // the lettering screen is open only when asked for
     private String tab = "shapes", sideMode;
     private float d;
 
@@ -193,7 +194,9 @@ public class MainActivity extends Activity {
         toolScroll.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         tabs.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         if (l == null) groupedFor = null;
-        boolean lettering = l != null && editor.multi == null && l.image == null && l.shape.equals("text");
+        boolean written = l != null && editor.multi == null && l.image == null && l.shape.equals("text");
+        if (!written) textMode = false;
+        boolean lettering = written && textMode;
         boolean docked = lettering && panel.getChildCount() == 0;
         head.setVisibility(lettering ? View.GONE : View.VISIBLE);
         textHead.setVisibility(lettering ? View.VISIBLE : View.GONE);
@@ -212,7 +215,16 @@ public class MainActivity extends Activity {
                 groupedFor = l;
                 if (words) tab = "text";
             }
-            if (words) {
+            if (words && !textMode) {           // touching words only picks them up: the screen stays
+                tool("sliders", "Yazı araçları", () -> { textMode = true; refresh(); });
+                tool("edit", "Düzenle", () -> editText(l));
+                tool("text", "Yazı tipi", () -> fontPanel(l));
+                tool("palette", "Renk", () -> colourPanel(l));
+                tool("size", "Boyut", () -> sizePanel(l));
+                tool("nudge", "Hassas Taşı", () -> nudgePanel(l));
+                tool("copy", "Çoğalt", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
+                tool("trash", "Sil", this::remove);
+            } else if (words) {
                 gathered = new java.util.ArrayList<>();
                 textTools(l);
                 if (panel.getChildCount() == 0)
@@ -1010,6 +1022,14 @@ public class MainActivity extends Activity {
         undo.setAlpha(page.canUndo() ? 1 : .3f);
         redo.setAlpha(page.canRedo() ? 1 : .3f);
         if (side.getVisibility() == View.VISIBLE) fillSide();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (textMode && panel.getChildCount() == 0) {       // back leaves the lettering screen first
+            textMode = false;
+            refresh();
+        } else super.onBackPressed();
     }
 
     private void drop() {
