@@ -16,28 +16,45 @@ import java.util.function.IntConsumer;
 final class Ui {
     static int BG = 0xFFF8FBF3, BAR = 0xFFEDEFE6, GREEN = 0xFF46693F, LIGHT = 0xFFDAE7D1,
             CHIP = 0xFFE4E8DE, LINE = 0xFFC3C9BC, EDGE = 0xFF747C6F, INK = 0xFF22291F, ACCENT = 0xFFC9F0BC;
-    static final int[] COLORS = {0xFF31645B, 0xFF000000, 0xFFFFFFFF, 0xFFEA3323, 0xFFE0533F, 0xFFF7CFD4, 0xFFA92C24,
-            0xFFD6005F, 0xFFF4B3CF, 0xFF7A0048, 0xFF8E12A8, 0xFF5B2AB0, 0xFF0000EE, 0xFF4A90E2, 0xFF33E89E,
-            0xFF46693F, 0xFF9ACD32, 0xFFFFD43B, 0xFFF49343, 0xFF795548, 0xFF808080};
-    static final int[][] GRADIENTS = {{0xFF000000, 0xFFFFFFFF, 1}, {0xFF000000, 0xFFFFFFFF, 0}, {0xFFC2416A, 0xFF25206E, 1},
-            {0xFFF09A3E, 0xFFFFD93B, 1}, {0xFF6FE6A8, 0xFF152E3E, 1}, {0xFFE8E870, 0xFF4CAF50, 0},
-            {0xFF9E9E9E, 0xFF3B8CF0, 0}, {0xFFA6CE55, 0xFF2F7782, 0}, {0xFFFF512F, 0xFFDD2476, 2},
-            {0xFFFF9966, 0xFFFF5E62, 1}, {0xFFF7971E, 0xFFFFD200, 2}, {0xFF11998E, 0xFF38EF7D, 2},
-            {0xFF2193B0, 0xFF6DD5ED, 1}, {0xFF1A2980, 0xFF26D0CE, 2}, {0xFF4776E6, 0xFF8E54E9, 2},
-            {0xFF8E2DE2, 0xFF4A00E0, 1}, {0xFFEC008C, 0xFFFC6767, 0}, {0xFFF953C6, 0xFFB91D73, 1},
-            {0xFFFBD3E9, 0xFFBB377D, 1}, {0xFFFFDEE9, 0xFFB5FFFC, 2}, {0xFFA8EDEA, 0xFFFED6E3, 0},
-            {0xFF84FAB0, 0xFF8FD3F4, 2}, {0xFFD4FC79, 0xFF96E6A1, 0}, {0xFF232526, 0xFF414345, 1},
-            {0xFF0F2027, 0xFF2C5364, 1}, {0xFF141E30, 0xFF243B55, 2}, {0xFF870000, 0xFF190A05, 1},
-            {0xFFC31432, 0xFF240B36, 2}, {0xFFBF953F, 0xFFFCF6BA, 2}, {0xFFD7D2CC, 0xFF304352, 1},
-            {0xFF00C6FF, 0xFF0072FF, 1}, {0xFFF4D03F, 0xFF16A085, 2}, {0xFFFF0099, 0xFF493240, 0},
-            {0xFF3E5151, 0xFFDECBA4, 1}};
+    static final int[] COLORS = {0xFF000000, 0xFFFFFFFF, 0xFFFE0000, 0xFFF24234, 0xFFFECBD0, 0xFFB51A1A, 0xFFE81D63,
+            0xFFF7BACF, 0xFF870C4D, 0xFF9B25AE, 0xFF6639B5, 0xFF3D4FB4, 0xFF2094F2, 0xFFB9DDF9,
+            0xFF0D46A0, 0xFF01A7F3, 0xFF00BBD3, 0xFF009588, 0xFF4AAD4E, 0xFFC7E5C7, 0xFF1A5D20,
+            0xFF8AC248, 0xFFCCDA38, 0xFFFFEA3C, 0xFFFEF8C3, 0xFFF47E15, 0xFFFFC007, 0xFFFE9700,
+            0xFFFE5521, 0xFF775347, 0xFF9E9E9E, 0xFFF4F4F4, 0xFFDFDFDF, 0xFFBCBCBC, 0x00000000,
+            0xFF202020, 0xFF5F7B8A};
+    static final int[][] GRADIENTS = {{0xFF090909, 0xFFF3F3F3, 1}, {0xFF11110D, 0xFFF2F0F1, 0}, {0xFFBB3462, 0xFF24256F, 1},
+            {0xFFF5991B, 0xFFFDCF00, 1}, {0xFF33DF99, 0xFF0D3B45, 1}, {0xFFD5DF58, 0xFF49B74A, 0},
+            {0xFF9B9D9D, 0xFF2693EF, 0}, {0xFFEE0B76, 0xFFFD6305, 1}, {0xFFF7BE0F, 0xFF0EB9CA, 1},
+            {0xFFE8E8E8, 0xFFABABAB, 1}, {0xFFF900CD, 0xFF3E2D9C, 1}, {0xFF55AC2E, 0xFFA1DC5E, 1},
+            {0xFF7B007C, 0xFF29002A, 3}, {0xFF208643, 0xFF6EB444, 3}, {0xFF00062E, 0xFF00326E, 3},
+            {0xFF71496C, 0xFF543360, 3}, {0xFF34E09C, 0xFF146E60, 3}, {0xFFD7E05C, 0xFF76C24B, 3},
+            {0xFFEF0A75, 0xFFF94B23, 3}, {0xFFD4AE56, 0xFFAE863A, 22, 0xFF895E1D, 0xFF815618, 0xFFA07732, 0xFFBF994B, 0xFFCDA757, 0xFFA37D31, 0xFF79530C}, {0xFF6BEEDC, 0xFF23AF9A, 2},
+            {0xFF1CECFD, 0xFF910EFA, 1}, {0xFFE71400, 0xFF910C00, 2}, {0xFF65BDDF, 0xFFDA638C, 2},
+            {0xFFDD5283, 0xFF6F2894, 2}, {0xFF0C94FB, 0xFFAF06F9, 2}, {0xFFFDF144, 0xFFFD8A38, 1},
+            {0xFF22B6B8, 0xFF162D7B, 2}, {0xFF760089, 0xFFE00F7A, 1}, {0xFF2BB7E5, 0xFF4EA5E6, 22, 0xFF7193E7, 0xFF9983E6, 0xFFC16FE5, 0xFFCC69CF, 0xFFD761AF, 0xFFE15A95, 0xFFEB537B},
+            {0xFFF3DE07, 0xFFECA302, 2}, {0xFFD4BA75, 0xFFE6D493, 22, 0xFFF8EEB2, 0xFFEBDD9D, 0xFFD3BD7A, 0xFFD0B972, 0xFFECDE9F, 0xFFFFFFC4, 0xFFFFFFE9}, {0xFFF89775, 0xFFE94545, 2},
+            {0xFFF29122, 0xFFDA29EF, 2}, {0xFF00D8F9, 0xFF0F4FD5, 1}, {0xFFAF1E94, 0xFF370463, 1},
+            {0xFFD82437, 0xFF7E3E92, 2}, {0xFFFA00B5, 0xFFC1008A, 2}, {0xFFECE39A, 0xFFD8C273, 22, 0xFFC3A14D, 0xFFB89035, 0xFFCAAA55, 0xFFDEC87D, 0xFFEDE09D, 0xFFE9DC9B, 0xFFE6D998},
+            {0xFFF9E644, 0xFFD0B400, 2}, {0xFFFAE1A9, 0xFFF03A5F, 2}, {0xFF4956D1, 0xFF654DBF, 22, 0xFF8044AD, 0xFF9D3B9B, 0xFFB93487, 0xFFC72F74, 0xFFD62B61, 0xFFE22551, 0xFFED2041},
+            {0xFFFB696A, 0xFFEC0B87, 1}, {0xFF2A4F92, 0xFF1E3772, 2}, {0xFFEF0012, 0xFF132E81, 2},
+            {0xFFFED8AF, 0xFFFECF9B, 22, 0xFFFEC688, 0xFFFEC98E, 0xFFFDD19E, 0xFFFDD8AC, 0xFFFCDDB5, 0xFFFCD5AB, 0xFFFCCDA1}, {0xFF8DCBFF, 0xFF1584FF, 2}, {0xFF3F83A1, 0xFF5A278E, 2},
+            {0xFFF09518, 0xFFFB572A, 2}, {0xFFC740F8, 0xFF7302E6, 1}, {0xFF0075F9, 0xFF08F69A, 1},
+            {0xFFCFFAD9, 0xFFD8F1C3, 22, 0xFFE1E8AE, 0xFFEDDF9C, 0xFFF7D589, 0xFFF7C186, 0xFFF6AE83, 0xFFF59B7F, 0xFFF4877C}, {0xFFF79F40, 0xFFE90E83, 1}, {0xFF55426F, 0xFF7E385B, 22, 0xFFA72E48, 0xFFCF2334, 0xFFED3127, 0xFFF26A27, 0xFFF9A32D, 0xFFFAD147, 0xFFFBFF61},
+            {0xFFCB82F1, 0xFF9128CE, 2}, {0xFF61F79F, 0xFF16B54D, 2}, {0xFFFAA4B2, 0xFFAA1EAC, 1},
+            {0xFF5C055B, 0xFFA3066A, 2}, {0xFFFAB210, 0xFFF24A3A, 2}, {0xFF404040, 0xFF020202, 2},
+            {0xFF0046F7, 0xFF0031BC, 2}, {0xFF003BF8, 0xFF0031EA, 22, 0xFF0027DD, 0xFF001ACF, 0xFF0016CC, 0xFF0016CA, 0xFF0016CA, 0xFF0016CA, 0xFF0016CA}, {0xFF5F39A6, 0xFF360292, 2},
+            {0xFFFCFCFC, 0xFFEEEEEE, 22, 0xFFE1E1E1, 0xFFE3E3E3, 0xFFEDEDED, 0xFFF6F6F6, 0xFFFAFAFA, 0xFFEEEEEE, 0xFFE3E3E3}, {0xFF067F8D, 0xFF2A042E, 2}, {0xFFF5F5F5, 0xFFE5E5E5, 22, 0xFFD5D5D5, 0xFFCBCBCB, 0xFFD7D7D7, 0xFFE3E3E3, 0xFFE4E4E4, 0xFFDADADA, 0xFFD0D0D0},
+            {0xFFA4A4A4, 0xFFC4C4C4, 22, 0xFFE4E4E4, 0xFFF2F2F2, 0xFFD6D6D6, 0xFFC9C9C9, 0xFFEBEBEB, 0xFFFFFFFF, 0xFFFFFFFF}, {0xFF04807D, 0xFF8AC446, 23}};
     /** Ready colour families, dark to light. */
     static final int[][] PALETTES = {
             {0xFF211B1A, 0xFF382A28, 0xFF60433D, 0xFF916B60, 0xFFC1A094, 0xFFE8D8CE},
             {0xFF17251F, 0xFF344B3A, 0xFF65745A, 0xFFA6A078, 0xFFD6C99A, 0xFFF1EBDD},
             {0xFF1D1015, 0xFF421B29, 0xFF702B40, 0xFFA64C61, 0xFFD28B96, 0xFFF1DDE0},
             {0xFF111522, 0xFF1E263B, 0xFF303D59, 0xFF536684, 0xFF98A9C4, 0xFFDCE3EF}};
-    static final String[] KINDS = {"Linear", "Vertical", "Diagonal", "Radial", "Radial top", "Radial side", "Angle"};
+    static final String[] KINDS = {"Doğrusal", "Dikey", "Çapraz", "Radyal", "Üstte radyal", "Yanda radyal", "Açı",
+            "Yansıtılmış", "Elmas", "Oval", "Dikdörtgen", "Koni", "Sarmal", "Işınlar", "Halkalar", "Şeritler", "Serbest"};
+    /** The number each of those types is stored as; 7–11 belong to metal, foil, pastel and many-colour values. */
+    static final int[] KIND_IDS = {0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21};
 
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
@@ -213,7 +230,7 @@ final class Ui {
 
     /** The colours of a gradient value; kinds 10 and 11 keep more than two, the kind sitting third. */
     static int[] stops(int[] v) {
-        if (v.length < 4 || (v[2] != 10 && v[2] != 11)) return new int[]{v[0], v[1]};
+        if (v.length < 4 || (v[2] != 10 && v[2] != 11 && v[2] != 22)) return new int[]{v[0], v[1]};
         int[] out = new int[v.length - 1];
         out[0] = v[0];
         out[1] = v[1];
@@ -299,63 +316,47 @@ final class Ui {
                 boolean on = java.util.Arrays.equals(value, now[0]);
                 r.addView(dot(c, value, on, v -> { now[0] = value.clone(); set.accept(value.clone()); fill[0].run(); }));
             }
+            r.addView(divider(c));
+            int[][] blends = {{0, 2}, {1, 3}, {2, 4}, {3, 5}, {0, 4}, {1, 5}};
+            for (int[] family : PALETTES)
+                for (int i = 0; i < family.length; i++) {
+                    int[] value = grad ? new int[]{family[blends[i][0]], family[blends[i][1]], 1} : new int[]{family[i]};
+                    boolean on = java.util.Arrays.equals(value, now[0]);
+                    r.addView(dot(c, value, on, v -> { now[0] = value.clone(); set.accept(value.clone()); fill[0].run(); }));
+                }
             hs.addView(r);
             line.addView(hs, new LinearLayout.LayoutParams(0, -2, 1));
-            ImageView add = round(c, "plus", 52, CHIP, v -> picker(c, now[0][0], first -> {
+            Runnable fromPicture = eyedropper == null ? null : () -> eyedropper.accept(first -> {
+                keep(c, first, true);
+                if (!grad) { now[0] = new int[]{first}; set.accept(now[0].clone()); fill[0].run(); }
+                else eyedropper.accept(second -> {
+                    keep(c, second, true);
+                    now[0] = new int[]{first, second, now[0].length > 2 ? now[0][2] : 1};
+                    set.accept(now[0].clone());
+                    fill[0].run();
+                });
+            });
+            ImageView add = round(c, "plus", 44, CHIP, v -> picker(c, now[0][0], first -> {
                 keep(c, first, true);
                 if (!grad) { now[0] = new int[]{first}; set.accept(now[0].clone()); fill[0].run(); }
                 else picker(c, now[0].length > 1 ? now[0][1] : 0xFFFFFFFF, second -> {
                     now[0] = new int[]{first, second, 1};
                     set.accept(now[0].clone());
                     fill[0].run();
-                });
-            }));
-            if (eyedropper != null) {
-                ImageView drop = round(c, "dropper", 52, CHIP, v -> eyedropper.accept(first -> {
-                    keep(c, first, true);
-                    if (!grad) { now[0] = new int[]{first}; set.accept(now[0].clone()); fill[0].run(); }
-                    else eyedropper.accept(second -> {
-                        keep(c, second, true);
-                        now[0] = new int[]{first, second, now[0].length > 2 ? now[0][2] : 1};
-                        set.accept(now[0].clone());
-                        fill[0].run();
-                    });
-                }));
-                line.addView(drop);
-                ((LinearLayout.LayoutParams) drop.getLayoutParams()).leftMargin = dp(c, 8);
-            }
+                }, null);
+            }, fromPicture));
             line.addView(add);
             ((LinearLayout.LayoutParams) add.getLayoutParams()).leftMargin = dp(c, 8);
             content.addView(line);
-            // the palettes: one pill per family, in a single row that scrolls
-            HorizontalScrollView families = new HorizontalScrollView(c);
-            families.setHorizontalScrollBarEnabled(false);
-            LinearLayout fr = row(c);
-            int[][] blends = {{0, 2}, {1, 3}, {2, 4}, {3, 5}, {0, 4}, {1, 5}};
-            for (int[] family : PALETTES) {
-                LinearLayout pill = row(c);
-                pill.setBackground(round(c, CHIP, 30));
-                pill.setPadding(dp(c, 6), dp(c, 6), dp(c, 6), dp(c, 6));
-                for (int i = 0; i < family.length; i++) {
-                    int[] value = grad ? new int[]{family[blends[i][0]], family[blends[i][1]], 1} : new int[]{family[i]};
-                    boolean on = java.util.Arrays.equals(value, now[0]);
-                    pill.addView(dot(c, value, on, v -> { now[0] = value.clone(); set.accept(value.clone()); fill[0].run(); }));
-                }
-                LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-2, -2);
-                fp.rightMargin = dp(c, 8);
-                fr.addView(pill, fp);
-            }
-            families.addView(fr);
-            content.addView(families);
-            ((LinearLayout.LayoutParams) families.getLayoutParams()).topMargin = dp(c, 8);
             if (!grad) return;
             HorizontalScrollView tiles = new HorizontalScrollView(c);
             tiles.setHorizontalScrollBarEnabled(false);
             LinearLayout tr = row(c);
-            int[] base = now[0].length > 1 ? now[0] : GRADIENTS[7];
+            int[] base = now[0].length > 1 ? now[0] : new int[]{0xFF98CC48, 0xFF007C7C};
             for (int i = 0; i < KINDS.length; i++) {
-                int[] value = {base[0], base[1], i};
-                boolean on = now[0].length > 2 && now[0][2] == i;
+                int[] value = {base[0], base[1], KIND_IDS[i]};
+                int is = now[0].length > 2 ? now[0][2] : -1;
+                boolean on = (is == 22 || is == 23 ? 2 : is == 10 ? 0 : is == 11 ? 1 : is) == KIND_IDS[i];
                 LinearLayout cell = column(c);
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
                 View tile = new View(c) {
@@ -386,7 +387,7 @@ final class Ui {
             content.addView(tiles);
             ((LinearLayout.LayoutParams) tiles.getLayoutParams()).topMargin = dp(c, 10);
         };
-        if (gradients) box.addView(segmented(c, new String[]{"Color", "Gradient"}, new String[]{"palette", "gradient"},
+        if (gradients) box.addView(segmented(c, new String[]{"Renk", "Gradyan"}, new String[]{"palette", "gradient"},
                 page[0], i -> { page[0] = i; fill[0].run(); }));
         box.addView(content);
         fill[0].run();
@@ -404,20 +405,36 @@ final class Ui {
                 canvas.drawCircle(r, r, r - dp(c, 1.5f), p);
                 p.setStyle(Paint.Style.FILL);
                 float in = r - dp(c, on ? 5 : 2);
+                if (value.length == 1 && value[0] >>> 24 == 0) {       // see-through: a chequer board
+                    Path round = new Path();
+                    round.addCircle(r, r, in, Path.Direction.CW);
+                    canvas.save();
+                    canvas.clipPath(round);
+                    float q = dp(c, 6);
+                    for (int y = 0; y * q < 2 * r; y++)
+                        for (int x = 0; x * q < 2 * r; x++) {
+                            p.setColor((x + y) % 2 == 0 ? 0xFFFFFFFF : 0xFFDDDDDD);
+                            canvas.drawRect(x * q, y * q, x * q + q, y * q + q, p);
+                        }
+                    canvas.restore();
+                    return;
+                }
                 if (value.length == 1) p.setColor(value[0]);
                 else p.setShader(Render.shader(value, new RectF(r - in, r - in, r + in, r + in)));
                 canvas.drawCircle(r, r, in, p);
             }
         };
         v.setOnClickListener(l);
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(c, 40), dp(c, 40));
         p.setMargins(dp(c, 4), 0, dp(c, 4), 0);
         v.setLayoutParams(p);
         return v;
     }
 
     /** Custom colour by hue, saturation and brightness. */
-    static void picker(Context c, int start, IntConsumer done) {
+    static void picker(Context c, int start, IntConsumer done) { picker(c, start, done, null); }
+
+    private static void picker(Context c, int start, IntConsumer done, Runnable fromPicture) {
         float[] hsv = new float[3];
         Color.colorToHSV(start, hsv);
         LinearLayout v = column(c);
@@ -434,9 +451,11 @@ final class Ui {
                 preview.setBackground(round(c, Color.HSVToColor(hsv), 16));
             }));
         }
-        new AlertDialog.Builder(c).setView(v)
+        AlertDialog.Builder ask = new AlertDialog.Builder(c).setView(v)
                 .setPositiveButton("Tamam", (d, w) -> done.accept(Color.HSVToColor(hsv)))
-                .setNegativeButton("İptal", null).show();
+                .setNegativeButton("İptal", null);
+        if (fromPicture != null) ask.setNeutralButton("Resimden al", (d, w) -> fromPicture.run());
+        ask.show();
     }
 
     /** Dialog contents kept off the edges, with each text field in its own rounded box. */

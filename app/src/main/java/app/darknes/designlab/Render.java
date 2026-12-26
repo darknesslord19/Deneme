@@ -253,7 +253,32 @@ final class Render {
         if (c.length < 2) return null;
         int kind = c.length > 2 ? c[2] : 1;
         float x = r.centerX(), y = r.centerY(), far = Math.max(1, Math.max(r.width(), r.height()));
+        if (kind == 13 || kind == 15 || kind == 17 || kind == 21) return Gradients.picture(kind, c[0], c[1], r);
+        float half = Math.max(1, Math.max(r.width(), r.height()) / 2);
         switch (kind) {
+            case 12: return new LinearGradient(r.left, y, r.right, y, new int[]{c[1], c[0], c[1]}, null, Shader.TileMode.CLAMP);
+            case 14: {
+                Shader oval = new RadialGradient(0, 0, 1, c[0], c[1], Shader.TileMode.CLAMP);
+                Matrix fit = new Matrix();
+                fit.setScale(Math.max(1, r.width() * .56f), Math.max(1, r.height() * .56f));
+                fit.postTranslate(x, y);
+                oval.setLocalMatrix(fit);
+                return oval;
+            }
+            case 16: {
+                int mid = Gradients.mix(c[0], c[1], .5f);
+                return new SweepGradient(x, y, new int[]{mid, c[1], mid, c[0], mid}, null);
+            }
+            case 18: {                                                      // eight rays
+                int[] rays = new int[17];
+                for (int i = 0; i < rays.length; i++) rays[i] = c[i % 2];
+                return new SweepGradient(x, y, rays, null);
+            }
+            case 19: return new RadialGradient(x, y, half * .5f, new int[]{c[1], c[0], c[1]}, null, Shader.TileMode.REPEAT);
+            case 20: return new LinearGradient(r.left, r.top, r.left + half * .32f, r.top + half * .32f,
+                    new int[]{c[0], c[0], c[1], c[1]}, new float[]{0, .49f, .51f, 1}, Shader.TileMode.REPEAT);
+            case 22: return new LinearGradient(r.left, r.top, r.right, r.bottom, Ui.stops(c), null, Shader.TileMode.CLAMP);
+            case 23: return new LinearGradient(r.left, r.bottom, r.right, r.top, c[0], c[1], Shader.TileMode.CLAMP);
             case 10: return new LinearGradient(r.left, y, r.right, y, Ui.stops(c), null, Shader.TileMode.CLAMP);
             case 11: return new LinearGradient(x, r.top, x, r.bottom, Ui.stops(c), null, Shader.TileMode.CLAMP);
             case 0: return new LinearGradient(r.left, y, r.right, y, c[0], c[1], Shader.TileMode.CLAMP);
