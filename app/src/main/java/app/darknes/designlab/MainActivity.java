@@ -1678,19 +1678,15 @@ public class MainActivity extends Activity {
         grip.setOnTouchListener(touch);
     }
 
-    private void item(PopupMenu m, String name, Runnable action) {
-        m.getMenu().add(T.t(name)).setOnMenuItemClickListener(i -> { action.run(); return true; });
-    }
-
     private void layerMenu(View anchor, Layer l) {
-        PopupMenu m = new PopupMenu(this, anchor);
+        Dress.Menu m = new Dress.Menu(this);
         int at = page.layers.indexOf(l);
-        item(m, "Duplicate", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
-        if (at < page.layers.size() - 1) item(m, "Move up", () -> { page.snapshot(); java.util.Collections.swap(page.layers, at, at + 1); redraw(); });
-        if (at > 0) item(m, "Move down", () -> { page.snapshot(); java.util.Collections.swap(page.layers, at, at - 1); redraw(); });
-        item(m, l.locked ? "Unlock" : "Lock", () -> { l.locked = !l.locked; redraw(); });
-        item(m, "Delete", () -> { page.snapshot(); page.layers.remove(l); drop(); });
-        m.show();
+        m.add("Duplicate", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
+        if (at < page.layers.size() - 1) m.add("Move up", () -> { page.snapshot(); java.util.Collections.swap(page.layers, at, at + 1); redraw(); });
+        if (at > 0) m.add("Move down", () -> { page.snapshot(); java.util.Collections.swap(page.layers, at, at - 1); redraw(); });
+        m.add(l.locked ? "Unlock" : "Lock", () -> { l.locked = !l.locked; redraw(); });
+        m.add("Delete", () -> { page.snapshot(); page.layers.remove(l); drop(); });
+        m.show(anchor);
     }
 
     /** Paints the canvas in the theme's own paper; it then follows the theme when that changes. */
@@ -1701,12 +1697,12 @@ public class MainActivity extends Activity {
     }
 
     private void backMenu(View anchor) {
-        PopupMenu m = new PopupMenu(this, anchor);
-        item(m, "Photo from gallery", () -> pick());
-        item(m, "Colour", this::backgroundPanel);
-        item(m, "Theme colour", this::themePaper);
-        item(m, "Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
-        m.show();
+        Dress.Menu m = new Dress.Menu(this);
+        m.add("Photo from gallery", () -> pick());
+        m.add("Colour", this::backgroundPanel);
+        m.add("Theme colour", this::themePaper);
+        m.add("Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
+        m.show(anchor);
     }
 
     private LinearLayout card(LinearLayout list, boolean active) {

@@ -1,5 +1,11 @@
 package app.darknes.designlab;
 
+import android.widget.TextView;
+import android.widget.ScrollView;
+import android.widget.RadioButton;
+import android.widget.LinearLayout;
+import android.content.res.ColorStateList;
+import android.app.AlertDialog;
 import android.app.Dialog;
 import android.graphics.*;
 import android.os.Build;
@@ -89,15 +95,10 @@ final class Appearance {
         dark.setPadding(0, dp(a, 14), 0, 0);
         themes.addView(dark);
         themes.addView(row(a, Theme.DIM, Theme.SETS.length, chosen, on, changed[0]));
-        int style = Settings.box(a).getInt("palette", 0);
+        int style = Math.min(Theme.PALETTES.length - 1, Settings.box(a).getInt("palette", 0));
         LinearLayout pal = line(a, themes, "Palet stili", Theme.PALETTES[style]);
         pal.addView(Ui.text(a, "▸", 18));
-        pal.setOnClickListener(v -> new Ask(a).setTitle("Palet stili").setSingleChoiceItems(T.all(Theme.PALETTES), style, (dialog, k) -> {
-            dialog.dismiss();
-            if (k == style) return;
-            Settings.box(a).edit().putInt("palette", k).apply();
-            changed[0].run();
-        }).show());
+        pal.setOnClickListener(v -> palettes(a, style, changed[0]));
 
         title(a, in, "Dil");
         LinearLayout languages = card(a, in);
@@ -220,5 +221,48 @@ final class Appearance {
         p.setColor(color);
         float k = Math.min(round, (b - t) / 2);
         c.drawRoundRect(l, t, r, b, k, k, p);
+    }
+
+    /** The palette styles, each with dots showing its colours. */
+    private static void palettes(MainActivity a, int style, Runnable changed) {
+        LinearLayout list = Ui.column(a);
+        list.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 14), 0);
+        ScrollView scroll = new ScrollView(a);
+        scroll.addView(list);
+        AlertDialog d = new Ask(a).setTitle("Palet stili").setView(scroll).setNegativeButton("İptal", null).show();
+        for (int i = 0; i < Theme.PALETTES.length; i++) {
+            int k = i;
+            LinearLayout r = Ui.row(a);
+            r.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 12), 0);
+            if (k == style) r.setBackground(Ui.round(a, Ui.LIGHT, 18));
+            RadioButton radio = new RadioButton(a);
+            radio.setChecked(k == style);
+            radio.setClickable(false);
+            radio.setButtonTintList(ColorStateList.valueOf(k == style ? Ui.GREEN : Ui.EDGE));
+            r.addView(radio);
+            TextView name = Ui.text(a, T.t(Theme.PALETTES[k]), 15);
+            name.setTextColor(Ui.INK);
+            name.setPadding(Ui.dp(a, 8), 0, 0, 0);
+            r.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout dots = Ui.row(a);
+            dots.setPadding(Ui.dp(a, 4), Ui.dp(a, 4), Ui.dp(a, 4), Ui.dp(a, 4));
+            dots.setBackground(Ui.round(a, 0xFFE9E5E4, 14));
+            for (int c : Theme.dots(a, k)) {
+                View dot = new View(a);
+                dot.setBackground(Ui.round(a, c, 8));
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Ui.dp(a, 16), Ui.dp(a, 16));
+                p.setMargins(Ui.dp(a, 1), 0, Ui.dp(a, 1), 0);
+                dots.addView(dot, p);
+            }
+            r.addView(dots);
+            r.setOnClickListener(v -> {
+                d.dismiss();
+                if (k == style) return;
+                Settings.box(a).edit().putInt("palette", k).apply();
+                changed.run();
+            });
+            Press.press(r, 18);
+            list.addView(r, -1, Ui.dp(a, 48));
+        }
     }
 }

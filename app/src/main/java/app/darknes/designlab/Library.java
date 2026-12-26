@@ -77,20 +77,13 @@ final class Library {
 
     /** Saving, a blank canvas, backups and the order of the list, behind the button at the top. */
     private static void menu(MainActivity a, Dialog d, View anchor, LinearLayout list) {
-        PopupMenu m = new PopupMenu(a, anchor);
-        m.getMenu().add("Açık çalışmayı proje olarak kaydet").setOnMenuItemClickListener(i -> {
-            ask(a, "Proje adı", "Proje", name -> { keep(a, name); fill(a, d, list); });
-            return true;
-        });
-        m.getMenu().add("Yeni boş tuval (boyut seç)").setOnMenuItemClickListener(i -> { d.dismiss(); a.chooseSize(true); return true; });
-        m.getMenu().add(byName ? "Tarihe göre sırala" : "Ada göre sırala").setOnMenuItemClickListener(i -> {
-            byName = !byName;
-            fill(a, d, list);
-            return true;
-        });
-        m.getMenu().add("Tümünü yedekle").setOnMenuItemClickListener(i -> { a.backup(); return true; });
-        m.getMenu().add("Yedekten geri yükle").setOnMenuItemClickListener(i -> { d.dismiss(); a.restoreBackup(); return true; });
-        m.show();
+        Dress.Menu m = new Dress.Menu(a);
+        m.add("Açık çalışmayı proje olarak kaydet", () -> ask(a, "Proje adı", "Proje", name -> { keep(a, name); fill(a, d, list); }));
+        m.add("Yeni boş tuval (boyut seç)", () -> { d.dismiss(); a.chooseSize(true); });
+        m.add(byName ? "Tarihe göre sırala" : "Ada göre sırala", () -> { byName = !byName; fill(a, d, list); });
+        m.add("Tümünü yedekle", a::backup);
+        m.add("Yedekten geri yükle", () -> { d.dismiss(); a.restoreBackup(); });
+        m.show(anchor);
     }
 
     private static boolean byName = false;

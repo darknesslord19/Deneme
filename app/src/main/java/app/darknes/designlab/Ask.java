@@ -8,8 +8,16 @@ final class Ask extends AlertDialog.Builder {
     Ask(Context c) { super(c); }
     Ask(Context c, int theme) { super(c, theme); }
 
+    @Override public AlertDialog.Builder setTitle(CharSequence title) {
+        if (title != null) setCustomTitle(Dress.header(getContext(), title.toString()));
+        return this;
+    }
+
+    @Override public AlertDialog.Builder setTitle(int title) { return setTitle(getContext().getText(title)); }
+
     @Override public AlertDialog show() {
         AlertDialog d = super.show();
+        Dress.on(d);
         Press.watch(d.getWindow());
         return d;
     }

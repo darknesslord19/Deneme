@@ -61,13 +61,14 @@ final class Theme {
     /** The interface colours of dark theme k. */
     private static int[] dimmed(Context c, int k) {
         float[] d = DIMS[k - DIM];
-        float strength = STRENGTH[c.getSharedPreferences("settings", 0).getInt("palette", 0)];
-        float hue = d[0], sat = Math.min(1, d[1] * strength), main = d[1] == 0 ? 0 : Math.min(1, (.25f + d[1]) * strength), g = d[2];
+        int p = palette(c);
+        float strength = STRENGTH[p];
+        float hue = d[0], sat = Math.min(1, d[1] * strength * SURFACE[p]), main = d[1] == 0 ? 0 : Math.min(1, (.25f + d[1]) * strength), g = d[2];
         // BG, BAR, main, LIGHT, CHIP, LINE, EDGE, INK, ACCENT, CARD
         float[][] t = {{sat, g}, {sat, g + .04f}, {main, .56f}, {sat, g + .17f}, {sat * .8f, g + .11f},
                 {sat * .6f, g + .2f}, {sat * .4f, .55f}, {sat * .25f, .92f}, {main * .8f, g + .22f}, {sat * .9f, g + .075f}};
         int[] out = new int[10];
-        for (int i = 0; i < 10; i++) out[i] = ColorUtils.color(255, hue, t[i][0], t[i][1]);
+        for (int i = 0; i < 10; i++) out[i] = ColorUtils.color(255, chief(i) ? (hue + TURN[p] + 360) % 360 : hue, t[i][0], t[i][1]);
         return out;
     }
 
@@ -96,8 +97,28 @@ final class Theme {
     private static float ground = .09f, nightHue, nightSat;
     private static int paperNow;
 
-    static final String[] PALETTES = {"Ton vurgusu", "Canlı", "Sakin", "Tek renk"};
-    private static final float[] STRENGTH = {1, 1.6f, .55f, 0};
+    static final String[] PALETTES = {"Ton vurgusu", "Canlı", "Sakin", "Tek renk", "Dışavurumcu", "Gökkuşağı", "Meyve salatası", "Sadık", "İçerik"};
+    private static final float[] STRENGTH = {1, 1.6f, .55f, 0, 1.1f, 1.2f, 1.25f, 1.25f, 1.1f};
+    /** how much colour the surfaces keep, and how far the main colour turns */
+    private static final float[] SURFACE = {1, 1.2f, .6f, 0, 1, .12f, 1, 1.8f, 1.3f};
+    private static final float[] TURN = {0, 0, 0, 0, 120, 0, -55, 0, 24};
+
+    private static int palette(Context c) {
+        return Math.max(0, Math.min(PALETTES.length - 1, c.getSharedPreferences("settings", 0).getInt("palette", 0)));
+    }
+
+    private static boolean chief(int i) { return i == 2 || i == 3 || i == 8; }
+
+    /** Four dots that show what a style does to the theme in use: main, second, third, ground. */
+    static int[] dots(Context c, int p) {
+        int k = chosen(c);
+        float[] h = new float[3];
+        ColorUtils.hsl(SETS[nearest(k)][2], h);
+        if (k >= DIM) { h[0] = DIMS[k - DIM][0]; h[1] = Math.min(1, .25f + DIMS[k - DIM][1]); }
+        float main = Math.min(1, h[1] * STRENGTH[p]), soft = Math.min(1, main * SURFACE[p] * .45f), hue = (h[0] + TURN[p] + 360) % 360;
+        return new int[]{ColorUtils.color(255, hue, main, .38f), ColorUtils.color(255, h[0], soft, .4f),
+                ColorUtils.color(255, (hue + 60) % 360, main * .6f, .34f), ColorUtils.color(255, h[0], Math.min(1, main * SURFACE[p]), .88f)};
+    }
     private static int[] current = SETS[0];
 
     /** 0 follows the phone, 1 light, 2 dark, 3 black. */
@@ -127,13 +148,13 @@ final class Theme {
             base = new int[9];
             for (int i = 0; i < 9; i++) base[i] = ColorUtils.color(255, h[0], Math.min(1, h[1] * tones[i][0]), tones[i][1]);
         }
-        float strength = STRENGTH[c.getSharedPreferences("settings", 0).getInt("palette", 0)];
-        if (strength == 1) return base;
+        int p = palette(c);
+        if (p == 0) return base;
         int[] out = base.clone();
         for (int i = 0; i < 9; i++) {
             float[] h = new float[3];
             ColorUtils.hsl(base[i], h);
-            out[i] = ColorUtils.color(255, h[0], Math.min(1, h[1] * strength), h[2]);
+            out[i] = ColorUtils.color(255, chief(i) ? (h[0] + TURN[p] + 360) % 360 : h[0], Math.min(1, h[1] * STRENGTH[p] * (chief(i) ? 1 : SURFACE[p])), h[2]);
         }
         return out;
     }
@@ -219,8 +240,8 @@ final class Theme {
             for (int c : green) plain |= near(p.bg[0], c, 6);
             for (int k = 1; k < SETS.length; k++) plain |= near(p.bg[0], paper(k), 2);
             for (float[] d : DIMS)
-                for (float strength : STRENGTH)
-                    plain |= near(p.bg[0], ColorUtils.color(255, d[0], Math.min(1, d[1] * strength), d[2] + .04f), 2);
+                for (int s = 0; s < STRENGTH.length; s++)
+                    plain |= near(p.bg[0], ColorUtils.color(255, d[0], Math.min(1, d[1] * STRENGTH[s] * SURFACE[s]), d[2] + .04f), 2);
             plain |= near(p.bg[0], paper(0), 2);
             if (plain) p.bg = new int[]{paper()};
         }
@@ -249,7 +270,7 @@ final class Theme {
             int[] d = dimmed(c, chosen(c));
             float[] base = DIMS[chosen(c) - DIM];
             nightHue = base[0];
-            nightSat = Math.min(1, base[1] * STRENGTH[c.getSharedPreferences("settings", 0).getInt("palette", 0)] * .8f);
+            nightSat = Math.min(1, base[1] * STRENGTH[palette(c)] * SURFACE[palette(c)] * .8f);
             System.arraycopy(d, 0, s, 0, 9);
             Ui.CARD = d[9];
             if (mode(c) == 3) {
@@ -259,13 +280,14 @@ final class Theme {
         } else if (night) {
             float[] h = new float[3];
             ColorUtils.hsl(s[2], h);
-            float hue = h[0], sat = h[1];
+            int p = palette(c);
+            float hue = (h[0] - TURN[p] + 360) % 360, sat = h[1];
             nightHue = hue;
-            nightSat = sat * .18f;
+            nightSat = Math.min(1, sat * .18f * SURFACE[p]);
             // BG, BAR, main, LIGHT, CHIP, LINE, EDGE, INK, ACCENT
             float[][] set = {{.12f, .07f}, {.15f, .11f}, {.75f, .46f}, {.4f, .25f}, {.18f, .21f}, {.14f, .32f}, {.1f, .52f}, {.1f, .91f}, {.5f, .3f}};
-            for (int i = 0; i < set.length; i++) s[i] = ColorUtils.color(255, hue, sat * set[i][0] + (i == 2 ? .0f : 0), set[i][1]);
-            Ui.CARD = ColorUtils.color(255, hue, sat * .12f, .17f);
+            for (int i = 0; i < set.length; i++) s[i] = ColorUtils.color(255, chief(i) ? h[0] : hue, Math.min(1, sat * set[i][0] * (chief(i) ? 1 : SURFACE[p])), set[i][1]);
+            Ui.CARD = ColorUtils.color(255, hue, Math.min(1, sat * .12f * SURFACE[p]), .17f);
             if (mode(c) == 3) {
                 s[0] = s[1] = 0xFF000000;
                 Ui.CARD = 0xFF0E0E0E;
