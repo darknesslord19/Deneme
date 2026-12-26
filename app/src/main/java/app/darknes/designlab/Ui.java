@@ -328,23 +328,25 @@ final class Ui {
             line.addView(hs, new LinearLayout.LayoutParams(0, -2, 1));
             Runnable fromPicture = eyedropper == null ? null : () -> eyedropper.accept(first -> {
                 keep(c, first, true);
-                if (!grad) { now[0] = new int[]{first}; set.accept(now[0].clone()); fill[0].run(); }
-                else eyedropper.accept(second -> {
-                    keep(c, second, true);
-                    now[0] = new int[]{first, second, now[0].length > 2 ? now[0][2] : 1};
-                    set.accept(now[0].clone());
-                    fill[0].run();
-                });
+                now[0] = new int[]{first};
+                set.accept(now[0].clone());
+                fill[0].run();
             });
-            ImageView add = round(c, "plus", 44, CHIP, v -> picker(c, now[0][0], first -> {
-                keep(c, first, true);
-                if (!grad) { now[0] = new int[]{first}; set.accept(now[0].clone()); fill[0].run(); }
-                else picker(c, now[0].length > 1 ? now[0][1] : 0xFFFFFFFF, second -> {
-                    now[0] = new int[]{first, second, 1};
+            Runnable edit = () -> GradientEditor.open(c, now[0], made -> {
+                keepGradients(c, java.util.Collections.singletonList(made));
+                now[0] = made.clone();
+                set.accept(made.clone());
+                fill[0].run();
+            });
+            ImageView add = round(c, "plus", 44, CHIP, v -> {
+                if (grad) edit.run();
+                else picker(c, now[0][0], first -> {
+                    keep(c, first, true);
+                    now[0] = new int[]{first};
                     set.accept(now[0].clone());
                     fill[0].run();
-                }, null);
-            }, fromPicture));
+                }, fromPicture);
+            });
             line.addView(add);
             ((LinearLayout.LayoutParams) add.getLayoutParams()).leftMargin = dp(c, 8);
             content.addView(line);
@@ -356,6 +358,13 @@ final class Ui {
             for (int i = 0; i < KINDS.length; i++) {
                 int[] value = {base[0], base[1], KIND_IDS[i]};
                 int is = now[0].length > 2 ? now[0][2] : -1;
+                if (is == GradientValue.KIND) {
+                    GradientValue turned = GradientValue.of(now[0]);
+                    turned.home(KIND_IDS[i]);
+                    value = turned.value();
+                    is = now[0][3];
+                }
+                int[] chosen = value;
                 boolean on = (is == 22 || is == 23 ? 2 : is == 10 ? 0 : is == 11 ? 1 : is) == KIND_IDS[i];
                 LinearLayout cell = column(c);
                 cell.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -364,7 +373,7 @@ final class Ui {
                         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
                         float inset = on ? dp(c, 4) : 0;
                         RectF box = new RectF(inset, inset, getWidth() - inset, getHeight() - inset);
-                        p.setShader(Render.shader(value, box));
+                        p.setShader(Render.shader(chosen, box));
                         canvas.drawRoundRect(box, dp(c, 10), dp(c, 10), p);
                         if (!on) return;
                         p.setShader(null);
@@ -380,7 +389,7 @@ final class Ui {
                 if (on) t.setTextColor(GREEN);
                 t.setGravity(Gravity.CENTER);
                 cell.addView(t);
-                cell.setOnClickListener(v -> { now[0] = value.clone(); set.accept(value.clone()); fill[0].run(); });
+                cell.setOnClickListener(v -> { now[0] = chosen.clone(); set.accept(chosen.clone()); fill[0].run(); });
                 tr.addView(cell, dp(c, 66), -2);
             }
             tiles.addView(tr);
@@ -434,7 +443,7 @@ final class Ui {
     /** Custom colour by hue, saturation and brightness. */
     static void picker(Context c, int start, IntConsumer done) { picker(c, start, done, null); }
 
-    private static void picker(Context c, int start, IntConsumer done, Runnable fromPicture) {
+    static void picker(Context c, int start, IntConsumer done, Runnable fromPicture) {
         float[] hsv = new float[3];
         Color.colorToHSV(start, hsv);
         LinearLayout v = column(c);

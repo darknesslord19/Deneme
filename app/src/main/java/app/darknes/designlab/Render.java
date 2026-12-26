@@ -254,6 +254,7 @@ final class Render {
         int kind = c.length > 2 ? c[2] : 1;
         float x = r.centerX(), y = r.centerY(), far = Math.max(1, Math.max(r.width(), r.height()));
         if (kind == 13 || kind == 15 || kind == 17 || kind == 21) return Gradients.picture(kind, c[0], c[1], r);
+        if (kind == GradientValue.KIND) return GradientValue.shader(c, r);
         float half = Math.max(1, Math.max(r.width(), r.height()) / 2);
         switch (kind) {
             case 12: return new LinearGradient(r.left, y, r.right, y, new int[]{c[1], c[0], c[1]}, null, Shader.TileMode.CLAMP);

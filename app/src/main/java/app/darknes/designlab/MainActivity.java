@@ -1779,6 +1779,8 @@ public class MainActivity extends Activity {
 
     ArrayList<Page> pages() { return pages; }
 
+    void importAdobe() { pickFile(this::addAdobe); }
+
     void applyGraphics() {
         android.content.SharedPreferences p = Settings.box(this);
         int mode = p.getInt("graphics", 0);
