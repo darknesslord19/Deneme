@@ -40,6 +40,7 @@ final class CutoutScreen {
     private float lx, ly, fx = -1, fy, downX, downY;
     private LinearLayout options;
     private TextView edgeButton;
+    private LinearLayout grounds;
     private boolean edgeOpen;
 
     static void open(MainActivity a, Layer l, int mode) { new CutoutScreen(a, l, mode); }
@@ -85,6 +86,9 @@ final class CutoutScreen {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 0, 1);
         cp.setMargins(0, s.dp(10), 0, s.dp(10));
         sheet.addView(card, cp);
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, s.dp(40));     // under the tools, never over the picture
+        gp.bottomMargin = s.dp(8);
+        sheet.addView(grounds, gp);
         LinearLayout foot = s.row();
         edgeButton = wide("Kenar ayarları  ›", () -> {
             edgeOpen = !edgeOpen;
@@ -102,7 +106,7 @@ final class CutoutScreen {
         }), rp);
         sheet.addView(foot);
         fill();
-        s.studio("Arka plan silici", w + " × " + h, () -> history(undo, redo), () -> history(redo, undo), sheet, 318);
+        s.studio("Arka plan silici", w + " × " + h, () -> history(undo, redo), () -> history(redo, undo), sheet, 354);
 
         s.done = () -> {
             if (busy) return;
@@ -136,9 +140,8 @@ final class CutoutScreen {
         zp.setMargins(s.dp(10), s.dp(15), 0, 0);
         s.work.addView(zoom, zp);
 
-        LinearLayout grounds = s.row();
-        grounds.setBackground(Ui.round(a, TextUi.PAPER, 22));
-        grounds.setElevation(s.dp(3));
+        grounds = s.row();
+        grounds.setBackground(Ui.round(a, TextUi.TILE, 16));
         View[] dots = new View[BACKS.length];
         Runnable mark = () -> {
             for (int i = 0; i < dots.length; i++) {
@@ -158,13 +161,9 @@ final class CutoutScreen {
                 view.fill = BACKS[k];
                 view.invalidate();
             });
-            grounds.addView(cell, s.dp(36), s.dp(40));
+            grounds.addView(cell, new LinearLayout.LayoutParams(0, -1, 1));
         }
         mark.run();
-        FrameLayout.LayoutParams gp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        gp.topMargin = s.dp(10);
-        s.work.addView(grounds, gp);
-
         TextView first = wide("Orijinal", () -> {});
         first.setBackground(Ui.round(a, TextUi.PAPER, 14));
         first.setElevation(s.dp(3));
