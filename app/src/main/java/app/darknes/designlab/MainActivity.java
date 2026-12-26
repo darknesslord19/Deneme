@@ -303,6 +303,7 @@ public class MainActivity extends Activity {
                     onPicture(l, "sliders", "Ayarla", x -> PhotoStudio.open(this, x, PhotoStudio.ADJUST));
                     onPicture(l, "tint", "Filtreler", x -> PhotoStudio.open(this, x, PhotoStudio.LOOKS));
                     onPicture(l, "glow", "Efektler", x -> PhotoStudio.open(this, x, PhotoStudio.EFFECTS));
+                    onPicture(l, "depth", "Lens Bulanıklığı", x -> LensBlur.open(this, x));
                     onPicture(l, "wand", "Sihirli Seçim", x -> Select.open(this, x));
                     onPicture(l, "palette", "Renk", x -> PhotoStudio.open(this, x, PhotoStudio.COLOUR));
                     folder("magic", "AI Araçları");
@@ -357,6 +358,7 @@ public class MainActivity extends Activity {
                     onPicture(l, "erase", "BG R. Manual", x -> CutoutScreen.open(this, x, CutoutScreen.ERASE));
                     onPicture(l, "image", "Arka plan değiştir", x -> Backdrop.change(this, x));
                     onPicture(l, "depth", "Depth Blur", this::depthBlur);
+                    onPicture(l, "depth", "Lens Bulanıklığı", x -> LensBlur.open(this, x));
                     onPicture(l, "text", "Text Behind", x -> Studio.textBehind(this, x));
                     onPicture(l, "shadow", "Cast Shadow", x -> Studio.shadow(this, x));
                     break;
@@ -443,6 +445,7 @@ public class MainActivity extends Activity {
             tool("image", "Import", this::pick);
             tool("sticker", "Stickers", () -> Stickers.panel(this));
             tool("draw", "Draw", () -> DrawScreen.open(this));
+            tool("magic", "Efekt Fırçası", () -> EffectBrush.open(this));
             tool("bezier", "Pen", () -> MoreTools.bezier(this));
             tool("arrow", "Arrow", () -> { Layer n = new Layer(); n.shape = "arrow"; n.fill = new int[]{GREEN}; n.h = 260; insert(n); });
             tool("merge", "Flatten all", this::flatten);

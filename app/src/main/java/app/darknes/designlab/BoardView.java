@@ -37,6 +37,8 @@ class BoardView extends View {
     static int lift = 70;                                     // dp between the finger and the brush, for every screen
     java.util.function.Supplier<Float> brush;                 // radius on screen; 0 while the tool only taps
     int ring = 0xFFE0533F;
+    java.util.function.BiPredicate<Float, Float> direct;     // screen places that are dragged without the grip
+    private boolean bypass;
     private float curX = -1, curY = -1;                       // the brush circle on screen
     private float downX, downY, fromX, fromY;
     private boolean holding, magnifying, gripping, tapping, stroking;
@@ -142,7 +144,13 @@ class BoardView extends View {
         getParent().requestDisallowInterceptTouchEvent(true);
         if (zoomable && pinch(e)) return true;
         int what = e.getActionMasked();
-        if (liftPx() > 0) return held(what, e.getX(), e.getY());
+        if (what == MotionEvent.ACTION_DOWN) bypass = direct != null && direct.test(e.getX(), e.getY());
+        if (liftPx() > 0) {
+            if (!bypass) return held(what, e.getX(), e.getY());
+            holding = false;
+            send(what, e.getX(), e.getY());
+            return true;
+        }
         curX = e.getX();
         curY = e.getY();
         holding = what == MotionEvent.ACTION_DOWN || what == MotionEvent.ACTION_MOVE;

@@ -11,42 +11,56 @@ final class Retouch {
         Screen s = new Screen(a, "copy", "Klon Damgası");
         Bitmap work = Fx.fitInside(l.image, 2000).copy(Bitmap.Config.ARGB_8888, true);
         int[] o = {46, 30, 100};                  // size, softness, strength
-        float[] from = {-1, -1}, offset = {0, 0}, last = {0, 0};
-        boolean[] pick = {true}, fresh = {true}, used = {false};
+        float w = work.getWidth(), h = work.getHeight();
+        float[] from = {w * .35f, h * .5f}, to = {w * .65f, h * .5f}, offset = {0, 0}, last = {0, 0}, grab = {0, 0};
+        boolean[] fresh = {true}, used = {false}, moving = {false};
         Bitmap[] source = {null};
-        java.util.ArrayDeque<Bitmap> undo = new java.util.ArrayDeque<>();
+        java.util.ArrayDeque<Bitmap> undo = new java.util.ArrayDeque<>(), redo = new java.util.ArrayDeque<>();
         BoardView v = new BoardView(a, work);
         v.zoomable = true;
         v.margin = .96f;
-        v.brush = () -> pick[0] ? 0f : s.dp(o[0]) / 2f;
+        v.brush = () -> s.dp(o[0]) / 2f;
+        // the source circle can be dragged straight away, without the grip
+        v.direct = (x, y) -> {
+            float[] at = {from[0], from[1]};
+            v.toScreen.mapPoints(at);
+            return Math.hypot(x - at[0], y - at[1]) < Math.max(s.dp(o[0]) / 2f, s.dp(26));
+        };
         v.overlay = (c, m) -> {
-            if (from[0] < 0) return;
-            float[] at = fresh[0] ? new float[]{from[0], from[1]} : new float[]{last[0] + offset[0], last[1] + offset[1]};
-            m.mapPoints(at);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(s.dp(2));
-            p.setColor(0xFFE0533F);
+            float[] p = {from[0], from[1], to[0], to[1]};
+            m.mapPoints(p);
             float r = s.dp(o[0]) / 2f;
-            c.drawCircle(at[0], at[1], r, p);
-            c.drawLine(at[0] - r, at[1], at[0] + r, at[1], p);
-            c.drawLine(at[0], at[1] - r, at[0], at[1] + r, p);
+            Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+            line.setStyle(Paint.Style.STROKE);
+            line.setStrokeWidth(s.dp(2));
+            line.setColor(0xFFFFFFFF);
+            line.setShadowLayer(s.dp(2), 0, 0, 0xAA000000);
+            float dx = p[2] - p[0], dy = p[3] - p[1], far = (float) Math.hypot(dx, dy);
+            if (far > r * 2) c.drawLine(p[0] + dx * r / far, p[1] + dy * r / far, p[2] - dx * r / far, p[3] - dy * r / far, line);
+            c.drawCircle(p[0], p[1], r, line);
+            c.drawCircle(p[2], p[3], r, line);
+            Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
+            mark.setColor(Ui.GREEN);
+            Path arrow = new Path();                  // points at the source
+            arrow.moveTo(p[0] - s.dp(8), p[1] - r - s.dp(16));
+            arrow.lineTo(p[0] + s.dp(8), p[1] - r - s.dp(16));
+            arrow.lineTo(p[0], p[1] - r - s.dp(4));
+            arrow.close();
+            c.drawPath(arrow, mark);
         };
         v.touch = (action, x, y) -> {
-            if (pick[0]) {
-                if (action == MotionEvent.ACTION_UP) {
-                    from[0] = x;
-                    from[1] = y;
-                    fresh[0] = true;
-                    pick[0] = false;
-                    a.toast("Kaynak seçildi, şimdi kopyalanacak yeri boya");
-                }
-                return;
-            }
             if (action == MotionEvent.ACTION_DOWN) {
+                float reach = Math.max(s.dp(o[0]) / 2f, s.dp(26)) / v.scale();
+                moving[0] = Math.hypot(x - from[0], y - from[1]) < reach;
+                if (moving[0]) {
+                    grab[0] = from[0] - x;
+                    grab[1] = from[1] - y;
+                    return;
+                }
                 source[0] = work.copy(Bitmap.Config.ARGB_8888, false);
                 undo.push(source[0]);
                 if (undo.size() > 8) undo.removeLast();
+                redo.clear();
                 if (fresh[0]) {                    // the distance to the source is fixed by the first stroke
                     offset[0] = from[0] - x;
                     offset[1] = from[1] - y;
@@ -55,11 +69,23 @@ final class Retouch {
                 last[0] = x;
                 last[1] = y;
             }
+            if (moving[0]) {
+                if (action == MotionEvent.ACTION_MOVE) {
+                    from[0] = x + grab[0];
+                    from[1] = y + grab[1];
+                    fresh[0] = true;
+                } else if (action != MotionEvent.ACTION_DOWN) moving[0] = false;
+                return;
+            }
             if (source[0] == null) return;
             if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
                 source[0] = null;
                 return;
             }
+            to[0] = x;
+            to[1] = y;
+            from[0] = x + offset[0];
+            from[1] = y + offset[1];
             float r = Math.max(2, s.dp(o[0]) / 2f / v.scale());
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
             BitmapShader shader = new BitmapShader(source[0], Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
@@ -79,19 +105,22 @@ final class Retouch {
             last[1] = y;
         };
         s.work.addView(v);
-        s.controls.addView(s.text("Önce kopyalanacak kaynağa dokun, sonra hedefi boya.", 12));
-        s.chips(new String[]{"Yeni kaynak seç"}, i -> { pick[0] = true; a.toast("Kaynağa dokun"); });
+        s.controls.addView(s.text("Oklu daire kaynaktır: sürükleyip yerine koy, sonra kopyalanacak yeri boya.", 12));
         s.slider("Fırça boyutu", 8, 160, o[0], p -> { o[0] = p; v.invalidate(); });
         s.into.addView(v.liftSlider());
         s.slider("Kenar yumuşaklığı", 0, 90, o[1], p -> o[1] = p);
         s.slider("Güç", 10, 100, o[2], p -> o[2] = p);
-        s.headButton("undo", () -> {
-            if (undo.isEmpty()) return;
+        java.util.function.BiConsumer<java.util.ArrayDeque<Bitmap>, java.util.ArrayDeque<Bitmap>> swap = (one, other) -> {
+            if (one.isEmpty()) return;
+            other.push(work.copy(Bitmap.Config.ARGB_8888, false));
             Canvas c = new Canvas(work);
             c.drawColor(0, PorterDuff.Mode.CLEAR);
-            c.drawBitmap(undo.pop(), 0, 0, null);
+            c.drawBitmap(one.pop(), 0, 0, null);
+            used[0] = true;
             v.invalidate();
-        });
+        };
+        s.headButton("undo", () -> swap.accept(undo, redo));
+        s.headButton("redo", () -> swap.accept(redo, undo));
         s.done = () -> { if (used[0]) a.replaceKeepingSize(l, work); };
         s.show();
     }
