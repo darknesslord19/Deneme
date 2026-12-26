@@ -1744,8 +1744,8 @@ public class MainActivity extends Activity {
         card.setBackground(round(BAR, 24));
         card.setPadding(dp(8), dp(10), dp(8), dp(10));
         android.widget.PopupWindow popup = new android.widget.PopupWindow(card, dp(230), -2, true);
-        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji"};
-        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile"};
+        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji", "Belge (A4)", "Davetiye", "Kartvizit", "Yazdır"};
+        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile", "text", "sticker", "canvases", "export"};
         for (int i = 0; i < names.length; i++) {
             final int k = i;
             LinearLayout line = row();
@@ -1768,7 +1768,11 @@ public class MainActivity extends Activity {
                 else if (k == 2) Stickers.panel(this);
                 else if (k == 3) shapeSheet();
                 else if (k == 4) pick();
-                else EmojiSheet.show(this, e -> placeSticker(Stickers.draw("emoji", e, 0, 500), 320));
+                else if (k == 5) EmojiSheet.show(this, e -> placeSticker(Stickers.draw("emoji", e, 0, 500), 320));
+                else if (k == 6) DocScreen.open(this);
+                else if (k == 7) Cards.invitation(this);
+                else if (k == 8) Cards.business(this);
+                else PrintScreen.open(this, page);
             });
             card.addView(line, -1, -2);
         }

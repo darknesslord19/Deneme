@@ -153,7 +153,7 @@ final class Export {
         return g;
     }
 
-    private static Bitmap picture(Page page, int size, boolean clear) {
+    static Bitmap picture(Page page, int size, boolean clear) {
         int[] bg = page.bg;
         if (clear) page.bg = null;
         try {
