@@ -77,7 +77,7 @@ final class Settings {
             head.addView(Icons.view(a, "creation", Ui.ACCENT), dp(a, 32), dp(a, 32));
             LinearLayout names = column(a);
             names.setPadding(dp(a, 14), 0, 0, 0);
-            names.addView(bold(a, "DesignLab v2.2", 17, Color.WHITE));
+            names.addView(bold(a, "DesignLab v2.3", 17, Color.WHITE));
             names.addView(text(a, "DarknesLord", 13, Theme.tint(0xFFD5E3CF)));
             head.addView(names);
             in.addView(head);

@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
     private View toolScroll;
     private FrameLayout stage;
     private ImageView undo, redo;
-    private LinearLayout head, textHead, dock, quick;
+    private LinearLayout head, textHead, dock, quick, gridBar;
     private java.util.ArrayList<TextUi.Tool> gathered;
     private boolean textMode;           // the lettering screen is open only when asked for
     private String tab = "shapes", sideMode;
@@ -133,7 +133,12 @@ public class MainActivity extends Activity {
             editor.setScaleX(s);
             editor.setScaleY(s);
         });
-        small(second, "grid", v -> { editor.grid = !editor.grid; editor.invalidate(); });
+        small(second, "grid", v -> {
+            editor.grid = !editor.grid;
+            v.setBackground(editor.grid ? round(Ui.LIGHT, 22) : null);
+            showGridBar(editor.grid);
+            editor.invalidate();
+        });
         small(second, "canvases", v -> toggleSide("canvases"));
         small(second, "layers", v -> toggleSide("layers"));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, dp(46));
@@ -167,6 +172,11 @@ public class MainActivity extends Activity {
         sideAt.setMargins(dp(6), dp(12), 0, dp(12));
         stage.addView(side, sideAt);
         buildQuick();
+        gridBar = row();
+        gridBar.setVisibility(View.GONE);
+        FrameLayout.LayoutParams gridAt = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        gridAt.bottomMargin = dp(4);
+        stage.addView(gridBar, gridAt);
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout foot = column();
@@ -214,6 +224,7 @@ public class MainActivity extends Activity {
         textHead.setVisibility(lettering ? View.VISIBLE : View.GONE);
         dock.setVisibility(docked ? View.VISIBLE : View.GONE);
         quick.setVisibility(docked ? View.VISIBLE : View.GONE);
+        showGridBar(editor.grid && !lettering);
         if (lettering) {
             toolScroll.setVisibility(View.GONE);
             tabs.setVisibility(View.GONE);
@@ -2592,6 +2603,18 @@ public class MainActivity extends Activity {
     }
 
     /** The small dark bar over the canvas while lettering. */
+    /** The canvas makes room for the bar while it is there. */
+    private void showGridBar(boolean show) {
+        if (show) GridUi.fill(gridBar, page.w, page.h, editor::invalidate);
+        gridBar.setVisibility(show ? View.VISIBLE : View.GONE);
+        FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) editor.getLayoutParams();
+        int room = show ? dp(52) : 0;
+        if (p.bottomMargin != room) {
+            p.bottomMargin = room;
+            editor.setLayoutParams(p);
+        }
+    }
+
     private void buildQuick() {
         quick = row();
         quick.setBackground(round(TextUi.INK, 16));
