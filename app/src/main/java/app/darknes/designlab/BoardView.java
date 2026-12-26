@@ -45,6 +45,12 @@ class BoardView extends View {
 
     private float radius() { return brush == null ? 0 : brush.get(); }
 
+    /** Where the gripped brush is on the screen, or null when the finger itself is the brush. */
+    float[] brushAt() {
+        if (liftPx() == 0) return null;
+        return curX < 0 ? new float[]{getWidth() / 2f, getHeight() * .45f} : new float[]{curX, curY};
+    }
+
     private float liftPx() { return radius() > 0 ? lift * getResources().getDisplayMetrics().density : 0; }
 
     /** The slider that sets how far above the finger the brush paints. */

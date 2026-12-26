@@ -30,6 +30,11 @@ final class Retouch {
             float[] p = {from[0], from[1], to[0], to[1]};
             m.mapPoints(p);
             float r = s.dp(o[0]) / 2f;
+            float[] gripped = v.brushAt();           // with the grip, the brush itself is the target circle
+            if (gripped != null) {
+                p[2] = gripped[0];
+                p[3] = gripped[1];
+            }
             Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeWidth(s.dp(2));
@@ -38,7 +43,7 @@ final class Retouch {
             float dx = p[2] - p[0], dy = p[3] - p[1], far = (float) Math.hypot(dx, dy);
             if (far > r * 2) c.drawLine(p[0] + dx * r / far, p[1] + dy * r / far, p[2] - dx * r / far, p[3] - dy * r / far, line);
             c.drawCircle(p[0], p[1], r, line);
-            c.drawCircle(p[2], p[3], r, line);
+            if (gripped == null) c.drawCircle(p[2], p[3], r, line);
             Paint mark = new Paint(Paint.ANTI_ALIAS_FLAG);
             mark.setColor(Ui.GREEN);
             Path arrow = new Path();                  // points at the source
