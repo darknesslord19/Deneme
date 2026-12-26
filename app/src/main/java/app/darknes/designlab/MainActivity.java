@@ -2089,7 +2089,14 @@ public class MainActivity extends Activity {
                         int big = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
                         if (big > 2048) dec.setTargetSampleSize((big + 2047) / 2048);
                     });
-            if (request == 2 && target != null) replaceImage(target, b);
+            if (request == 1 || request == 2 && target != null) {
+                Layer into = target;
+                CropScreen.open(this, b, cut -> {
+                    if (request == 2) replaceImage(into, cut);
+                    else if (!frames().isEmpty()) offerScreen(cut);
+                    else addImage(cut, 800);
+                });
+            }
             else if (request == 3 && target != null) {
                 if (target.image == null) rasterize(target);
                 Bitmap shape = target.image;
@@ -2098,8 +2105,7 @@ public class MainActivity extends Activity {
                 p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
                 new Canvas(out).drawBitmap(b, null, new Rect(0, 0, out.getWidth(), out.getHeight()), p);
                 replaceImage(target, out);
-            } else if (request == 1 && !frames().isEmpty()) offerScreen(b);
-            else addImage(b, 800);
+            }
         } catch (Exception e) {
             toast(T.t("Could not open the picture"));
         }

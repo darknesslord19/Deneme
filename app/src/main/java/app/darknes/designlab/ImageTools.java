@@ -17,73 +17,7 @@ import java.util.ArrayList;
 final class ImageTools {
 
     static void crop(MainActivity a, Layer l) {
-        Screen s = new Screen(a, "crop", "Crop");
-        Bitmap b = l.image;
-        RectF r = new RectF(0, 0, b.getWidth(), b.getHeight());
-        BoardView v = new BoardView(a, b);
-        int[] corner = {-1};
-        float[] last = new float[2], ratio = {0};
-        v.overlay = (c, m) -> {
-            RectF q = new RectF(r);
-            m.mapRect(q);
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(s.dp(2));
-            p.setColor(MainActivity.GREEN);
-            c.drawRect(q, p);
-            p.setStrokeWidth(1);
-            for (int i = 1; i < 3; i++) {
-                c.drawLine(q.left + q.width() * i / 3, q.top, q.left + q.width() * i / 3, q.bottom, p);
-                c.drawLine(q.left, q.top + q.height() * i / 3, q.right, q.top + q.height() * i / 3, p);
-            }
-            p.setStyle(Paint.Style.FILL);
-            for (float x : new float[]{q.left, q.right})
-                for (float y : new float[]{q.top, q.bottom}) c.drawCircle(x, y, s.dp(7), p);
-        };
-        v.touch = (action, x, y) -> {
-            if (action == MotionEvent.ACTION_DOWN) {
-                float reach = b.getWidth() * .15f;
-                corner[0] = -1;
-                for (int i = 0; i < 4; i++)
-                    if (Math.hypot(x - ((i & 1) == 0 ? r.left : r.right), y - (i < 2 ? r.top : r.bottom)) < reach) corner[0] = i;
-            } else if (action == MotionEvent.ACTION_MOVE) {
-                if (corner[0] < 0) {
-                    r.offset(Math.max(-r.left, Math.min(x - last[0], b.getWidth() - r.right)),
-                            Math.max(-r.top, Math.min(y - last[1], b.getHeight() - r.bottom)));
-                } else {
-                    boolean west = (corner[0] & 1) == 0, north = corner[0] < 2;
-                    float ox = west ? r.right : r.left, oy = north ? r.bottom : r.top;
-                    float w = Math.max(16, west ? ox - Math.max(0, x) : Math.min(b.getWidth(), x) - ox);
-                    float h = Math.max(16, north ? oy - Math.max(0, y) : Math.min(b.getHeight(), y) - oy);
-                    if (ratio[0] > 0) {
-                        if (w / h > ratio[0]) w = h * ratio[0];
-                        else h = w / ratio[0];
-                    }
-                    r.set(west ? ox - w : ox, north ? oy - h : oy, west ? ox : ox + w, north ? oy : oy + h);
-                }
-            }
-            last[0] = x;
-            last[1] = y;
-        };
-        s.work.addView(v);
-        float[] ratios = {0, 1, 16f / 9, 4f / 3, 3f / 2, 9f / 16, 3f / 4};
-        s.chips(new String[]{"Free", "1:1", "16:9", "4:3", "3:2", "9:16", "3:4"}, i -> {
-            ratio[0] = ratios[i];
-            float w = b.getWidth(), h = b.getHeight();
-            if (ratios[i] > 0) {
-                if (w / h > ratios[i]) w = h * ratios[i];
-                else h = w / ratios[i];
-            }
-            r.set((b.getWidth() - w) / 2, (b.getHeight() - h) / 2, (b.getWidth() + w) / 2, (b.getHeight() + h) / 2);
-            v.invalidate();
-        });
-        s.done = () -> {
-            int x = Math.max(0, (int) r.left), y = Math.max(0, (int) r.top);
-            a.replaceImage(l, Bitmap.createBitmap(b, x, y,
-                    Math.max(1, Math.min((int) r.width(), b.getWidth() - x)),
-                    Math.max(1, Math.min((int) r.height(), b.getHeight() - y))));
-        };
-        s.show();
+        CropScreen.open(a, l.image, cut -> a.replaceImage(l, cut));
     }
 
     // ---------- warp ----------
