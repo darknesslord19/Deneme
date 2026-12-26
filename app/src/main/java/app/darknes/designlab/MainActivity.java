@@ -1171,7 +1171,12 @@ public class MainActivity extends Activity {
         refresh();
     }
 
-    private LinearLayout body() { return (LinearLayout) ((ScrollView) panel.getChildAt(1)).getChildAt(0); }
+    /** The scrolling part of the open panel, wherever it sits under the heading. */
+    private LinearLayout body() {
+        for (int i = panel.getChildCount() - 1; i >= 0; i--)
+            if (panel.getChildAt(i) instanceof ScrollView) return (LinearLayout) ((ScrollView) panel.getChildAt(i)).getChildAt(0);
+        throw new IllegalStateException("no panel is open");
+    }
 
     private void slider(String label, int min, int max, int value, IntConsumer set) {
         body().addView(Ui.slider(this, label, min, max, value, v -> { set.accept(v); editor.invalidate(); }));
