@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 public class MainActivity extends Activity {
     static final String[] FONTS = {"sans-serif", "sans-serif-black", "sans-serif-condensed", "serif", "monospace", "cursive", "casual"};
     static final int CHECK = 0xFFDDDDDD;             // stands for "transparent" in thumbnails
-    static final int BG = 0xFFF8FBF3, BAR = 0xFFEDEFE6, GREEN = 0xFF46693F, LIGHT = 0xFFDAE7D1, INK = 0xFF22291F;
+    static int BG = 0xFFF8FBF3, BAR = 0xFFEDEFE6, GREEN = 0xFF46693F, LIGHT = 0xFFDAE7D1, INK = 0xFF22291F;
     static final int[] COLORS = {0xFF000000, 0xFFFFFFFF, 0xFFE60000, 0xFF0000EE, 0xFFF9C6CF, 0xFFA30F1F,
             0xFFD6005F, 0xFFF4B3CF, 0xFF7A0048, 0xFF8E12A8, 0xFF2E7D32, 0xFF33E89E};
     static final int[][] GRADIENTS = {{0xFF222222, 0xFFEEEEEE}, {0xFFC2255C, 0xFF3B1E6E}, {0xFFFFA000, 0xFFFFD43B},
@@ -47,6 +47,9 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Crash.watch(this);
+        Theme.apply(this);
+        Settings.language(this);
+        getTheme().applyStyle(new int[]{R.style.Green, R.style.Blue, R.style.Purple, R.style.Brick, R.style.Grey}[Theme.chosen(this)], true);
         d = getResources().getDisplayMetrics().density;
         Fonts.init(this);
         getWindow().setStatusBarColor(BAR);
@@ -155,6 +158,7 @@ public class MainActivity extends Activity {
             refresh();
         };
         stage.addView(editor, -1, -1);
+        applyGraphics();
         side = column();
         side.setBackground(round(BAR, 24));
         side.setPadding(dp(6), dp(6), dp(6), dp(6));
@@ -1759,23 +1763,37 @@ public class MainActivity extends Activity {
     // ---------- files ----------
 
     private void menu(View anchor) {
-        PopupMenu m = new PopupMenu(this, anchor);
-        m.getMenu().add("Kaydet / Paylaş").setOnMenuItemClickListener(i -> { Export.open(this); return true; });
-        m.getMenu().add("İkonlar").setOnMenuItemClickListener(i -> { IconScreen.open(this); return true; });
-        m.getMenu().add("Projelerim").setOnMenuItemClickListener(i -> { Library.open(this); return true; });
-        m.getMenu().add("Dosya aç (.design, .psd)").setOnMenuItemClickListener(i -> { openFile(); return true; });
-        m.getMenu().add("Adobe dosyası ekle").setOnMenuItemClickListener(i -> { pickFile(this::addAdobe); return true; });
-        m.getMenu().add("DesignLab klasörü").setOnMenuItemClickListener(i -> { chooseHome(); return true; });
-        m.getMenu().add("Tuval boyutu").setOnMenuItemClickListener(i -> { chooseSize(false); return true; });
-        m.getMenu().add("Katmanları grupla").setOnMenuItemClickListener(i -> { groupDialog(); return true; });
-        m.getMenu().add(T.t("New canvas")).setOnMenuItemClickListener(i -> { addCanvas(); return true; });
-        m.getMenu().add(T.t("Clear canvas")).setOnMenuItemClickListener(i -> {
-            new AlertDialog.Builder(this).setMessage(T.t("Remove all layers?"))
-                    .setPositiveButton(T.t("Remove"), (a, b) -> { page.snapshot(); page.layers.clear(); drop(); })
-                    .setNegativeButton("İptal", null).show();
-            return true;
-        });
-        m.show();
+        Settings.menu(this, anchor,
+                new String[]{"Kaydet / Paylaş", "İkonlar", "Projelerim", "Dosya aç (.design, .psd)", "Adobe dosyası ekle",
+                        "DesignLab klasörü", "Tuval boyutu", "Katmanları grupla", T.t("New canvas"), T.t("Clear canvas"), "Ayarlar"},
+                new String[]{"export-variant", "shape-outline", "folder-outline", "folder-open-outline", "file-import-outline",
+                        "folder-outline", "resize", "layers-outline", "plus-box-outline", "trash-can-outline", "cog-outline"},
+                new Runnable[]{() -> Export.open(this), () -> IconScreen.open(this), () -> Library.open(this), this::openFile,
+                        () -> pickFile(this::addAdobe), this::chooseHome, () -> chooseSize(false), this::groupDialog, this::addCanvas,
+                        () -> new AlertDialog.Builder(this).setMessage(T.t("Remove all layers?"))
+                                .setPositiveButton(T.t("Remove"), (a, b) -> { page.snapshot(); page.layers.clear(); drop(); })
+                                .setNegativeButton("İptal", null).show(),
+                        () -> Settings.open(this)});
+    }
+
+    ArrayList<Page> pages() { return pages; }
+
+    void applyGraphics() {
+        android.content.SharedPreferences p = Settings.box(this);
+        int mode = p.getInt("graphics", 0);
+        boolean safe = mode == 2 || mode == 0 && p.getBoolean("fell", false);
+        if (editor != null) editor.setLayerType(safe ? View.LAYER_TYPE_SOFTWARE : mode == 1 ? View.LAYER_TYPE_HARDWARE
+                : View.LAYER_TYPE_NONE, null);
+    }
+
+    @Override protected void onDestroy() {
+        Settings.gone();
+        super.onDestroy();
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        Settings.guard(this);
     }
 
     private void pick() { gallery(1); }
@@ -3132,6 +3150,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onStop() {
         super.onStop();
-        Store.save(this, pages);
+        Settings.stopped();
+        if (Settings.box(this).getBoolean("autosave", true) && !pages.isEmpty()) Store.save(this, pages);
     }
 }

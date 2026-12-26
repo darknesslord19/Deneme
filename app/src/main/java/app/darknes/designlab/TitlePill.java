@@ -12,7 +12,7 @@ final class TitlePill extends View {
     private static final float[] SIZES = {16f, 14.5f};          // sp; the longer name is a little smaller
     private static final long HOLD = 5000;
     private static final float LENGTH = 1.6f;                   // seconds one change takes
-    private static final int LIGHT = 0xFFC8F0BB, TINT = 0xFF96EB78;
+    static int LIGHT = 0xFFC8F0BB, TINT = 0xFF96EB78;
 
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG), paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Drawable logo;

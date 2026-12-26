@@ -8,7 +8,7 @@ final class T {
         {"3D Depth", "3D Derinlik"},
         {"Templates", "Şablonlar"},
         {"GIF Studio", "GIF Stüdyosu"},
-        {"AI Design", "YZ Tasarım"},
+        {"AI Design", "AI Tasarım"},
         {"Collage", "Kolaj"},
         {"Mosaic", "Mozaik"},
         {"Panorama", "Panorama"},
@@ -67,7 +67,7 @@ final class T {
         {"Darken", "Koyulaştır"},
         {"Deep stamp", "Derin baskı"},
         {"Delete", "Sil"},
-        {"Depth Blur needs the AI model", "Derinlik bulanıklığı için yapay zekâ modeli gerekir"},
+        {"Depth Blur needs the AI model", "Derinlik bulanıklığı için AI modeli gerekir"},
         {"Depth Blur", "Derinlik Bulanık"},
         {"Diagonal", "Çapraz"},
         {"Difference", "Fark"},
@@ -312,7 +312,10 @@ final class T {
     private static final HashMap<String, String> MAP = new HashMap<>();
     static { for (String[] w : WORDS) MAP.put(w[0], w[1]); }
 
+    static boolean english;
+
     static String t(String s) {
+        if (english) return s;
         String tr = MAP.get(s);
         return tr != null ? tr : s;
     }

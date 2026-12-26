@@ -20,6 +20,18 @@ import java.util.function.Consumer;
 final class Ai {
     /** Cut-out of the main subject, same size as the input. */
     static void subject(MainActivity a, Bitmap b, Consumer<Bitmap> done, Runnable failed) {
+        Models.Model own = Models.active(a);
+        if (own != null) {
+            Models.run(a, own, b, sure -> {
+                int w = b.getWidth(), h = b.getHeight();
+                int[] px = new int[w * h];
+                b.getPixels(px, 0, w, 0, 0, w, h);
+                for (int i = 0; i < px.length; i++)
+                    px[i] = (px[i] & 0xFFFFFF) | Math.round((px[i] >>> 24) * sure[i]) << 24;
+                done.accept(Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true));
+            }, why -> failed.run());
+            return;
+        }
         Bitmap in = b.getConfig() == Bitmap.Config.ARGB_8888 ? b : b.copy(Bitmap.Config.ARGB_8888, false);
         ready(a, client(new SubjectSegmenterOptions.Builder().enableForegroundBitmap().build()), seg ->
                 seg.process(InputImage.fromBitmap(in, 0))
@@ -32,6 +44,11 @@ final class Ai {
 
     /** How sure the model is that each pixel belongs to the subject, 0..1. */
     static void mask(MainActivity a, Bitmap b, Consumer<float[]> done, Consumer<String> failed) {
+        Models.Model own = Models.active(a);
+        if (own != null) {
+            Models.run(a, own, b, done, failed);
+            return;
+        }
         int n = b.getWidth() * b.getHeight();
         ready(a, client(new SubjectSegmenterOptions.Builder().enableForegroundConfidenceMask().build()), seg ->
                 seg.process(InputImage.fromBitmap(b, 0))
@@ -46,7 +63,7 @@ final class Ai {
                             if (most < .5f) failed.accept("Konu bulunamadı.");
                             else done.accept(out);
                         })
-                        .addOnFailureListener(e -> failed.accept("Yapay zekâ çalışmadı.")), failed);
+                        .addOnFailureListener(e -> failed.accept("AI çalışmadı.")), failed);
     }
 
     private static SubjectSegmenter client(SubjectSegmenterOptions options) { return SubjectSegmentation.getClient(options); }
@@ -61,7 +78,7 @@ final class Ai {
                         use.accept(seg);
                         return;
                     }
-                    a.toast("Yapay zekâ modeli indiriliyor (bir kereye mahsus, internet gerekir)…");
+                    a.toast("AI modeli indiriliyor (bir kereye mahsus, internet gerekir)…");
                     boolean[] once = {false};
                     InstallStatusListener[] listener = new InstallStatusListener[1];
                     listener[0] = update -> {

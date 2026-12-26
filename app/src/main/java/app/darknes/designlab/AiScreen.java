@@ -23,18 +23,17 @@ final class AiScreen {
             + "Layers are listed bottom first. Keep everything inside the canvas with good contrast. At most 25 layers.";
 
     static void open(MainActivity a) {
-        SharedPreferences p = a.getSharedPreferences("ai", Context.MODE_PRIVATE);
         LinearLayout box = Ui.column(a);
         int pad = Ui.dp(a, 20);
         box.setPadding(pad, pad / 2, pad, 0);
         EditText ask = field(a, box, "Ne tasarlayayım? (ör. yaz indirimi afişi)", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        new AlertDialog.Builder(a).setTitle("Yapay zekâ ile tasarla").setView(Ui.form(box))
+        new AlertDialog.Builder(a).setTitle("AI ile tasarla").setView(Ui.form(box))
                 .setPositiveButton("Oluştur", (d, w) -> {
                     String prompt = ask.getText().toString().trim();
-                    if (key(a).isEmpty()) settings(a);
-                    else if (!prompt.isEmpty()) run(a, p, prompt);
+                    if (Keys.key(a, Keys.active(a)).isEmpty()) Settings.keys(a);
+                    else if (!prompt.isEmpty()) run(a, prompt);
                 })
-                .setNeutralButton("Ayarlar", (d, w) -> settings(a))
+                .setNeutralButton("Anahtarlar", (d, w) -> Settings.keys(a))
                 .setNegativeButton("İptal", null).show();
     }
 
@@ -48,41 +47,11 @@ final class AiScreen {
         return e;
     }
 
-    private static java.io.File keyFile(Context c) { return new java.io.File(c.getNoBackupFilesDir(), "ai-key"); }
-
-    private static String key(Context c) {
-        try { return new String(java.nio.file.Files.readAllBytes(keyFile(c).toPath()), "UTF-8"); }
-        catch (Exception e) { return ""; }
-    }
-
-    private static void saveKey(MainActivity a, String key) {
-        try { java.nio.file.Files.write(keyFile(a).toPath(), key.getBytes("UTF-8")); }
-        catch (Exception e) { a.toast("Anahtar kaydedilemedi"); }
-    }
-
-    private static void settings(MainActivity a) {
-        SharedPreferences p = a.getSharedPreferences("ai", Context.MODE_PRIVATE);
-        LinearLayout box = Ui.column(a);
-        int pad = Ui.dp(a, 20);
-        box.setPadding(pad, pad / 2, pad, 0);
-        EditText url = field(a, box, "Adres (https://…)", p.getString("url", "https://api.anthropic.com/v1/messages"), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        EditText model = field(a, box, "Model adı", p.getString("model", ""), InputType.TYPE_CLASS_TEXT);
-        EditText key = field(a, box, "API anahtarı", key(a), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        TextView note = Ui.text(a, "Anthropic veya OpenAI uyumlu bir adres kullan. Anahtar yalnızca bu telefonda saklanır; kullanım ücreti kendi hesabına yazılır.", 12);
-        box.addView(note);
-        new AlertDialog.Builder(a).setTitle("Yapay zekâ ayarları").setView(Ui.form(box))
-                .setPositiveButton("Kaydet", (d, w) -> {
-                    saveKey(a, key.getText().toString().trim());
-                    p.edit().putString("url", url.getText().toString().trim())
-                            .putString("model", model.getText().toString().trim()).apply();
-                })
-                .setNegativeButton("İptal", null).show();
-    }
-
-    private static void run(MainActivity a, SharedPreferences p, String prompt) {
-        String address = p.getString("url", ""), model = p.getString("model", ""), key = key(a);
+    private static void run(MainActivity a, String prompt) {
+        Keys.Provider v = Keys.active(a);
+        String address = Keys.url(a, v), model = Keys.model(a, v), key = Keys.key(a, v);
         if (!address.startsWith("https://")) { a.toast("Adres https:// ile başlamalı"); return; }
-        a.toast("Tasarım isteniyor…");
+        a.toast(v.name + " tasarlıyor…");
         new Thread(() -> {
             try {
                 Page made = read(ask(address, model, key, prompt));

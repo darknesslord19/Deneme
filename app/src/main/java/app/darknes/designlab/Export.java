@@ -14,7 +14,7 @@ import java.util.ArrayList;
 
 /** Saving and sharing in every format. */
 final class Export {
-    private static final String[] NAMES = {"PNG", "JPG", "WebP", "GIF", "SVG", "PDF", "PSD", "Proje"};
+    static final String[] NAMES = {"PNG", "JPG", "WebP", "GIF", "SVG", "PDF", "PSD", "Proje"};
     private static final String[] ABOUT = {"Şeffaf", "Fotoğraf", "Küçük boyut", "Hareketli", "Vektör", "Baskı", "Katmanlı", ".design"};
     private static final String[] MARKS = {"image-outline", "camera-outline", "web", "animation-play-outline", "vector-curve",
             "file-pdf-box", "layers", "folder-zip"};
@@ -31,7 +31,7 @@ final class Export {
         s.noDone();
         s.fullList();
         Page page = a.current();
-        int[] o = {PNG, 1, 92, 0, 0};            // format, size, quality, transparent, gif motion
+        int[] o = {Settings.format(a), 1, 92, 0, 0};            // format, size, quality, transparent, gif motion
         int[] sizes = {Math.max(page.w, page.h), 2160, 4096};
         String[] sizeNames = {"Tuval", "Büyük", "En büyük"};
 

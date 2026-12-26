@@ -16,4 +16,9 @@
         <item name="android:colorAccent">#FF46693F</item>
         <item name="android:colorControlHighlight">#33467A3F</item>
     </style>
+    <style name="Green"><item name="android:colorAccent">#FF46693F</item><item name="android:colorPrimary">#FF46693F</item></style>
+    <style name="Blue"><item name="android:colorAccent">#FF17657F</item><item name="android:colorPrimary">#FF17657F</item></style>
+    <style name="Purple"><item name="android:colorAccent">#FF6750A4</item><item name="android:colorPrimary">#FF6750A4</item></style>
+    <style name="Brick"><item name="android:colorAccent">#FF9C4A32</item><item name="android:colorPrimary">#FF9C4A32</item></style>
+    <style name="Grey"><item name="android:colorAccent">#FF55585A</item><item name="android:colorPrimary">#FF55585A</item></style>
 </resources>

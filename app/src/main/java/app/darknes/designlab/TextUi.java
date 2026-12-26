@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 
 /** The lettering screens: tool dock, text editor, font browser and colour sheet. */
 final class TextUi {
-    static final int DEEP = 0xFF2F5D3A, INK = 0xFF18241B, GREY = 0xFF56645A, PAPER = 0xFFFBFCF8,
+    static int DEEP = 0xFF2F5D3A, INK = 0xFF18241B, GREY = 0xFF56645A, PAPER = 0xFFFBFCF8,
             SOFT = 0xFFEDF1E7, TILE = 0xFFF0F3EB, PICK = 0xFFDCEBD6, EDGE = 0xFFD5DCD0, GROUND = 0xFFE9EDE4;
 
     static final class Tool {

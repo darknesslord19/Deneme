@@ -37,6 +37,8 @@ final class Crash {
             return;
         }
         file.delete();
+        if (all.contains("too large") || all.contains("hwui") || all.contains("HardwareRenderer") || all.contains("RenderNode"))
+            Settings.box(a).edit().putBoolean("fell", true).apply();
         String text = all.length() > 4000 ? all.substring(0, 4000) : all;
         new AlertDialog.Builder(a).setTitle("Uygulama beklenmedik şekilde kapandı")
                 .setMessage(text)

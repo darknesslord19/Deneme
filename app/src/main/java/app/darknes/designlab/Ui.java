@@ -14,7 +14,7 @@ import java.util.function.IntConsumer;
 
 /** The controls shared by the editor and the tool screens. */
 final class Ui {
-    static final int BG = 0xFFF8FBF3, BAR = 0xFFEDEFE6, GREEN = 0xFF46693F, LIGHT = 0xFFDAE7D1,
+    static int BG = 0xFFF8FBF3, BAR = 0xFFEDEFE6, GREEN = 0xFF46693F, LIGHT = 0xFFDAE7D1,
             CHIP = 0xFFE4E8DE, LINE = 0xFFC3C9BC, EDGE = 0xFF747C6F, INK = 0xFF22291F, ACCENT = 0xFFC9F0BC;
     static final int[] COLORS = {0xFF31645B, 0xFF000000, 0xFFFFFFFF, 0xFFEA3323, 0xFFE0533F, 0xFFF7CFD4, 0xFFA92C24,
             0xFFD6005F, 0xFFF4B3CF, 0xFF7A0048, 0xFF8E12A8, 0xFF5B2AB0, 0xFF0000EE, 0xFF4A90E2, 0xFF33E89E,
