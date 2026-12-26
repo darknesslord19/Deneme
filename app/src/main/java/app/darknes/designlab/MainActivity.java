@@ -1748,17 +1748,25 @@ public class MainActivity extends Activity {
     private void pick() { gallery(1); }
 
     private void fontsChosen(int request, Intent data) {
-        int added = 0;
         if (request == 7 && data.getData() != null) {
             getContentResolver().takePersistableUriPermission(data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION);
             Fonts.setFolder(this, data.getData());
-            added = Fonts.scan(this);
-        } else if (request == 6 && data.getClipData() != null) {
-            for (int i = 0; i < data.getClipData().getItemCount(); i++)
-                if (Fonts.add(this, data.getClipData().getItemAt(i).getUri(), null)) added++;
-        } else if (data.getData() != null && Fonts.add(this, data.getData(), null)) added = 1;
-        toast(added > 0 ? added + " yazı tipi eklendi" : "Yeni .ttf / .otf bulunamadı");
-        if (editor.selected != null && editor.selected.shape.equals("text")) { closePanel(); fontPanel(editor.selected); }
+        }
+        toast("Yazı tipleri ekleniyor…");
+        new Thread(() -> {                          // copying a big folder must not freeze the screen
+            int added = 0;
+            if (request == 7) added = Fonts.scan(this);
+            else if (data.getClipData() != null) {
+                for (int i = 0; i < data.getClipData().getItemCount(); i++)
+                    if (Fonts.add(this, data.getClipData().getItemAt(i).getUri(), null)) added++;
+            } else if (data.getData() != null && Fonts.add(this, data.getData(), null)) added = 1;
+            int n = added;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                toast(n > 0 ? n + " yazı tipi eklendi" : "Yeni .ttf / .otf bulunamadı");
+                if (editor.selected != null && editor.selected.shape.equals("text")) { closePanel(); fontPanel(editor.selected); }
+            });
+        }).start();
     }
 
     /** Hands one or several chosen pictures to a tool. */
@@ -2646,51 +2654,7 @@ public class MainActivity extends Activity {
             Render.fit(l, size);
             editor.invalidate();
         }));
-        if (Fonts.scan(this) > 0) toast("Klasörden yeni yazı tipi eklendi");
-        HorizontalScrollView h = new HorizontalScrollView(this);
-        LinearLayout r = row();
-        for (String file : Fonts.names()) {
-            String key = Fonts.key(file);
-            TextView t = pill(Fonts.label(file), key.equals(l.font), () -> {
-                float size = textSize(l);
-                l.font = key;
-                l.glyphs = "";
-                l.fontName = "";
-                Render.fit(l, size);
-                editor.invalidate();
-            });
-            t.setTypeface(Fonts.face(key, false));
-            t.setTextSize(15);
-            r.addView(t);
-        }
-        for (String f : FONTS) {
-            TextView t = pill(f.replace("sans-serif", "sans"), false, () -> {
-                l.font = f;
-                l.glyphs = "";
-                l.fontName = "";
-                Render.fit(l, 100 * l.h / textHeight(l));
-                editor.invalidate();
-            });
-            t.setTypeface(Typeface.create(f, Typeface.BOLD));
-            r.addView(t);
-        }
-        for (String name : Glyphs.names(this)) {
-            TextView t = pill("★ " + name, name.equals(l.fontName), () -> {
-                float size = textSize(l);
-                Glyphs.use(this, name, l);
-                Render.fit(l, size);
-                editor.invalidate();
-            });
-            r.addView(t);
-        }
-        h.addView(r);
-        body.addView(h);
-        choices(body, new String[]{"+ Font dosyası", "Font klasörü seç", "Klasörü yenile"}, -1, i -> {
-            if (i == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
-                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 6);
-            else if (i == 1) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 7);
-            else { int n = Fonts.scan(this); toast(n + " yeni yazı tipi"); closePanel(); textPanel(); }
-        });
+        choices(body, new String[]{"Yazı tipi seç"}, -1, i -> fontPanel(l));
         Switch mirror = new Switch(this);
         mirror.setText("Yansıma");
         mirror.setChecked(l.reflection);

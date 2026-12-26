@@ -12,14 +12,18 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** The user's own .ttf/.otf files: imported one by one or read from a chosen folder, kept inside the app. */
 final class Fonts {
     static final String PREFIX = "file:";
-    private static final HashMap<String, Typeface> loaded = new HashMap<>();
+    /** Only the lately used faces are held, so a folder of thousands does not fill the memory. */
+    private static final Map<String, Typeface> loaded = Collections.synchronizedMap(new LinkedHashMap<String, Typeface>(64, .75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Typeface> eldest) { return size() > 120; }
+    });
     static File dir;
     static final String ASSET = "asset:";
     private static android.content.res.AssetManager assets;
@@ -33,7 +37,7 @@ final class Fonts {
     static List<String> names() {
         ArrayList<String> out = new ArrayList<>();
         String[] all = dir.list();
-        if (all != null) for (String s : all) out.add(s);
+        if (all != null) for (String s : all) if (isFont(s)) out.add(s);
         Collections.sort(out, String.CASE_INSENSITIVE_ORDER);
         return out;
     }
@@ -89,7 +93,7 @@ final class Fonts {
         }
         if (!isFont(name)) return false;
         name = name.replace('/', '_');
-        File to = new File(dir, name);
+        File to = new File(dir, name + ".part");     // listed only once it is whole and readable
         try (InputStream in = c.getContentResolver().openInputStream(uri); OutputStream out = new FileOutputStream(to)) {
             byte[] buf = new byte[16384];
             long all = 0;
@@ -102,7 +106,7 @@ final class Fonts {
             to.delete();
             return false;
         }
-        if (!readable(to)) { to.delete(); return false; }
+        if (!readable(to) || !to.renameTo(new File(dir, name))) { to.delete(); return false; }
         loaded.remove(key(name));
         return true;
     }
@@ -129,7 +133,7 @@ final class Fonts {
     }
 
     /** Takes in the fonts of the chosen folder that are not here yet. Returns how many were new. */
-    static int scan(Context c) {
+    static synchronized int scan(Context c) {
         Uri tree = folder(c);
         if (tree == null) return 0;
         int added = 0;

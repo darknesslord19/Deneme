@@ -347,7 +347,6 @@ final class TextUi {
     static void fontScreen(MainActivity a, Layer l, java.util.function.BiConsumer<String, Float> done) {
         Dialog d = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar);
         SharedPreferences prefs = a.getSharedPreferences("fontpicks", Context.MODE_PRIVATE);
-        Fonts.scan(a);
         LinearLayout root = Ui.column(a);
         root.setBackgroundColor(PAPER);
         root.setPadding(dp(a, 14), dp(a, 8), dp(a, 14), dp(a, 10));
@@ -389,10 +388,60 @@ final class TextUi {
         preview.run();
         root.addView(card, at(a, -1, 140, 0, 0, 10));
 
-        LinearLayout list = Ui.column(a);
+        // only the rows on screen are built, so a folder of thousands of fonts opens at once
+        ArrayList<String> rows = new ArrayList<>();
+        ListView list = new ListView(a);
+        list.setDivider(null);
+        list.setSelector(new android.graphics.drawable.ColorDrawable(0));
+        TextView none = label(a, "", 13, GREY, false);
+        none.setPadding(0, dp(a, 20), 0, 0);
+        none.setGravity(Gravity.CENTER_HORIZONTAL);
         Runnable[] fill = new Runnable[1];
+        BaseAdapter adapter = new BaseAdapter() {
+            @Override public int getCount() { return rows.size(); }
+            @Override public Object getItem(int i) { return rows.get(i); }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View old, ViewGroup parent) {
+                LinearLayout box = (LinearLayout) old;
+                if (box == null) {
+                    box = Ui.column(a);
+                    box.setPadding(0, 0, 0, dp(a, 6));
+                    LinearLayout row = Ui.row(a);
+                    row.setPadding(dp(a, 16), 0, 0, 0);
+                    LinearLayout words = Ui.column(a);
+                    TextView name = label(a, "", 21, INK, false);
+                    name.setSingleLine();
+                    words.addView(name);
+                    words.addView(label(a, "", 11, GREY, false));
+                    row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
+                    row.addView(button(a, "☆", 22, 0, DEEP, 14, () -> {}), new LinearLayout.LayoutParams(dp(a, 54), dp(a, 60)));
+                    box.addView(row, new LinearLayout.LayoutParams(-1, dp(a, 62)));
+                }
+                String key = rows.get(i), name = fontName(key);
+                LinearLayout row = (LinearLayout) box.getChildAt(0);
+                GradientDrawable back = Ui.round(a, key.equals(sel[0]) ? 0xFFE4F0DE : TILE, 16);
+                if (key.equals(sel[0])) back.setStroke(dp(a, 2), DEEP);
+                row.setBackground(back);
+                LinearLayout words = (LinearLayout) row.getChildAt(0);
+                TextView t = (TextView) words.getChildAt(0);
+                t.setText(name);
+                t.setTypeface(Fonts.face(key, false));
+                ((TextView) words.getChildAt(1)).setText(kind(name));
+                TextView star = (TextView) row.getChildAt(1);
+                star.setText(stored(prefs, "fav").contains(key) ? "★" : "☆");
+                star.setOnClickListener(v -> {
+                    List<String> f = stored(prefs, "fav");
+                    if (!f.remove(key)) f.add(key);
+                    prefs.edit().putString("fav", String.join("\n", f)).apply();
+                    fill[0].run();
+                });
+                row.setOnClickListener(v -> { sel[0] = key; preview.run(); notifyDataSetChanged(); });
+                return box;
+            }
+        };
+        list.setAdapter(adapter);
         fill[0] = () -> {
-            list.removeAllViews();
+            rows.clear();
             ArrayList<String> all = new ArrayList<>();
             if (view[0] != 3) {
                 for (String file : Fonts.builtIn()) all.add(Fonts.ASSET + file);
@@ -407,42 +456,15 @@ final class TextUi {
             }
             String[] cats = {"Tümü", "Modern", "Başlık", "Serif", "El yazısı", "Daktilo"};
             Locale tr = new Locale("tr", "TR");
-            int shown = 0;
             for (String key : all) {
                 String name = fontName(key);
                 if (view[0] == 1 && !fav.contains(key)) continue;
                 if (view[1] > 0 && !kind(name).equals(cats[view[1]])) continue;
-                if (!name.toLowerCase(tr).contains(query[0].toLowerCase(tr))) continue;
-                shown++;
-                boolean on = key.equals(sel[0]);
-                LinearLayout row = Ui.row(a);
-                GradientDrawable back = Ui.round(a, on ? 0xFFE4F0DE : TILE, 16);
-                if (on) back.setStroke(dp(a, 2), DEEP);
-                row.setBackground(back);
-                row.setPadding(dp(a, 16), 0, 0, 0);
-                LinearLayout words = Ui.column(a);
-                TextView t = label(a, name, 21, INK, false);
-                t.setTypeface(Fonts.face(key, false));
-                t.setSingleLine();
-                words.addView(t);
-                words.addView(label(a, kind(name), 11, GREY, false));
-                row.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
-                TextView star = button(a, fav.contains(key) ? "★" : "☆", 22, 0, DEEP, 14, () -> {
-                    List<String> f = stored(prefs, "fav");
-                    if (!f.remove(key)) f.add(key);
-                    prefs.edit().putString("fav", String.join("\n", f)).apply();
-                    fill[0].run();
-                });
-                row.addView(star, new LinearLayout.LayoutParams(dp(a, 54), dp(a, 60)));
-                row.setOnClickListener(v -> { sel[0] = key; preview.run(); fill[0].run(); });
-                list.addView(row, at(a, -1, 62, 0, 0, 6));
+                if (name.toLowerCase(tr).contains(query[0].toLowerCase(tr))) rows.add(key);
             }
-            if (shown == 0) {
-                TextView none = label(a, view[0] == 3 ? "Henüz font eklemedin. Üstteki “+ Font ekle” ile .ttf / .otf seç." : "Burada yazı tipi yok.", 13, GREY, false);
-                none.setPadding(0, dp(a, 20), 0, 0);
-                none.setGravity(Gravity.CENTER);
-                list.addView(none);
-            }
+            none.setText(view[0] == 3 ? "Henüz font eklemedin. Üstteki “+ Font ekle” ile .ttf / .otf seç." : "Burada yazı tipi yok.");
+            none.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
+            adapter.notifyDataSetChanged();
         };
 
         root.addView(segments(a, new String[]{"Tümü", "Favoriler", "Son", "Benim"}, 0, Color.WHITE, DEEP,
@@ -477,10 +499,12 @@ final class TextUi {
         }
         chips.addView(cr);
         root.addView(chips, at(a, -1, -2, 0, 0, 8));
-        ScrollView sv = new ScrollView(a);
-        sv.addView(list);
-        root.addView(sv, at(a, -1, 0, 1, 0, 4));
+        root.addView(none);
+        root.addView(list, at(a, -1, 0, 1, 0, 4));
         fill[0].run();
+        new Thread(() -> {                          // new files of the chosen folder, without holding the screen
+            if (Fonts.scan(a) > 0) a.runOnUiThread(() -> { if (d.isShowing()) fill[0].run(); });
+        }).start();
 
         float[] size = {a.textSize(l)};
         LinearLayout foot = Ui.row(a);
