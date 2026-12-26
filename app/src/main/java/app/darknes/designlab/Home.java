@@ -20,7 +20,7 @@ import java.util.Map;
  * there are taken in, edited pictures and projects are written there.
  */
 final class Home {
-    static final String FONTS = "Fontlar", BRUSHES = "Fırçalar", TEXTURES = "Dokular", PICTURES = "Resimler", PROJECTS = "Projeler";
+    static final String FONTS = "Fontlar", BRUSHES = "Fırçalar", TEXTURES = "Dokular", SHAPES = "Şekiller", PICTURES = "Resimler", PROJECTS = "Projeler";
 
     private static SharedPreferences box(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
 
@@ -35,7 +35,7 @@ final class Home {
             Uri root = DocumentsContract.buildDocumentUriUsingTree(tree, id);
             if (!id.substring(Math.max(id.lastIndexOf('/'), id.lastIndexOf(':')) + 1).equalsIgnoreCase("DesignLab"))
                 root = folder(r, root, "DesignLab");
-            for (String name : new String[]{FONTS, BRUSHES, TEXTURES, PICTURES, PROJECTS}) folder(r, root, name);
+            for (String name : new String[]{FONTS, BRUSHES, TEXTURES, SHAPES, PICTURES, PROJECTS}) folder(r, root, name);
             box(c).edit().putString("tree", tree.toString()).putString("root", DocumentsContract.getDocumentId(root)).apply();
             return true;
         } catch (Exception e) {
@@ -103,7 +103,7 @@ final class Home {
         if (!ready(c)) return 0;
         int added = 0;
         ContentResolver r = c.getContentResolver();
-        for (String where : new String[]{FONTS, BRUSHES, TEXTURES}) {
+        for (String where : new String[]{FONTS, BRUSHES, TEXTURES, SHAPES}) {
             try {
                 Uri dir = sub(c, where);
                 for (Map.Entry<String, String> e : list(r, dir).entrySet()) {
@@ -115,6 +115,9 @@ final class Home {
                         } else if (where.equals(BRUSHES)) {
                             if (Brushes.isBrush(name) && !Brushes.has(c, name))
                                 try (InputStream in = r.openInputStream(file)) { added += Brushes.add(c, in, name); }
+                        } else if (where.equals(SHAPES)) {
+                            if (Imports.is(name) && !Imports.has(c, name))
+                                try (InputStream in = r.openInputStream(file)) { Imports.add(c, in, name); added++; }
                         } else {
                             File to = new File(textures(c), name);
                             if (name.matches("(?i).+\\.(png|jpe?g|webp)") && !to.exists()) {

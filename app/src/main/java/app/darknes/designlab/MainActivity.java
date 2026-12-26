@@ -1285,7 +1285,7 @@ public class MainActivity extends Activity {
             if (LineShapes.is(kind)) l.fill = new int[]{INK};
             insert(l);
             shapePanel();
-        });
+        }, true);
     }
 
     /** The shape of the selected layer with an arrow that opens the library. */
@@ -1294,7 +1294,17 @@ public class MainActivity extends Activity {
         pick.setGravity(android.view.Gravity.CENTER);
         pick.setBackground(round(Ui.CHIP, 18));
         pick.setPadding(dp(6), dp(6), dp(10), dp(6));
-        View now = ShapeSheet.thumb(this, l.shape, .6f);
+        View now = !l.shape.equals("vector") ? ShapeSheet.thumb(this, l.shape, .6f) : new View(this) {
+            @Override protected void onDraw(Canvas c) {
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setColor(Ui.GREEN);
+                c.translate(getWidth() / 2f, getHeight() / 2f);
+                Layer small = l.copy();
+                small.w = getWidth() * .6f;
+                small.h = getHeight() * .6f;
+                c.drawPath(Render.outlineOf(small), p);
+            }
+        };
         now.setBackground(round(LIGHT, 14));
         pick.addView(now, dp(46), dp(46));
         TextView chevron = text("  ▾", 16);
@@ -1833,9 +1843,53 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    void addShapeFile(Uri uri, Runnable after) {
+        String found = null;
+        try (android.database.Cursor q = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (q != null && q.moveToFirst()) found = q.getString(0);
+        } catch (Exception ignored) {}
+        String name = found == null ? "şekil.eps" : found;
+        if (!Imports.is(name)) { toast("Bir .eps dosyası seç"); return; }
+        toast("Şekil okunuyor…");
+        new Thread(() -> {
+            String why = null;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                Imports.add(this, in, name);
+            } catch (java.io.IOException e) {
+                why = e.getMessage();
+            } catch (Exception | OutOfMemoryError e) {
+                why = "EPS okunamadı";
+            }
+            String problem = why;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                toast(problem == null ? "Şekil eklendi" : problem);
+                after.run();
+            });
+        }).start();
+    }
+
+    /** An imported shape from the Shapes sheet becomes a new layer. */
+    void insertImport(Imports.Item it) {
+        Layer l = new Layer();
+        float max = Math.min(page.w, page.h) * .7f;
+        l.w = it.aspect > 1 ? max / it.aspect : max;
+        l.h = l.w * it.aspect;
+        if (it.picture != null) {
+            l.shape = "square";
+            l.image = it.picture.copy(Bitmap.Config.ARGB_8888, true);
+        } else {
+            l.shape = "vector";
+            l.outline = it.outline;
+            l.fill = new int[]{it.color};
+        }
+        insert(l);
+        if (it.picture == null) shapePanel();
+    }
+
     void chooseHome() {
         new AlertDialog.Builder(this).setTitle("DesignLab klasörü")
-                .setMessage("Açılan ekranda \"DesignLab\" adında bir klasör oluşturup \"Bu klasörü kullan\" de. İçine Fontlar, Fırçalar, Dokular, Resimler ve Projeler klasörleri açılır.")
+                .setMessage("Açılan ekranda \"DesignLab\" adında bir klasör oluşturup \"Bu klasörü kullan\" de. İçine Fontlar, Fırçalar, Dokular, Şekiller, Resimler ve Projeler klasörleri açılır.")
                 .setPositiveButton("Seç", (d, i) -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 32))
                 .setNegativeButton("Sonra", null).show();
     }

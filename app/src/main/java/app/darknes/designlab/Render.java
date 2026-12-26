@@ -213,6 +213,16 @@ final class Render {
             Icons.path(l.outline).transform(m, p);
             return p;
         }
+        if (l.shape.equals("vector")) {                     // an imported shape, kept in the -1..1 box
+            Matrix m = new Matrix();
+            m.setScale(l.w / 2, l.h / 2);
+            Path p = new Path();
+            Path kept = SvgPath.parse(l.outline);
+            kept.setFillType(Path.FillType.EVEN_ODD);        // the outline has no overlapping parts, only holes
+            kept.transform(m, p);
+            p.setFillType(Path.FillType.EVEN_ODD);
+            return p;
+        }
         if (LineShapes.is(l.shape)) return LineShapes.path(l.shape, l.w, l.h, l.radius, l.thick, l.cells);
         if (!l.shape.equals("text")) return path(l.shape, l.w, l.h, l.radius);
         Path p = textPath(l);
