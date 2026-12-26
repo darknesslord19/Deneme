@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
     private View toolScroll;
     private FrameLayout stage;
     private ImageView undo, redo;
+    private LinearLayout head, textHead, dock, quick;
+    private java.util.ArrayList<TextUi.Tool> gathered;
     private String tab = "shapes", sideMode;
     private float d;
 
@@ -78,7 +80,7 @@ public class MainActivity extends Activity {
         LinearLayout root = column();
         root.setBackgroundColor(BG);
 
-        LinearLayout head = column();
+        head = column();
         head.setBackground(Ui.sheet(this, true));
         head.setPadding(dp(12), dp(6), dp(12), dp(8));
         LinearLayout top = row();
@@ -127,6 +129,8 @@ public class MainActivity extends Activity {
         sp.setMargins(dp(20), dp(6), dp(20), 0);
         head.addView(second, sp);
         root.addView(head);
+        buildTextHead();
+        root.addView(textHead);
 
         stage = new FrameLayout(this);
         editor = new EditorView(this, page);
@@ -150,6 +154,7 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams sideAt = new FrameLayout.LayoutParams(dp(196), -1, Gravity.START);
         sideAt.setMargins(dp(6), dp(12), 0, dp(12));
         stage.addView(side, sideAt);
+        buildQuick();
         root.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout foot = column();
@@ -157,6 +162,8 @@ public class MainActivity extends Activity {
         foot.setPadding(dp(8), dp(8), dp(8), dp(6));
         panel = column();
         foot.addView(panel);
+        dock = column();
+        foot.addView(dock);
         HorizontalScrollView scroll = new HorizontalScrollView(this);
         scroll.setHorizontalScrollBarEnabled(false);
         tools = row();
@@ -186,6 +193,17 @@ public class MainActivity extends Activity {
         toolScroll.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         tabs.setVisibility(panel.getChildCount() == 0 ? View.VISIBLE : View.GONE);
         if (l == null) groupedFor = null;
+        boolean lettering = l != null && editor.multi == null && l.image == null && l.shape.equals("text");
+        boolean docked = lettering && panel.getChildCount() == 0;
+        head.setVisibility(lettering ? View.GONE : View.VISIBLE);
+        textHead.setVisibility(lettering ? View.VISIBLE : View.GONE);
+        dock.setVisibility(docked ? View.VISIBLE : View.GONE);
+        quick.setVisibility(docked ? View.VISIBLE : View.GONE);
+        if (lettering) {
+            toolScroll.setVisibility(View.GONE);
+            tabs.setVisibility(View.GONE);
+            ((TextView) ((LinearLayout) textHead.getChildAt(1)).getChildAt(1)).setText(page.w + " × " + page.h);
+        }
         if (editor.multi != null) multiTools();
         else if (l != null) {
             boolean picture = l.image != null, words = !picture && l.shape.equals("text");
@@ -194,7 +212,18 @@ public class MainActivity extends Activity {
                 groupedFor = l;
                 if (words) tab = "text";
             }
-            if (words) textTools(l);
+            if (words) {
+                gathered = new java.util.ArrayList<>();
+                textTools(l);
+                if (panel.getChildCount() == 0)
+                    TextUi.dock(this, dock, l, gathered, () -> fontPanel(l), by -> {
+                        page.snapshot();
+                        l.w = (l.w - l.padL - l.padR) * by + l.padL + l.padR;
+                        l.h = (l.h - l.padT - l.padB) * by + l.padT + l.padB;
+                        redraw();
+                    });
+                gathered = null;
+            }
             else switch (group) {
                 case "":
                     if (!picture && l.device.isEmpty()) {
@@ -378,7 +407,7 @@ public class MainActivity extends Activity {
 
     /** Everything that can be done to the chosen words, in one row. */
     private void textTools(Layer l) {
-        tool("roller", "Stil", () -> styleSheet(l));
+        tool("roller", "Stil galerisi", () -> styleSheet(l));
         tool("edit", "Düzenle", () -> editText(l));
         tool("trash", "Sil", this::remove);
         tool("text", "Yazı tipi", () -> fontPanel(l));
@@ -409,7 +438,7 @@ public class MainActivity extends Activity {
         tool("cutfold", "Kes ve katla", () -> Workshop.cutFold(this, l));
         tool("weave", "Harfleri dokuma", () -> later("Harfleri dokuma"));
         tool("mockup", "Maket", () -> Workshop.mockup(this, l));
-        tool("sticker", "Stil", () -> biuPanel(l));
+        tool("sticker", "Kalın / İtalik", () -> biuPanel(l));
         tool("transform", "Dönüştür", () -> transformPanel(l));
         tool("charstyle", "Karakter stilleri", () -> charPanel(l));
         tool("curve", "Eğri", () -> curvePanel(l));
@@ -901,51 +930,19 @@ public class MainActivity extends Activity {
         });
     }
 
-    private int fontTab = 0;
-
     private void fontPanel(Layer l) {
-        LinearLayout body = open("Yazı tipi");
-        if (Fonts.scan(this) > 0) toast("Klasörden yeni yazı tipi eklendi");
-        LinearLayout list = column();
-        TextView[] last = {null};
-        Runnable fill = () -> {
-            list.removeAllViews();
-            ArrayList<String> keys = new ArrayList<>(), labels = new ArrayList<>();
-            if (fontTab == 0) {
-                for (String file : Fonts.builtIn()) { keys.add(Fonts.ASSET + file); labels.add(Fonts.label(file)); }
-                for (String sys : new String[]{"sans-serif", "sans-serif-condensed", "serif", "monospace", "cursive", "casual"}) { keys.add(sys); labels.add("Sistem " + sys.replace("sans-serif", "düz")); }
-            } else for (String file : Fonts.names()) { keys.add(Fonts.key(file)); labels.add(Fonts.label(file)); }
-            if (keys.isEmpty()) list.addView(text("Henüz yazı tipi eklemedin. Aşağıdan .ttf / .otf dosyası ya da klasör seç.", 13));
-            LinearLayout r = null;
-            for (int i = 0; i < keys.size(); i++) {
-                if (i % 2 == 0) { r = row(); list.addView(r); }
-                String key = keys.get(i);
-                TextView[] t = new TextView[1];
-                t[0] = pill(labels.get(i), key.equals(l.font), () -> {
-                    refit(l, () -> { l.font = key; l.glyphs = ""; l.fontName = ""; });
-                    if (last[0] != null) last[0].setBackground(outline(BAR, 14));
-                    t[0].setBackground(round(LIGHT, 14));
-                    last[0] = t[0];
-                    editor.invalidate();
-                });
-                t[0].setTypeface(Fonts.face(key, false));
-                t[0].setTextSize(16);
-                t[0].setGravity(Gravity.CENTER);
-                t[0].setSingleLine();
-                if (key.equals(l.font)) last[0] = t[0];
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-                p.setMargins(dp(3), dp(3), dp(3), dp(3));
-                r.addView(t[0], p);
+        TextUi.fontScreen(this, l, (font, size) -> {
+            page.snapshot();
+            float before = textSize(l);
+            refit(l, () -> { l.font = font; l.glyphs = ""; l.fontName = ""; });
+            float by = size / Math.max(1, before);
+            if (Math.abs(by - 1) > .02f) {
+                l.w = (l.w - l.padL - l.padR) * by + l.padL + l.padR;
+                l.h = (l.h - l.padT - l.padB) * by + l.padT + l.padB;
             }
-        };
-        choices(body, new String[]{"Yazı tipleri", "Yazı Tiplerim"}, fontTab, i -> { fontTab = i; fill.run(); });
-        choices(body, new String[]{"+ Font dosyası", "Font klasörü seç"}, -1, i -> {
-            if (i == 0) startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
-                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 6);
-            else startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 7);
+            refresh();
+            redraw();
         });
-        body.addView(list);
-        fill.run();
     }
 
     /** Side of the lines, how wide they may be and how far apart. */
@@ -989,6 +986,10 @@ public class MainActivity extends Activity {
     }
 
     private void tool(String icon, String label, Runnable action) {
+        if (gathered != null) {
+            gathered.add(new TextUi.Tool(icon, label, action));
+            return;
+        }
         LinearLayout v = column();
         v.setGravity(Gravity.CENTER_HORIZONTAL);
         ImageView i = icon(icon);
@@ -1052,6 +1053,8 @@ public class MainActivity extends Activity {
         panel.addView(head);
         toolScroll.setVisibility(View.GONE);
         tabs.setVisibility(View.GONE);
+        dock.setVisibility(View.GONE);
+        quick.setVisibility(View.GONE);
         // as tall as its content, and scrolls only past the limit
         ScrollView sv = new ScrollView(this) {
             @Override protected void onMeasure(int w, int h) {
@@ -1085,9 +1088,14 @@ public class MainActivity extends Activity {
 
     /** Fill colour at once; outline-only shapes get their line coloured. */
     private void colourPanel(Layer l) {
-        open("Renk");
+        LinearLayout body = open("Renk");
         boolean hollow = (l.fill[0] >>> 24) == 0 && l.fill.length == 1 && l.strokeWidth > 0;
-        swatches("", hollow ? l.stroke : l.fill, true, c -> { if (hollow) l.stroke = c; else l.fill = c; });
+        TextUi.colours(this, body, hollow ? l.stroke : l.fill, c -> {
+            if (hollow) l.stroke = c;
+            else l.fill = c;
+            editor.invalidate();
+        }, () -> texturePanel(l));
+        slider("Opaklık", 0, 100, l.opacity, v -> l.opacity = v);
     }
 
     private void shapePanel() {
@@ -1590,7 +1598,7 @@ public class MainActivity extends Activity {
                 if (Fonts.add(this, data.getClipData().getItemAt(i).getUri(), null)) added++;
         } else if (data.getData() != null && Fonts.add(this, data.getData(), null)) added = 1;
         toast(added > 0 ? added + " yazı tipi eklendi" : "Yeni .ttf / .otf bulunamadı");
-        if (editor.selected != null && editor.selected.shape.equals("text")) { closePanel(); fontTab = 1; fontPanel(editor.selected); }
+        if (editor.selected != null && editor.selected.shape.equals("text")) { closePanel(); fontPanel(editor.selected); }
     }
 
     /** Hands one or several chosen pictures to a tool. */
@@ -2124,38 +2132,95 @@ public class MainActivity extends Activity {
     // ---------- text, stickers, shared by the tool screens ----------
 
     private void editText(Layer old) {
-        EditText input = new EditText(this);
-        input.setHint("Bir şeyler yaz");
-        input.setMinLines(3);
-        input.setGravity(Gravity.TOP | Gravity.START);
-        if (old != null) input.setText(old.text);
-        boolean[] thenFont = {false};
-        AlertDialog box = new AlertDialog.Builder(this).setTitle("Düzenle").setView(Ui.form(input))
-                .setPositiveButton("Tamam", (a, b) -> {
-                    String t = input.getText().toString();
-                    if (t.trim().isEmpty()) return;
-                    if (old == null) addText(t);
-                    else {
-                        page.snapshot();
-                        refit(old, () -> {
-                            old.text = t;
-                            if (old.wrap == 0) old.wrap = WRAP;
-                        });
-                        float fits = Math.min(1, Math.min(page.w * .96f / old.w, page.h * .96f / old.h));
-                        old.w *= fits;                       // longer words must not run off the canvas
-                        old.h *= fits;
-                        old.cx = Math.max(old.w / 2, Math.min(page.w - old.w / 2, old.cx));
-                        old.cy = Math.max(old.h / 2, Math.min(page.h - old.h / 2, old.cy));
-                        redraw();
-                    }
-                    if (thenFont[0] && editor.selected != null) fontPanel(editor.selected);
-                })
-                .setNeutralButton("Yazı tipi", null)
-                .setNegativeButton("İptal", null).show();
-        box.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
-            thenFont[0] = true;
-            box.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
-        });
+        TextUi.editor(this, old, t -> {
+            if (old == null) { addText(t); return; }
+            page.snapshot();
+            refit(old, () -> {
+                old.text = t;
+                if (old.wrap == 0) old.wrap = WRAP;
+            });
+            float fits = Math.min(1, Math.min(page.w * .96f / old.w, page.h * .96f / old.h));
+            old.w *= fits;                       // longer words must not run off the canvas
+            old.h *= fits;
+            old.cx = Math.max(old.w / 2, Math.min(page.w - old.w / 2, old.cx));
+            old.cy = Math.max(old.h / 2, Math.min(page.h - old.h / 2, old.cy));
+            editor.selected = old;
+            refresh();
+            redraw();
+        }, side -> {
+            page.snapshot();
+            refit(old, () -> {
+                old.justify = side < 0;
+                if (side >= 0) old.align = side;
+            });
+            redraw();
+        }, () -> { if (editor.selected != null) fontPanel(editor.selected); });
+    }
+
+    private void buildTextHead() {
+        textHead = row();
+        textHead.setPadding(dp(12), dp(8), dp(12), dp(8));
+        textHead.addView(headButton("‹", TextUi.PAPER, TextUi.INK, 26, this::drop), dp(46), dp(46));
+        LinearLayout names = column();
+        names.addView(text("Yazı katmanı", 15));
+        names.addView(text("", 12));
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1);
+        np.leftMargin = dp(10);
+        textHead.addView(names, np);
+        String[] icons = {"undo", "redo"};
+        for (int i = 0; i < 2; i++) {
+            final boolean back = i == 0;
+            ImageView b = icon(icons[i]);
+            b.setPadding(dp(12), dp(12), dp(12), dp(12));
+            b.setBackground(round(TextUi.PAPER, 14));
+            b.setOnClickListener(v -> {                     // the same layer stays chosen
+                int at = page.layers.indexOf(editor.selected);
+                panel.removeAllViews();
+                if (back) page.undo();
+                else page.redo();
+                editor.selected = at >= 0 && at < page.layers.size() ? page.layers.get(at) : null;
+                refresh();
+                redraw();
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(46), dp(46));
+            p.rightMargin = dp(8);
+            textHead.addView(b, p);
+        }
+        textHead.addView(headButton("Bitti", TextUi.DEEP, 0xFFFFFFFF, 14, this::drop), -2, dp(46));
+        textHead.setVisibility(View.GONE);
+    }
+
+    private TextView headButton(String label, int back, int ink, int size, Runnable run) {
+        TextView t = text(label, size);
+        t.setTextColor(ink);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(dp(16), 0, dp(16), 0);
+        t.setBackground(round(back, 14));
+        t.setOnClickListener(v -> run.run());
+        return t;
+    }
+
+    /** The small dark bar over the canvas while lettering. */
+    private void buildQuick() {
+        quick = row();
+        quick.setBackground(round(TextUi.INK, 16));
+        quick.setPadding(dp(4), dp(4), dp(4), dp(4));
+        String[] names = {"Metin", "Kopyala", "Katman", "Sil"};
+        for (int i = 0; i < names.length; i++) {
+            final int k = i;
+            quick.addView(headButton(names[i], TextUi.INK, i == 3 ? 0xFFFFB4A8 : 0xFFFFFFFF, 13, () -> {
+                Layer l = editor.selected;
+                if (l == null) return;
+                if (k == 0) editText(l);
+                else if (k == 1) { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); }
+                else if (k == 2) toggleSide("layers");
+                else remove();
+            }), -2, dp(42));
+        }
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        p.bottomMargin = dp(10);
+        quick.setVisibility(View.GONE);
+        stage.addView(quick, p);
     }
 
     float textSize(Layer l) { return 100 * Math.max(1, l.h - l.padT - l.padB) / textHeight(l); }

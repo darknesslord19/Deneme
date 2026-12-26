@@ -204,14 +204,14 @@ final class Ui {
     static Consumer<IntConsumer> eyedropper;
 
     /** Colours the user picked, newest first; long press removes one. */
-    private static java.util.List<Integer> kept(Context c) {
+    static java.util.List<Integer> kept(Context c) {
         java.util.ArrayList<Integer> out = new java.util.ArrayList<>();
         for (String x : c.getSharedPreferences("colours", Context.MODE_PRIVATE).getString("kept", "").split(","))
             if (!x.isEmpty()) out.add((int) Long.parseLong(x, 16));
         return out;
     }
 
-    private static void keep(Context c, int colour, boolean add) {
+    static void keep(Context c, int colour, boolean add) {
         java.util.List<Integer> all = kept(c);
         all.remove((Integer) colour);
         if (add) all.add(0, colour);

@@ -67,7 +67,7 @@ final class EditorView extends View {
             return;
         }
         if (selected == null) return;
-        float x = sx(selected.cx), y = sy(selected.cy), w = selected.w * scale / 2, h = selected.h * scale / 2;
+        float x = sx(selected.cx), y = sy(selected.cy), w = selected.w * scale / 2 + pad(), h = selected.h * scale / 2 + pad();
         if (moving) guides(c, x, y, w, h, wide, tall);
         c.save();
         c.rotate(selected.angle, x, y);
@@ -123,13 +123,15 @@ final class EditorView extends View {
         return true;
     }
 
+    private float pad() { return selected.shape.equals("text") ? 10 * d : 0; }
+
     /** Which handle is under the finger, worked out in the layer's own rotated frame. */
     private int handleAt(float px, float py) {
         if (selected == null || selected.locked) return 0;
         double a = Math.toRadians(-selected.angle);
         float dx = px - sx(selected.cx), dy = py - sy(selected.cy);
         float x = (float) (dx * Math.cos(a) - dy * Math.sin(a)), y = (float) (dx * Math.sin(a) + dy * Math.cos(a));
-        float w = selected.w * scale / 2, h = selected.h * scale / 2;
+        float w = selected.w * scale / 2 + pad(), h = selected.h * scale / 2 + pad();
         if (Math.hypot(x, y - h - 22 * d) < 18 * d) return 4;
         // the inner part of the box (and all of a tiny one) always moves the layer
         if (Math.abs(x) < Math.max(w - 14 * d, w * .65f) && Math.abs(y) < Math.max(h - 14 * d, h * .65f)) return 0;
