@@ -4,16 +4,22 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.SharedPreferences;
 import android.graphics.*;
-import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.LruCache;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 
-/** The gallery of ready lettering styles, drawn with the same renderer as the canvas, and "Stillerim". */
+/** The gallery of ready lettering styles, drawn with the same renderer as the canvas, and "Stillerim". The ready ones are in {@link Styles}. */
 final class StyleSheet {
     /** One look. Sizes are for letters of text size 100. */
     static final class Look {
@@ -22,6 +28,11 @@ final class StyleSheet {
         int strokePos, shadowColor = 0xFF000000, shadowClear = 30, glowColor = 0xFFFFE066, glowPower = 2, slant;
         boolean shadow;
         String font = "sans-serif-black";
+        float drop, track;
+        int dropAngle = 45, side;
+        boolean mirror;
+        String word = "SAMPLE";                 // what the card shows
+        int ground;
 
         Look fill(int a) { fill = new int[]{a}; return this; }
         Look fill(int a, int b, int kind) { fill = new int[]{a, b, kind}; return this; }
@@ -35,48 +46,52 @@ final class StyleSheet {
         Look lean(int s) { slant = s; return this; }
     }
 
-    private static final String[] TABS = {"Stillerim", "3D", "Metalik", "Neon", "Gradyan", "Kontur", "Retro", "Gölge"};
-    private static int last = 1;
+    private static int last = 0;                        // 0 the ready styles, 1 the user's own
+    private static Look[] ready;
 
     private static Look look() { return new Look(); }
 
-    static Look[] looks(int tab) {
-        ArrayList<Look> out = new ArrayList<>();
-        if (tab == 1) {                                                   // 3D
-            int[][] c = {{0xFFFFFFFF, 0xFF4FC3F7, 0xFF0D47A1}, {0xFFFFF176, 0xFFFF8F00, 0xFF6D2E00}, {0xFFFF8A80, 0xFFD50000, 0xFF4E0000},
-                    {0xFFF8BBD0, 0xFFE91E63, 0xFF560027}, {0xFFCCFF90, 0xFF2E7D32, 0xFF0B2E0D}, {0xFFE1BEE7, 0xFF7B1FA2, 0xFF22004A}};
-            for (int[] k : c) out.add(look().fill(k[0], k[1], 1).line(k[2], 3).deep(16).raised(4).shade(10, 16, 14, 0xFF000000, 45));
-            for (int[] k : c) out.add(look().fill(0xFFFFFFFF).line(k[2], 2).deep(20).face("sans-serif-condensed").lean(12).shade(14, 14, 6, k[1], 20));
-        } else if (tab == 2) {                                            // metal
-            int[][] c = {{0xFFFFF3B0, 0xFFB8860B, 0xFF4A3200}, {0xFFFFFFFF, 0xFF7D8792, 0xFF20262E}, {0xFFFFD6C2, 0xFFB45F3C, 0xFF45190A},
-                    {0xFFD6F4FF, 0xFF2979B8, 0xFF062A45}, {0xFFFFCDD2, 0xFFB3122B, 0xFF3B0009}, {0xFFD9FFE3, 0xFF2E8B57, 0xFF06301A}};
-            for (int[] k : c) out.add(look().fill(k[0], k[1], 7).line(k[2], 2).deep(8).raised(7).shade(0, 10, 10, 0xFF000000, 45));
-            for (int[] k : c) out.add(look().fill(k[1], k[0], 7).line(k[0], 2).raised(10).face("serif").shade(6, 8, 6, 0xFF000000, 35));
-        } else if (tab == 3) {                                            // neon
-            int[] c = {0xFFFF2EC4, 0xFF00E5FF, 0xFF76FF03, 0xFFFF6D00, 0xFFB388FF, 0xFFFF1744};
-            for (int k : c) out.add(look().fill(0xFFFFFFFF).line(k, 2).glow(16, k, 4).face("sans-serif"));
-            for (int k : c) out.add(look().fill(0x00FFFFFF).line(k, 4).glow(12, k, 3).face("cursive"));
-        } else if (tab == 4) {                                            // gradient
-            int[][] c = {{0xFFFF5E7E, 0xFFFFD27A}, {0xFF7F5CFF, 0xFF00D4FF}, {0xFF00C853, 0xFFD4FF3F}, {0xFFFF1744, 0xFFAA00FF},
-                    {0xFFFFEA00, 0xFFFF3D00}, {0xFF00E5FF, 0xFF1565C0}};
-            for (int[] k : c) out.add(look().fill(k[0], k[1], 1).shade(0, 6, 10, 0xFF000000, 50));
-            for (int[] k : c) out.add(look().fill(k[0], k[1], 0).line(0xFFFFFFFF, 6).lean(10).shade(4, 8, 8, 0xFF000000, 45));
-        } else if (tab == 5) {                                            // outlines
-            int[][] c = {{0xFFFFFFFF, 0xFF111111}, {0xFFFFE600, 0xFF111111}, {0xFF111111, 0xFFFFFFFF}, {0xFFFF5252, 0xFFFFFFFF},
-                    {0xFF18FFFF, 0xFF0D1B5E}, {0xFFFFFFFF, 0xFFD81B60}};
-            for (int[] k : c) out.add(look().fill(k[0]).line(k[1], 9).shade(6, 8, 0, 0xFF000000, 30));
-            for (int[] k : c) out.add(look().fill(0x00FFFFFF).line(k[0] == 0xFF111111 ? k[1] : k[0], 3).face("sans-serif"));
-        } else if (tab == 6) {                                            // retro
-            int[][] c = {{0xFFFFD166, 0xFF8A2B0E, 0xFFEF476F}, {0xFFFFF4E0, 0xFF1D3557, 0xFFE63946}, {0xFF8EECF5, 0xFF3A0CA3, 0xFFF72585},
-                    {0xFFF4A261, 0xFF264653, 0xFF2A9D8F}, {0xFFE9F5DB, 0xFF386641, 0xFFBC4749}, {0xFFFFAFCC, 0xFF5A189A, 0xFF48BFE3}};
-            for (int[] k : c) out.add(look().fill(k[0]).line(k[1], 4).shade(12, 12, 0, k[2], 0));
-            for (int[] k : c) out.add(look().fill(k[0], k[2], 7).line(k[1], 4).deep(10).face("serif").lean(8));
-        } else {                                                          // shadows and engraving
-            int[] c = {0xFFFFFFFF, 0xFFFFEB3B, 0xFFFF7043, 0xFF4DD0E1, 0xFFAED581, 0xFFCE93D8};
-            for (int k : c) out.add(look().fill(k).shade(12, 14, 4, 0xFF000000, 25));
-            for (int k : c) out.add(look().fill(k).sunk(16).shade(0, 4, 18, 0xFF000000, 30).face("serif"));
+    /** The ready styles, built once from the recipes in {@link Styles}. */
+    static Look[] looks() {
+        if (ready == null) {
+            ready = new Look[Styles.ALL.length];
+            for (int i = 0; i < ready.length; i++) ready[i] = parse(Styles.ALL[i]);
         }
-        return out.toArray(new Look[0]);
+        return ready;
+    }
+
+    private static int hex(String s) {
+        long v = Long.parseLong(s, 16);
+        return s.length() > 6 ? (int) v : (int) (0xFF000000L | v);
+    }
+
+    /** "word|font|ground|effects", effects as letter=values separated by spaces; see {@link Styles}. */
+    private static Look parse(String recipe) {
+        String[] part = recipe.split("\\|");
+        Look s = look();
+        s.word = part[0];
+        s.font = Styles.font(part[1]);
+        s.ground = Integer.parseInt(part[2]);
+        for (String token : part[3].trim().split(" +")) {
+            char key = token.charAt(0);
+            String[] v = token.length() > 2 ? token.substring(2).split(",") : new String[0];
+            switch (key) {
+                case 'f': s.fill = v.length == 1 ? new int[]{hex(v[0])} : new int[]{hex(v[0]), hex(v[1]), Integer.parseInt(v[2])}; break;
+                case 'o': s.fill = new int[]{0x00FFFFFF}; break;
+                case 'l': s.stroke = new int[]{hex(v[0])}; s.strokeWidth = Float.parseFloat(v[1]); break;
+                case 'd': s.depth = Float.parseFloat(v[0]); s.side = hex(v[1]); break;
+                case 's': s.shade(Float.parseFloat(v[0]), Float.parseFloat(v[1]), Float.parseFloat(v[2]), hex(v[3]), Integer.parseInt(v[4])); break;
+                case 'g': s.glow(Float.parseFloat(v[0]), hex(v[1]), Integer.parseInt(v[2])); break;
+                case 'b': s.bevel = Float.parseFloat(v[0]); break;
+                case 'i': s.inner = Float.parseFloat(v[0]); break;
+                case 'k': s.slant = Integer.parseInt(v[0]); break;
+                case 't': s.track = Float.parseFloat(v[0]); break;
+                case 'x': s.drop = Float.parseFloat(v[0]); s.dropAngle = Integer.parseInt(v[1]); s.shadowColor = hex(v[2]); break;
+                case 'm': s.mirror = true; break;
+                default: throw new IllegalArgumentException(recipe);
+            }
+        }
+        return s;
     }
 
     /** Puts the look on a text layer; size is the layer's text size, so effects grow with the letters. */
@@ -100,6 +115,12 @@ final class StyleSheet {
         l.bevel = Math.round(s.bevel * k);
         l.inner = Math.round(s.inner * k);
         l.slant = s.slant;
+        l.side = s.side;
+        l.track = Math.round(s.track);
+        l.drop3d = Math.round(s.drop * k);
+        l.drop3dAngle = s.dropAngle;
+        l.reflection = s.mirror;
+        if (s.mirror) { l.mirrorGap = 0; l.mirrorAlpha = 45; l.mirrorLength = 40; }
         if (!l.font.startsWith(Fonts.PREFIX)) l.font = s.font;            // the user's own font stays
     }
 
@@ -139,7 +160,8 @@ final class StyleSheet {
                 .put("shadow", l.shadow).put("sc", l.shadowColor).put("st", l.shadowClear).put("blur", l.blur * k)
                 .put("dx", l.dx * k).put("dy", l.dy * k).put("glow", l.glow * k).put("gc", l.glowColor).put("gp", l.glowPower)
                 .put("depth", l.depth * k).put("bevel", l.bevel * k).put("inner", l.inner * k)
-                .put("slant", l.slant).put("font", l.font).put("pos", l.strokePos);
+                .put("slant", l.slant).put("font", l.font).put("pos", l.strokePos)
+                .put("side", l.side).put("track", l.track).put("drop", l.drop3d * k).put("da", l.drop3dAngle).put("mirror", l.reflection);
         return o;
     }
 
@@ -161,41 +183,42 @@ final class StyleSheet {
         s.bevel = (float) o.optDouble("bevel", 0);
         s.inner = (float) o.optDouble("inner", 0);
         s.slant = o.optInt("slant");
+        s.side = o.optInt("side");
+        s.track = (float) o.optDouble("track", 0);
+        s.drop = (float) o.optDouble("drop", 0);
+        s.dropAngle = o.optInt("da", 45);
+        s.mirror = o.optBoolean("mirror");
         s.font = o.optString("font", "sans-serif");
         return s;
     }
 
     // ---------- the sheet ----------
 
-    /** A pill with a sample word in the look, on a ground that lets it show. */
-    private static View card(MainActivity a, Look s) {
-        return new View(a) {
-            private Bitmap cache;
+    /** Grounds of the cards, top and bottom colour. */
+    private static final int[][] GROUNDS = {
+            {0xFF1D2743, 0xFF0A0E1C}, {0xFF46301F, 0xFF180E07}, {0xFF27451F, 0xFF0C1807}, {0xFF1D3D40, 0xFF081718}, {0xFF2A1D45, 0xFF0D0718},
+            {0xFF45203A, 0xFF18060F}, {0xFF45451D, 0xFF161607}, {0xFFE1E5FA, 0xFFAEB8E6}, {0xFFF1E3FB, 0xFFC9ADE6}, {0xFFFDE5E2, 0xFFE4B4B0},
+            {0xFFFCF3E3, 0xFFE3D0AC}, {0xFFE3F6FC, 0xFFADD4E6}, {0xFFE4FBF8, 0xFFABE4DF}, {0xFFF0FBE4, 0xFFCBE5AC}, {0xFFFBE3F6, 0xFFE6ADD2}};
 
-            @Override protected void onDraw(Canvas c) {
-                int w = getWidth(), h = getHeight();
-                if (cache == null) {
-                    cache = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                    Canvas in = new Canvas(cache);
-                    int face = s.fill[0] >>> 24 == 0 ? s.stroke[0] : s.fill[0];
-                    boolean dark = Color.red(face) * 3 + Color.green(face) * 6 + Color.blue(face) > 900;
-                    Paint ground = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    ground.setShader(new LinearGradient(0, 0, 0, h, dark ? 0xFF26324A : 0xFFF4EBDD, dark ? 0xFF0C111F : 0xFFDCCBA8, Shader.TileMode.CLAMP));
-                    in.drawRoundRect(0, 0, w, h, h / 2f, h / 2f, ground);
-                    Layer l = new Layer();
-                    l.shape = "text";
-                    l.text = "ÖRNEK";
-                    apply(l, s, 100);
-                    Render.fit(l, 100);
-                    float k = Math.min(w * .76f / l.w, h * .58f / l.h);
-                    l.cx = w / 2f / k;
-                    l.cy = h / 2f / k;
-                    in.scale(k, k);
-                    Render.layer(in, l, k);
-                }
-                c.drawBitmap(cache, 0, 0, null);
-            }
-        };
+    /** One capsule: the word in its look on its ground. */
+    private static Bitmap picture(Look s, int w, int h) {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas in = new Canvas(b);
+        Paint ground = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int[] g = GROUNDS[s.ground % GROUNDS.length];
+        ground.setShader(new LinearGradient(0, 0, 0, h, g[0], g[1], Shader.TileMode.CLAMP));
+        in.drawRoundRect(0, 0, w, h, h / 2f, h / 2f, ground);
+        Layer l = new Layer();
+        l.shape = "text";
+        l.text = s.word;
+        apply(l, s, 100);
+        Render.fit(l, 100);
+        float k = Math.min(w * .80f / (l.w + l.depth), h * .62f / (l.h + l.depth * .5f));
+        l.cx = (w / 2f) / k - l.depth / 2f;
+        l.cy = (h / 2f) / k - l.depth / 4f - (s.mirror ? l.h * .15f : 0);
+        in.scale(k, k);
+        Render.layer(in, l, k);
+        return b;
     }
 
     /** size is the text size of the chosen layer; done redraws the canvas. */
@@ -204,80 +227,119 @@ final class StyleSheet {
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout v = Ui.column(a);
         v.setBackground(Ui.sheet(a, false));
-        v.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-        v.addView(Ui.text(a, "Yazı stilleri", 20));
-        HorizontalScrollView tabs = new HorizontalScrollView(a);
-        tabs.setHorizontalScrollBarEnabled(false);
-        LinearLayout strip = Ui.row(a);
-        tabs.addView(strip);
-        LinearLayout list = Ui.column(a);
-        ScrollView sv = new ScrollView(a);
-        sv.addView(list);
-        TextView[] chips = new TextView[TABS.length];
+        v.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), 0);
+        View bar = new View(a);
+        bar.setBackground(Ui.round(a, Ui.EDGE, 2));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(Ui.dp(a, 32), Ui.dp(a, 4));
+        bp.gravity = Gravity.CENTER_HORIZONTAL;
+        bp.bottomMargin = Ui.dp(a, 14);
+        v.addView(bar, bp);
+        LinearLayout head = Ui.row(a);
+        ImageView sign = Ui.round(a, "roller", 40, Ui.CHIP, null);
+        head.addView(sign);
+        TextView title = Ui.text(a, "Stil", 20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setPadding(Ui.dp(a, 12), 0, 0, 0);
+        head.addView(title);
+        v.addView(head);
+
         int across = a.getResources().getDisplayMetrics().widthPixels - Ui.dp(a, 28);
-        int cw = across / 3 - Ui.dp(a, 8), ch = Math.round(cw * .46f);
-        Runnable[] fill = new Runnable[1];
-        fill[0] = () -> {
-            for (int i = 0; i < chips.length; i++) chips[i].setBackground(Ui.round(a, i == last ? Ui.LIGHT : Ui.CHIP, 18));
-            list.removeAllViews();
-            sv.scrollTo(0, 0);
-            ArrayList<JSONObject> own = last == 0 ? mine(a) : null;
-            Look[] all;
-            if (own != null) {
-                TextView add = Ui.text(a, "+ Seçili yazının stilini kaydet", 15);
-                add.setGravity(Gravity.CENTER);
-                add.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 12));
-                add.setBackground(Ui.round(a, Ui.LIGHT, 22));
-                add.setOnClickListener(x -> {
-                    try { own.add(0, keep(target, size)); } catch (Exception e) { return; }
-                    store(a, own);
-                    fill[0].run();
-                });
-                list.addView(add);
-                TextView hint = Ui.text(a, own.isEmpty() ? "Henüz kayıtlı stilin yok." : "Silmek için stile basılı tut.", 12);
-                hint.setPadding(Ui.dp(a, 4), Ui.dp(a, 8), 0, Ui.dp(a, 4));
-                list.addView(hint);
-                all = new Look[own.size()];
-                for (int i = 0; i < all.length; i++) all[i] = read(own.get(i));
-            } else all = looks(last);
-            LinearLayout r = null;
-            for (int i = 0; i < all.length; i++) {
-                if (i % 3 == 0) { r = Ui.row(a); list.addView(r); }
-                final int k = i;
-                Look s = all[i];
-                View c = card(a, s);
-                c.setOnClickListener(x -> { d.dismiss(); pick.accept(s); });
-                if (own != null) c.setOnLongClickListener(x -> {
-                    new AlertDialog.Builder(a).setMessage("Bu stil silinsin mi?").setNegativeButton("Vazgeç", null)
-                            .setPositiveButton("Sil", (q, w) -> { own.remove(k); store(a, own); fill[0].run(); }).show();
-                    return true;
-                });
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(cw, ch);
-                p.setMargins(Ui.dp(a, 4), Ui.dp(a, 4), Ui.dp(a, 4), Ui.dp(a, 4));
-                r.addView(c, p);
+        int cw = across / 3 - Ui.dp(a, 8), ch = Math.round(cw * .40f);
+        ArrayList<JSONObject> own = mine(a);
+        ArrayList<Look> shown = new ArrayList<>();
+        LruCache<Look, Bitmap> drawn = new LruCache<Look, Bitmap>(24 << 20) {
+            @Override protected int sizeOf(Look k, Bitmap b) { return b.getByteCount(); }
+        };
+        ArrayDeque<ImageView> waiting = new ArrayDeque<>();
+        Handler later = new Handler(Looper.getMainLooper());
+        Runnable[] draw = new Runnable[1];
+        draw[0] = () -> {                               // one card a turn, so scrolling stays free
+            ImageView next = waiting.pollFirst();
+            if (next == null || !d.isShowing()) return;
+            Look s = (Look) next.getTag();
+            Bitmap b = drawn.get(s);
+            if (b == null) {
+                try { b = picture(s, cw, ch); } catch (RuntimeException | OutOfMemoryError e) { b = null; }
+                if (b != null) drawn.put(s, b);
+            }
+            if (b != null) next.setImageBitmap(b);
+            if (!waiting.isEmpty()) later.post(draw[0]);
+        };
+        BaseAdapter adapter = new BaseAdapter() {
+            @Override public int getCount() { return shown.size(); }
+            @Override public Object getItem(int i) { return shown.get(i); }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View old, ViewGroup parent) {
+                ImageView card = old != null ? (ImageView) old : new ImageView(a);
+                if (old == null) card.setLayoutParams(new AbsListView.LayoutParams(cw, ch));
+                Look s = shown.get(i);
+                card.setTag(s);
+                Bitmap b = drawn.get(s);
+                card.setImageBitmap(b);
+                card.setBackground(b == null ? Ui.round(a, GROUNDS[s.ground % GROUNDS.length][1], 60) : null);
+                waiting.remove(card);
+                if (b == null) {
+                    if (waiting.isEmpty()) later.post(draw[0]);
+                    waiting.add(card);
+                }
+                return card;
             }
         };
-        for (int i = 0; i < TABS.length; i++) {
-            final int k = i;
-            chips[i] = Ui.text(a, TABS[i], 14);
-            chips[i].setPadding(Ui.dp(a, 14), Ui.dp(a, 8), Ui.dp(a, 14), Ui.dp(a, 8));
-            chips[i].setOnClickListener(x -> { last = k; fill[0].run(); });
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-            p.setMargins(0, 0, Ui.dp(a, 8), 0);
-            strip.addView(chips[i], p);
-        }
+        GridView grid = new GridView(a);
+        grid.setNumColumns(3);
+        grid.setVerticalSpacing(Ui.dp(a, 10));
+        grid.setStretchMode(GridView.STRETCH_SPACING_UNIFORM);
+        grid.setColumnWidth(cw);
+        grid.setSelector(new ColorDrawable(0));
+        grid.setClipToPadding(false);
+        grid.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 20));
+        grid.setAdapter(adapter);
+
+        TextView add = Ui.text(a, "+ Seçili yazının stilini kaydet", 14);
+        add.setGravity(Gravity.CENTER);
+        add.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 10));
+        add.setBackground(Ui.round(a, Ui.LIGHT, 22));
+        TextView hint = Ui.text(a, "", 12);
+        hint.setPadding(Ui.dp(a, 4), Ui.dp(a, 6), 0, 0);
+        Runnable fill = () -> {
+            shown.clear();
+            waiting.clear();
+            if (last == 0) Collections.addAll(shown, looks());
+            else for (JSONObject o : own) shown.add(read(o));
+            for (Look s : shown) if (last == 1) s.word = "Stil";
+            add.setVisibility(last == 1 ? View.VISIBLE : View.GONE);
+            hint.setVisibility(last == 1 ? View.VISIBLE : View.GONE);
+            hint.setText(own.isEmpty() ? "Henüz kayıtlı stilin yok." : "Silmek için stile basılı tut.");
+            adapter.notifyDataSetChanged();
+            grid.setSelection(0);
+        };
+        add.setOnClickListener(x -> {
+            try { own.add(0, keep(target, size)); } catch (Exception e) { return; }
+            store(a, own);
+            fill.run();
+        });
+        grid.setOnItemClickListener((p, view, i, id) -> { d.dismiss(); pick.accept(shown.get(i)); });
+        grid.setOnItemLongClickListener((p, view, i, id) -> {
+            if (last != 1) return false;
+            new AlertDialog.Builder(a).setMessage("Bu stil silinsin mi?").setNegativeButton("Vazgeç", null)
+                    .setPositiveButton("Sil", (q, w) -> { own.remove(i); store(a, own); fill.run(); }).show();
+            return true;
+        });
+
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
-        tp.topMargin = Ui.dp(a, 12);
-        v.addView(tabs, tp);
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, (int) (a.getResources().getDisplayMetrics().heightPixels * .52f));
-        sp.topMargin = Ui.dp(a, 10);
-        v.addView(sv, sp);
-        fill[0].run();
+        tp.setMargins(0, Ui.dp(a, 12), 0, Ui.dp(a, 8));
+        v.addView(Ui.segmented(a, new String[]{"Varsayılan", "Stillerim"}, new String[]{"grid", "contact"}, last,
+                i -> { last = i; fill.run(); }), tp);
+        v.addView(add);
+        v.addView(hint);
+        v.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
+        fill.run();
         d.setContentView(v);
         d.show();
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);
+        w.getDecorView().setPadding(0, 0, 0, 0);
         w.setGravity(Gravity.BOTTOM);
-        w.setLayout(-1, -2);
+        w.setLayout(-1, Math.round(a.getResources().getDisplayMetrics().heightPixels * .84f));
     }
 }

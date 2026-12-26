@@ -252,6 +252,9 @@ final class Render {
             case 6: return new SweepGradient(x, y, c[0], c[1]);
             case 7: return new LinearGradient(x, r.top, x, r.bottom, new int[]{c[0], c[1], c[0], c[1]},   // metal: two bands
                     new float[]{0, .5f, .54f, 1}, Shader.TileMode.CLAMP);
+            case 8: return new LinearGradient(r.left, r.top, r.left + far * .16f, r.top + far * .1f, c[0], c[1], Shader.TileMode.MIRROR);   // foil
+            case 9: return new LinearGradient(r.left, r.top, r.right, r.bottom,                     // pastel rainbow between the two
+                    new int[]{c[0], 0xFFF5B8F0, 0xFFFFF0A8, 0xFFB7F3C8, c[1]}, null, Shader.TileMode.CLAMP);
             default: return new LinearGradient(x, r.top, x, r.bottom, c[0], c[1], Shader.TileMode.CLAMP);
         }
     }
@@ -290,6 +293,17 @@ final class Render {
             flat.bevel = 0;
             flat.depth = 0;
             flat.strokeWidth = l.image != null ? l.strokeWidth : 0;
+            if (l.image == null && (l.depth > 0 || l.drop3d > 0)) {   // the sides first, the raised face over them
+                Layer under = l.copy();
+                under.inner = 0;
+                under.bevel = 0;
+                layer(c, under, scale);
+                flat.shadow = false;
+                flat.glow = 0;
+                flat.drop3d = 0;
+                flat.reflection = false;
+                flat.back = 0;
+            }
             layer(c, flat, scale);
             return;
         }
@@ -367,7 +381,7 @@ final class Render {
                 Paint side = new Paint(Paint.ANTI_ALIAS_FLAG);
                 side.setStyle(Paint.Style.FILL_AND_STROKE);
                 side.setStrokeWidth(l.strokeWidth);
-                int base = l.strokeWidth > 0 ? l.stroke[0] : l.fill[Math.min(1, l.fill.length - 1)];
+                int base = l.side != 0 ? l.side : l.strokeWidth > 0 ? l.stroke[0] : l.fill[Math.min(1, l.fill.length - 1)];
                 for (int i = l.depth; i > 0; i--) {
                     side.setColor(darker(base, .5f + .25f * (l.depth - i) / l.depth));
                     side.setAlpha(Math.round(l.opacity * 2.55f));

@@ -71,6 +71,7 @@ final class Store {
                     l.screenX = (float) x.optDouble("screenX", 0);
                     l.screenY = (float) x.optDouble("screenY", 0);
                     if (x.has("screen")) l.screen = BitmapFactory.decodeFile(new File(dir, new File(x.getString("screen")).getName()).getPath());
+                    l.side = x.optInt("side");
                     p.layers.add(l);
                 }
                 pages.add(p);
@@ -107,6 +108,7 @@ final class Store {
                             .put("bold", l.bold).put("reflection", l.reflection)
                             .put("shadowColor", l.shadowColor).put("shadowClear", l.shadowClear).put("blur", l.blur).put("dx", l.dx).put("dy", l.dy)
                             .put("glyphs", l.glyphs).put("fontName", l.fontName).put("outline", l.outline).put("strokeStyle", l.strokeStyle).put("strokePos", l.strokePos).put("strokeShape", l.strokeShape).put("blend", l.blend).put("inner", l.inner).put("bevel", l.bevel).put("light", l.light);
+                    x.put("side", l.side);
                     x.put("thick", l.thick).put("cells", l.cells).put("glow", l.glow).put("glowColor", l.glowColor).put("glowPower", l.glowPower);
                     x.put("padL", l.padL).put("padT", l.padT).put("padR", l.padR).put("padB", l.padB).put("mask", l.mask)
                             .put("maskOut", l.maskOut).put("maskSize", l.maskSize).put("erased", l.erased).put("mesh", l.mesh)
