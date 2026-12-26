@@ -29,7 +29,7 @@ final class Ai {
                 for (int i = 0; i < px.length; i++)
                     px[i] = (px[i] & 0xFFFFFF) | Math.round((px[i] >>> 24) * sure[i]) << 24;
                 done.accept(Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).copy(Bitmap.Config.ARGB_8888, true));
-            }, why -> failed.run());
+            }, why -> { a.toast(why); failed.run(); });
             return;
         }
         Bitmap in = b.getConfig() == Bitmap.Config.ARGB_8888 ? b : b.copy(Bitmap.Config.ARGB_8888, false);
