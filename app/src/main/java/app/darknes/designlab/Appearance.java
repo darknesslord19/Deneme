@@ -45,15 +45,21 @@ final class Appearance {
         LinearLayout seg = Ui.row(a);
         seg.setBackground(Ui.border(a, 0, 26));
         seg.setPadding(dp(a, 3), dp(a, 3), dp(a, 3), dp(a, 3));
-        String[] names = {"📱 Sistem", "☀ Açık", "☾ Koyu", "● AMOLED"};
+        String[] names = {"Sistem", "Açık", "Koyu", "AMOLED"};
+        String[] marks = {"cellphone", "white-balance-sunny", "weather-night", "circle"};
         for (int i = 0; i < names.length; i++) {
             int k = i;
-            TextView t = Ui.text(a, names[i], 12);
+            LinearLayout t = Ui.row(a);
             t.setGravity(Gravity.CENTER);
-            t.setSingleLine();
+            t.addView(Icons.view(a, marks[i], Ui.INK), dp(a, 16), dp(a, 16));
+            TextView word = Ui.text(a, names[i], 12);
+            word.setSingleLine();
+            word.setPadding(dp(a, 5), 0, 0, 0);
+            t.addView(word);
             if (i == Theme.mode(a)) t.setBackground(Ui.round(a, Ui.LIGHT, 22));
             t.setOnClickListener(v -> {
                 if (k == Theme.mode(a)) return;
+                if (k < 2 && Theme.dim(a)) Settings.box(a).edit().putInt("theme", Theme.nearest(Theme.chosen(a))).apply();
                 Settings.box(a).edit().putInt("mode", k).apply();
                 changed[0].run();
             });
@@ -76,32 +82,13 @@ final class Appearance {
         title(a, in, "Tema");
         LinearLayout themes = card(a, in);
         if (on) themes.addView(Ui.text(a, "Tema seçmek için Dinamik rengi kapatın.", 12));
-        HorizontalScrollView hs = new HorizontalScrollView(a);
-        hs.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = Ui.row(a);
-        row.setPadding(0, dp(a, 8), 0, 0);
         int chosen = Theme.chosen(a);
-        for (int i = 0; i < Theme.SETS.length; i++) {
-            int k = i;
-            LinearLayout one = Ui.column(a);
-            one.addView(mini(a, Theme.look(a, i), i == chosen && !on), dp(a, 102), dp(a, 132));
-            TextView name = Ui.text(a, Theme.NAMES[i], 12);
-            name.setGravity(Gravity.CENTER);
-            if (i == chosen && !on) { name.setTextColor(Ui.GREEN); name.setTypeface(Typeface.DEFAULT_BOLD); }
-            one.addView(name, -1, -2);
-            one.setAlpha(on ? .45f : 1);
-            one.setOnClickListener(v -> {
-                if (on || k == chosen) return;
-                Settings.box(a).edit().putInt("theme", k).apply();
-                changed[0].run();
-            });
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
-            p.rightMargin = dp(a, 12);
-            row.addView(one, p);
-        }
-        hs.addView(row);
-        themes.addView(hs);
-        hs.post(() -> hs.scrollTo(Math.max(0, (chosen - 1) * dp(a, 114)), 0));
+        themes.addView(row(a, 0, Theme.DIM, chosen, on, changed[0]));
+        TextView dark = Ui.text(a, "Orta koyu temalar", 13);
+        dark.setTypeface(Typeface.DEFAULT_BOLD);
+        dark.setPadding(0, dp(a, 14), 0, 0);
+        themes.addView(dark);
+        themes.addView(row(a, Theme.DIM, Theme.SETS.length, chosen, on, changed[0]));
         int style = Settings.box(a).getInt("palette", 0);
         LinearLayout pal = line(a, themes, "Palet stili", Theme.PALETTES[style]);
         pal.addView(Ui.text(a, "▸", 18));
@@ -138,6 +125,36 @@ final class Appearance {
         int back = scrolled;
         scrolled = 0;
         sv.post(() -> sv.scrollTo(0, back));
+    }
+
+    private static View row(MainActivity a, int from, int to, int chosen, boolean on, Runnable changed) {
+        HorizontalScrollView hs = new HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = Ui.row(a);
+        row.setPadding(0, dp(a, 8), 0, 0);
+        for (int i = from; i < to; i++) {
+            int k = i;
+            boolean mine = i == chosen && !on;
+            LinearLayout one = Ui.column(a);
+            one.addView(mini(a, Theme.look(a, i), mine), dp(a, 102), dp(a, 132));
+            TextView name = Ui.text(a, Theme.NAMES[i], 12);
+            name.setGravity(Gravity.CENTER);
+            name.setSingleLine();
+            if (mine) { name.setTextColor(Ui.GREEN); name.setTypeface(Typeface.DEFAULT_BOLD); }
+            one.addView(name, dp(a, 102), -2);
+            one.setAlpha(on ? .45f : 1);
+            one.setOnClickListener(v -> {
+                if (on || k == chosen) return;
+                Settings.box(a).edit().putInt("theme", k).apply();
+                changed.run();
+            });
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.rightMargin = dp(a, 12);
+            row.addView(one, p);
+        }
+        hs.addView(row);
+        if (chosen >= from && chosen < to) hs.post(() -> hs.scrollTo(Math.max(0, (chosen - from - 1) * dp(a, 114)), 0));
+        return hs;
     }
 
     private static int dp(MainActivity a, float v) { return Ui.dp(a, v); }

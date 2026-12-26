@@ -28,7 +28,7 @@ final class TitlePill extends View {
 
     TitlePill(Context c) {
         super(c);
-        logo = c.getDrawable(Theme.LOGOS[Theme.chosen(c)]);
+        logo = c.getDrawable(Theme.logo(c));
         text.setTypeface(Typeface.DEFAULT_BOLD);
         for (int i = 0; i < 32; i++) {                          // a four pointed sparkle of radius 1
             double a = i * Math.PI / 16;

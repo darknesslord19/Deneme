@@ -5,9 +5,18 @@ import android.content.Context;
 /** The app's colour, chosen in Ayarlar. */
 final class Theme {
     static final String[] NAMES = {"Yeşil", "Mavi", "Mor", "Kiremit", "Gri",
-            "Kömür", "Çağla", "Amber", "Adaçayı", "Zeytin", "Zümrüt", "Turkuaz", "Petrol", "Okyanus", "Gece", "İndigo", "Lavanta", "Mürdüm", "Fuşya", "Gül", "Nar", "Mercan", "Turuncu", "Kahve", "Çelik"};
+            "Kömür", "Çağla", "Amber", "Adaçayı", "Zeytin", "Zümrüt", "Turkuaz", "Petrol", "Okyanus", "Gece", "İndigo", "Lavanta", "Mürdüm", "Fuşya", "Gül", "Nar", "Mercan", "Turuncu", "Kahve", "Çelik",
+            "Gece Mavisi", "Lacivert", "Antrasit", "Füme", "Mürekkep", "Derin Orman", "Yosun", "Zeytin Gecesi", "Petrol Gecesi", "Okyanus Dibi",
+            "Kakao", "Espresso", "Bordo", "Şarap", "Patlıcan", "Mor Gece", "Gül Kurusu", "Bakır", "Çöl Gecesi", "Buzul"};
+    /** Where the medium dark themes begin. */
+    static final int DIM = 25;
+    /** hue, saturation, how light the ground is */
+    private static final float[][] DIMS = {{215, .34f, .17f}, {232, .42f, .19f}, {210, .07f, .16f}, {0, .0f, .21f}, {245, .28f, .15f},
+            {145, .30f, .15f}, {95, .24f, .18f}, {66, .26f, .17f}, {186, .42f, .16f}, {198, .50f, .18f},
+            {24, .30f, .18f}, {18, .26f, .14f}, {350, .42f, .18f}, {335, .34f, .17f}, {292, .30f, .18f},
+            {265, .34f, .21f}, {345, .18f, .23f}, {20, .40f, .21f}, {36, .24f, .22f}, {200, .18f, .24f}};
     // BG, BAR, main, LIGHT, CHIP, LINE, EDGE, INK, ACCENT, title light
-    static final int[][] SETS = {
+    static final int[][] SETS = withDim(new int[][]{
             {0xFFF8FBF3, 0xFFEDEFE6, 0xFF46693F, 0xFFDAE7D1, 0xFFE4E8DE, 0xFFC3C9BC, 0xFF747C6F, 0xFF22291F, 0xFFC9F0BC},
             {0xFFF6FAFD, 0xFFE9EEF2, 0xFF17657F, 0xFFD2E6F0, 0xFFE0E7EB, 0xFFBDC8CE, 0xFF6F797E, 0xFF191C1E, 0xFFBDE9FF},
             {0xFFFCF8FF, 0xFFF1ECF4, 0xFF6750A4, 0xFFE8DEF8, 0xFFE7E0EB, 0xFFCBC4CF, 0xFF7A757F, 0xFF1D1B20, 0xFFEADDFF},
@@ -32,13 +41,59 @@ final class Theme {
             {0xFFFBF7F6, 0xFFF1E9E7, 0xFFB5472F, 0xFFEBD1CC, 0xFFEADFDC, 0xFFCCBFBD, 0xFF7D7472, 0xFF1F1A19, 0xFFECC8C1},
             {0xFFFDF8F4, 0xFFF4EBE4, 0xFFA85000, 0xFFF6DAC1, 0xFFEFE2D7, 0xFFD1C4B7, 0xFF81776E, 0xFF211C17, 0xFFFBD4B1},
             {0xFFFAF8F7, 0xFFEFEBE9, 0xFF6F4A32, 0xFFE5D9D1, 0xFFE7E2DE, 0xFFC9C3BF, 0xFF7B7774, 0xFF1E1C1A, 0xFFE4D3C8},
-            {0xFFF8F9FA, 0xFFEAECEE, 0xFF4A6272, 0xFFD6DCE1, 0xFFE0E3E5, 0xFFC2C5C7, 0xFF76787A, 0xFF1B1C1D, 0xFFCED8DE}};
+            {0xFFF8F9FA, 0xFFEAECEE, 0xFF4A6272, 0xFFD6DCE1, 0xFFE0E3E5, 0xFFC2C5C7, 0xFF76787A, 0xFF1B1C1D, 0xFFCED8DE}});
+
+    /** Each dark theme also has a light side, used where a light colour of it is needed. */
+    private static int[][] withDim(int[][] light) {
+        int[][] all = java.util.Arrays.copyOf(light, DIM + DIMS.length);
+        float[][] tones = {{.9f, .975f}, {.7f, .93f}, {1, .34f}, {1, .86f}, {.5f, .89f}, {.25f, .77f}, {.15f, .47f}, {.2f, .12f}, {1, .85f}};
+        for (int k = 0; k < DIMS.length; k++) {
+            float[] d = DIMS[k];
+            int[] set = new int[9];
+            for (int i = 0; i < 9; i++) set[i] = ColorUtils.color(255, d[0], Math.min(1, d[1] * 1.3f) * tones[i][0], tones[i][1]);
+            all[DIM + k] = set;
+        }
+        return all;
+    }
+
+    static boolean dim(Context c) { return chosen(c) >= DIM && !dynamic(c); }
+
+    /** The interface colours of dark theme k. */
+    private static int[] dimmed(Context c, int k) {
+        float[] d = DIMS[k - DIM];
+        float strength = STRENGTH[c.getSharedPreferences("settings", 0).getInt("palette", 0)];
+        float hue = d[0], sat = Math.min(1, d[1] * strength), main = d[1] == 0 ? 0 : Math.min(1, (.25f + d[1]) * strength), g = d[2];
+        // BG, BAR, main, LIGHT, CHIP, LINE, EDGE, INK, ACCENT, CARD
+        float[][] t = {{sat, g}, {sat, g + .04f}, {main, .56f}, {sat, g + .17f}, {sat * .8f, g + .11f},
+                {sat * .6f, g + .2f}, {sat * .4f, .55f}, {sat * .25f, .92f}, {main * .8f, g + .22f}, {sat * .9f, g + .075f}};
+        int[] out = new int[10];
+        for (int i = 0; i < 10; i++) out[i] = ColorUtils.color(255, hue, t[i][0], t[i][1]);
+        return out;
+    }
+
+    /** The light theme nearest in colour to theme k. */
+    static int nearest(int k) {
+        if (k < DIM) return k;
+        float[] want = DIMS[k - DIM], got = new float[3];
+        int best = 0;
+        float off = 999;
+        for (int i = 0; i < DIM; i++) {
+            ColorUtils.hsl(SETS[i][2], got);
+            float turn = Math.abs(want[0] - got[0]);
+            float d = Math.min(turn, 360 - turn) + Math.abs(want[1] - got[1]) * 60;
+            if (d < off) { off = d; best = i; }
+        }
+        return best;
+    }
+
+    static int logo(Context c) { return LOGOS[nearest(chosen(c))]; }
 
     static final int[] STYLES = {R.style.Green, R.style.Blue, R.style.Purple, R.style.Brick, R.style.Grey, R.style.T5, R.style.T6, R.style.T7, R.style.T8, R.style.T9, R.style.T10, R.style.T11, R.style.T12, R.style.T13, R.style.T14, R.style.T15, R.style.T16, R.style.T17, R.style.T18, R.style.T19, R.style.T20, R.style.T21, R.style.T22, R.style.T23, R.style.T24};
     static final int[] LOGOS = {R.drawable.ic_launcher, R.drawable.ic_logo_blue, R.drawable.ic_logo_purple, R.drawable.ic_logo_brick, R.drawable.ic_logo_grey, R.drawable.ic_logo_t5, R.drawable.ic_logo_t6, R.drawable.ic_logo_t7, R.drawable.ic_logo_t8, R.drawable.ic_logo_t9, R.drawable.ic_logo_t10, R.drawable.ic_logo_t11, R.drawable.ic_logo_t12, R.drawable.ic_logo_t13, R.drawable.ic_logo_t14, R.drawable.ic_logo_t15, R.drawable.ic_logo_t16, R.drawable.ic_logo_t17, R.drawable.ic_logo_t18, R.drawable.ic_logo_t19, R.drawable.ic_logo_t20, R.drawable.ic_logo_t21, R.drawable.ic_logo_t22, R.drawable.ic_logo_t23, R.drawable.ic_logo_t24};
 
     private static int now;
     static boolean night;
+    private static float ground = .09f;
 
     static final String[] PALETTES = {"Ton vurgusu", "Canlı", "Sakin", "Tek renk"};
     private static final float[] STRENGTH = {1, 1.6f, .55f, 0};
@@ -47,7 +102,8 @@ final class Theme {
     /** 0 follows the phone, 1 light, 2 dark, 3 black. */
     static int mode(Context c) {
         android.content.SharedPreferences p = c.getSharedPreferences("settings", 0);
-        return p.getInt("mode", p.getBoolean("night", false) ? 2 : 1);
+        int mode = p.getInt("mode", p.getBoolean("night", false) ? 2 : 1);
+        return mode < 2 && dim(c) ? 2 : mode;
     }
 
     static boolean night(Context c) {
@@ -83,11 +139,15 @@ final class Theme {
 
     /** For the little previews: ground, main, light, card, ink, line. */
     static int[] look(Context c, int k) {
+        boolean black = mode(c) == 3;
+        if (k >= DIM || k < 0 && dim(c)) {
+            int[] d = dimmed(c, k < 0 ? chosen(c) : k);
+            return new int[]{d[0], d[2], d[3], d[9], ColorUtils.color(255, DIMS[(k < 0 ? chosen(c) : k) - DIM][0], .12f, .72f), d[5]};
+        }
         int[] s = set(c, k);
         if (!night) return new int[]{s[0], s[2], s[3], s[1], ColorUtils.mix(s[2]), s[5]};
         float[] h = new float[3];
         ColorUtils.hsl(s[2], h);
-        boolean black = mode(c) == 3;
         return new int[]{black ? 0xFF000000 : ColorUtils.color(255, h[0], h[1] * .12f, .12f), ColorUtils.color(255, h[0], h[1] * .75f, .6f),
                 ColorUtils.color(255, h[0], h[1] * .4f, .26f), ColorUtils.color(255, h[0], h[1] * .15f, black ? .07f : .17f),
                 ColorUtils.color(255, h[0], h[1] * .2f, .72f), ColorUtils.color(255, h[0], h[1] * .14f, .32f)};
@@ -95,7 +155,7 @@ final class Theme {
 
     /** The dialog style closest to the colour in use. */
     static int style(Context c) {
-        if (!dynamic(c)) return STYLES[chosen(c)];
+        if (!dynamic(c)) return STYLES[nearest(chosen(c))];
         float[] want = new float[3], got = new float[3];
         ColorUtils.hsl(current[2], want);
         int best = 0;
@@ -105,7 +165,7 @@ final class Theme {
             float d = Math.abs(want[0] - got[0]) + Math.abs(want[1] - got[1]) * 100;
             if (d < off) { off = d; best = i; }
         }
-        return STYLES[best];
+        return STYLES[nearest(best)];
     }
 
     /** For the dark theme: pale surfaces turn deep and dark ink turns pale; middle colours stay. */
@@ -113,7 +173,7 @@ final class Theme {
         if (!night) return color;
         float[] h = new float[3];
         ColorUtils.hsl(color, h);
-        if (h[2] > .7f) return ColorUtils.color(color >>> 24, h[0], h[1] * .3f, .09f + (1 - h[2]) * .8f);
+        if (h[2] > .7f) return ColorUtils.color(color >>> 24, h[0], h[1] * .3f, ground + (1 - h[2]) * .8f);
         if (h[2] < .42f) return ColorUtils.color(color >>> 24, h[0], h[1] * .45f, .93f - h[2] * .55f);
         return color;
     }
@@ -172,7 +232,16 @@ final class Theme {
         current = set(c, -1);
         int[] s = current.clone();
         Ui.CARD = 0xFFFFFFFF;
-        if (night) {
+        ground = dim(c) && mode(c) != 3 ? DIMS[chosen(c) - DIM][2] : .09f;
+        if (night && dim(c)) {
+            int[] d = dimmed(c, chosen(c));
+            System.arraycopy(d, 0, s, 0, 9);
+            Ui.CARD = d[9];
+            if (mode(c) == 3) {
+                s[0] = s[1] = 0xFF000000;
+                Ui.CARD = 0xFF0E0E0E;
+            }
+        } else if (night) {
             float[] h = new float[3];
             ColorUtils.hsl(s[2], h);
             float hue = h[0], sat = h[1];

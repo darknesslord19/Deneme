@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
         v.setGravity(Gravity.CENTER);
         v.setBackgroundColor(Theme.tint(0xFFF0FBEA));
         ImageView logo = new ImageView(this);
-        logo.setImageResource(Theme.LOGOS[Theme.chosen(this)]);
+        logo.setImageResource(Theme.logo(this));
         v.addView(logo, dp(96), dp(96));
         TextView name = text("DesignLab", 30);
         name.setTypeface(Typeface.DEFAULT_BOLD);
