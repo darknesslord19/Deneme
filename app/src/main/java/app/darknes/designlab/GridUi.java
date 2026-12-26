@@ -106,7 +106,7 @@ final class GridUi {
         head.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
         head.addView(roundIcon("refresh", Ui.CHIP, () -> { SmartGrid.reset(); fillSheet(); changed.run(); }), dp(38), dp(38));
         root.addView(head);
-        root.addView(Dress.rule(a, 0));
+        root.addView(Dress.rule(c, 0));
 
         FrameLayout stage = new FrameLayout(c);
         stage.setBackground(Ui.round(c, Ui.BAR, 20));

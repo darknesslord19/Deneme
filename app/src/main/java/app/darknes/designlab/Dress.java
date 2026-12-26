@@ -78,7 +78,7 @@ final class Dress {
             {"Yeni tuvalde", "plus-box-outline"}, {"üzerine", "layers-outline"}, {"kapat", "close-circle-outline"},
             {"Galeri", "image-outline"}, {"Klasör", "folder-outline"}, {"Dosya", "folder-outline"}, {"Diğer uygulama", "apps"},
             {"Yazıcı", "printer"}, {"PDF", "file-pdf-box"}, {"SVG", "svg"}, {"PNG", "image-outline"},
-            {"büyüt", "arrow-expand-all"}, {"Yüz", "face-man"}, {"Çizik", "bandage"}, {"Renklendir", "palette-outline"},
+            {"büyüt", "arrow-expand-all"}, {"Yüz", "account-outline"}, {"Çizik", "bandage"}, {"Renklendir", "palette-outline"},
             {"Karikatür", "emoticon-outline"}, {"Mürekkep", "pen"}, {"Karakalem", "pencil-outline"},
             {"Kağıt", "file-outline"}, {"Yön", "screen-rotation"}, {"Zemin", "grid"}, {"Kenar", "border-outside"},
             {"Ekran", "cellphone"}, {"ekranına", "cellphone"}, {"çerçeve", "crop-square"}, {"Şekil", "shape-outline"}};

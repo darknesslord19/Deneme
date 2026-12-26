@@ -69,7 +69,7 @@ final class GradientEditor {
         yes.setOnClickListener(v -> { save.accept(g.value()); dialog.dismiss(); });
         head.addView(yes, dp(92), dp(40));
         root.addView(head);
-        root.addView(Dress.rule(a, 0));
+        root.addView(Dress.rule(c, 0));
 
         LinearLayout body = Ui.column(c);
         body.setPadding(dp(12), dp(8), dp(12), dp(20));
