@@ -354,7 +354,7 @@ final class StyleSheet {
         v.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
         fill.run();
         d.setContentView(v);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);

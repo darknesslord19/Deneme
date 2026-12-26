@@ -51,7 +51,7 @@ final class Settings {
             TextView t = text(a, names[i], 15, Ui.INK);
             t.setPadding(dp(a, 14), 0, 0, 0);
             r.addView(t);
-            Touch.press(r, 0);
+            Press.press(r, 0);
             Runnable run = runs[i];
             r.setOnClickListener(v -> { popup.dismiss(); run.run(); });
             list.addView(r, -1, dp(a, 48));
@@ -227,7 +227,7 @@ final class Settings {
         ScrollView sv = new ScrollView(a);
         sv.addView(in);
         d.setContentView(sv);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);
@@ -533,7 +533,7 @@ final class Settings {
         b.setOnClickListener(x -> unlock.run());
         v.addView(b, dp(a, 160), dp(a, 48));
         cover.setContentView(v);
-        Touch.watch(cover.getWindow());
+        Press.watch(cover.getWindow());
         cover.setOnKeyListener((d, code, event) -> {
             if (code == android.view.KeyEvent.KEYCODE_BACK) { a.moveTaskToBack(true); return true; }
             return false;
@@ -620,7 +620,7 @@ final class Settings {
             sv.addView(in);
             root.addView(sv, -1, -1);
             dialog.setContentView(root);
-            Touch.watch(dialog.getWindow());
+            Press.watch(dialog.getWindow());
             Window w = dialog.getWindow();
             w.setStatusBarColor(Ui.BAR);
             w.setNavigationBarColor(Ui.BG);

@@ -100,7 +100,7 @@ final class Workshop {
         sv.addView(controls);
         root.addView(sv, -1, (int) (a.getResources().getDisplayMetrics().heightPixels * .34f));
         d.setContentView(root);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
     }
 
     private void show() {

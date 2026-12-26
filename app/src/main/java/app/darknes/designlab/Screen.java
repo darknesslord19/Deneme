@@ -120,7 +120,7 @@ final class Screen {
         root.addView(sv, -1, dp(250));
         bottom = sv;
         dialog.setContentView(root);
-        Touch.watch(dialog.getWindow());
+        Press.watch(dialog.getWindow());
     }
 
     void show() {

@@ -151,7 +151,7 @@ final class CropScreen {
         whole();
         fill();
         dialog.setContentView(root);
-        Touch.watch(dialog.getWindow());
+        Press.watch(dialog.getWindow());
         dialog.show();
         Window w = dialog.getWindow();
         w.setStatusBarColor(TextUi.GROUND);

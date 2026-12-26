@@ -111,7 +111,7 @@ final class EmojiSheet {
         v.addView(hs);
         v.addView(sv, -1, (int) (a.getResources().getDisplayMetrics().heightPixels * .45f));
         d.setContentView(v);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);

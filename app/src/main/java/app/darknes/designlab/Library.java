@@ -123,7 +123,7 @@ final class Library {
         pp.topMargin = dp(a, 10);
         sheet.addView(pick, pp);
         d.setContentView(sheet);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
         bottom(d, -2);
         d.show();
     }
@@ -320,7 +320,7 @@ final class Library {
 
     private static void place(MainActivity a, Dialog d, View sheet) {
         d.setContentView(sheet);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
         bottom(d, Math.round(a.getResources().getDisplayMetrics().heightPixels * .86f));
         d.show();
     }
@@ -355,7 +355,7 @@ final class Library {
             c.addView(answers);
         }
         d.setContentView(c);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
         d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
         d.getWindow().setLayout(dp(a, 300), -2);
         d.show();

@@ -156,7 +156,7 @@ final class DrawScreen {
         foot.addView(sv);
         root.addView(foot, -1, dp(290));
         dialog.setContentView(root);
-        Touch.watch(dialog.getWindow());
+        Press.watch(dialog.getWindow());
         fillBar();
         fillPanel();
         dialog.show();
@@ -394,7 +394,7 @@ final class DrawScreen {
         sv.addView(body);
         v.addView(sv, -1, dp(340));
         d.setContentView(v);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
         d.show();
         d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.getWindow().setGravity(Gravity.BOTTOM);

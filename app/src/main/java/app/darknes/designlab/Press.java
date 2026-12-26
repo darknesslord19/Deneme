@@ -15,7 +15,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /** Makes everything that can be tapped light up under the finger, in the chosen colour and its own shape. */
-final class Touch {
+final class Press {
     static void watch(Window w) {
         View root = w.getDecorView();
         root.getViewTreeObserver().addOnGlobalLayoutListener(() -> walk(root));

@@ -187,7 +187,7 @@ public class MainActivity extends Activity {
         foot.addView(tabs);
         root.addView(foot);
         setContentView(root);
-        Touch.watch(getWindow());
+        Press.watch(getWindow());
         refresh();
     }
 

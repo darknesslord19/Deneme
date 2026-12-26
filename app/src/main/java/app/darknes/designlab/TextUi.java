@@ -314,7 +314,7 @@ final class TextUi {
         }
         root.addView(sheet);
         d.setContentView(root);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setStatusBarColor(GROUND);
@@ -522,7 +522,7 @@ final class TextUi {
         }), at(a, -2, 46, 0, 10, 0));
         root.addView(foot, at(a, -1, -2, 0, 0, 6));
         d.setContentView(root);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setStatusBarColor(PAPER);

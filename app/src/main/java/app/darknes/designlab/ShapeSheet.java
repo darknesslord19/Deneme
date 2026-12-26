@@ -169,7 +169,7 @@ final class ShapeSheet {
         v.addView(sv, sp);
         fill.accept(Math.min(last, names.size() - 1));
         d.setContentView(v);
-        Touch.watch(d.getWindow());
+        Press.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);
