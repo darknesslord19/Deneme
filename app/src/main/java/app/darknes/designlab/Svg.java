@@ -55,6 +55,7 @@ final class Svg {
         } else geometry = "d=\"" + data(Render.outlineOf(l)) + '"';
         String stroke = line ? String.format(Locale.US, " stroke=\"#%06X\" stroke-linejoin=\"round\" stroke-width=\"%s\"",
                 l.stroke[0] & 0xFFFFFF, n((l.strokePos == 0 ? 2 * l.strokeWidth : l.strokeWidth) / scale)) : "";
+        if (l.shape.equals("vector")) geometry += " fill-rule=\"evenodd\"";
         String path = "<path " + geometry + ' ' + fill + stroke + (line && l.strokePos == 0 ? " paint-order=\"stroke\"" : "") + "/>";
         return "<g transform=\"" + place + "\">" + path + "</g>";
     }
