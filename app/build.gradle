@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'app.darknes.designlab'
     compileSdk 34
-    defaultConfig { applicationId 'app.darknes.designlab'; minSdk 29; targetSdk 34; versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName '2.8'
+    defaultConfig { applicationId 'app.darknes.designlab'; minSdk 29; targetSdk 34; versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName '2.9'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

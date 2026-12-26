@@ -93,7 +93,8 @@ final class Theme {
 
     private static int now;
     static boolean night;
-    private static float ground = .09f;
+    private static float ground = .09f, nightHue, nightSat;
+    private static int paperNow;
 
     static final String[] PALETTES = {"Ton vurgusu", "Canlı", "Sakin", "Tek renk"};
     private static final float[] STRENGTH = {1, 1.6f, .55f, 0};
@@ -173,6 +174,12 @@ final class Theme {
         if (!night) return color;
         float[] h = new float[3];
         ColorUtils.hsl(color, h);
+        float turn = Math.abs(h[0] - nightHue);
+        if ((h[2] > .7f || h[2] < .42f) && (Math.min(turn, 360 - turn) < 40 || h[1] < .35f)) {
+            boolean pale = h[2] > .7f;
+            return ColorUtils.color(color >>> 24, nightHue, pale ? nightSat : nightSat * .4f,
+                    pale ? ground + (1 - h[2]) * .8f : .93f - h[2] * .55f);
+        }
         if (h[2] > .7f) return ColorUtils.color(color >>> 24, h[0], h[1] * .3f, ground + (1 - h[2]) * .8f);
         if (h[2] < .42f) return ColorUtils.color(color >>> 24, h[0], h[1] * .45f, .93f - h[2] * .55f);
         return color;
@@ -199,7 +206,7 @@ final class Theme {
     }
 
     /** The background of a new canvas. */
-    static int paper() { return paper(now); }
+    static int paper() { return paperNow != 0 ? paperNow : paper(now); }
 
     private static int paper(int k) { return SETS[k][1]; }          // the same colour as the panels and the layer drawer
 
@@ -207,10 +214,14 @@ final class Theme {
     static void repaper(java.util.List<Page> pages) {
         int[] green = {0xFFEBF0E5, 0xFFEDEFE6, 0xFFF8FBF3, 0xFFF1F3EE};          // the papers of earlier versions
         for (Page p : pages) {
-            if (p.bg == null || p.bg.length != 1) continue;
+            if (!p.layers.isEmpty() || p.bg == null || p.bg.length != 1) continue;     // a designed canvas keeps its colour
             boolean plain = false;
             for (int c : green) plain |= near(p.bg[0], c, 6);
             for (int k = 1; k < SETS.length; k++) plain |= near(p.bg[0], paper(k), 2);
+            for (float[] d : DIMS)
+                for (float strength : STRENGTH)
+                    plain |= near(p.bg[0], ColorUtils.color(255, d[0], Math.min(1, d[1] * strength), d[2] + .04f), 2);
+            plain |= near(p.bg[0], paper(0), 2);
             if (plain) p.bg = new int[]{paper()};
         }
     }
@@ -231,10 +242,14 @@ final class Theme {
         night = night(c);
         current = set(c, -1);
         int[] s = current.clone();
+        paperNow = dim(c) ? dimmed(c, chosen(c))[1] : 0;
         Ui.CARD = 0xFFFFFFFF;
         ground = dim(c) && mode(c) != 3 ? DIMS[chosen(c) - DIM][2] : .09f;
         if (night && dim(c)) {
             int[] d = dimmed(c, chosen(c));
+            float[] base = DIMS[chosen(c) - DIM];
+            nightHue = base[0];
+            nightSat = Math.min(1, base[1] * STRENGTH[c.getSharedPreferences("settings", 0).getInt("palette", 0)] * .8f);
             System.arraycopy(d, 0, s, 0, 9);
             Ui.CARD = d[9];
             if (mode(c) == 3) {
@@ -245,6 +260,8 @@ final class Theme {
             float[] h = new float[3];
             ColorUtils.hsl(s[2], h);
             float hue = h[0], sat = h[1];
+            nightHue = hue;
+            nightSat = sat * .18f;
             // BG, BAR, main, LIGHT, CHIP, LINE, EDGE, INK, ACCENT
             float[][] set = {{.12f, .07f}, {.15f, .11f}, {.75f, .46f}, {.4f, .25f}, {.18f, .21f}, {.14f, .32f}, {.1f, .52f}, {.1f, .91f}, {.5f, .3f}};
             for (int i = 0; i < set.length; i++) s[i] = ColorUtils.color(255, hue, sat * set[i][0] + (i == 2 ? .0f : 0), set[i][1]);
