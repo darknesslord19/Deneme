@@ -295,6 +295,7 @@ final class T {
         {"Top left", "Sol üst"},
         {"Top right", "Sağ üst"},
         {"Top", "Üst"},
+        {"Theme colour", "Tema rengi"},
         {"Transparent", "Şeffaf"},
         {"Turn with the stroke", "Çizgiyle birlikte dön"},
         {"Undo point", "Noktayı geri al"},

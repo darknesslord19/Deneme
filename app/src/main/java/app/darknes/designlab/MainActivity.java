@@ -388,6 +388,7 @@ public class MainActivity extends Activity {
         } else if (tab.equals("image")) {
             tool("palette", "Color", this::backgroundPanel);
             tool("gradient", "Silk", () -> SilkScreen.open(this));
+            tool("palette", "Theme colour", this::themePaper);
             tool("opacity", "Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
             tool("image", "From Gallery", this::pick);
             tool("share", "Sosyal şablon", () -> Social.open(this));
@@ -1644,10 +1645,18 @@ public class MainActivity extends Activity {
         m.show();
     }
 
+    /** Paints the canvas in the theme's own paper; it then follows the theme when that changes. */
+    private void themePaper() {
+        page.snapshot();
+        page.bg = new int[]{Theme.paper()};
+        redraw();
+    }
+
     private void backMenu(View anchor) {
         PopupMenu m = new PopupMenu(this, anchor);
         item(m, "Photo from gallery", () -> pick());
         item(m, "Colour", this::backgroundPanel);
+        item(m, "Theme colour", this::themePaper);
         item(m, "Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
         m.show();
     }
