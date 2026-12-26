@@ -485,9 +485,7 @@ public class MainActivity extends Activity {
         tool("blur", "Bulanıklık", () -> { open("Bulanıklık"); slider("Gauss", 0, 60, l.soft, v -> l.soft = v);
             choices(body(), new String[]{"Diğer bulanıklık türleri"}, -1, i -> Workshop.blur(this, l)); });
         tool("feather", "3D Tüy", () -> Workshop.fur(this, l));
-        tool("rotate3d", "3D döndürme", () -> { open("3D döndürme");
-            slider("X ekseni", -75, 75, l.rotX, v -> l.rotX = v);
-            slider("Y ekseni", -75, 75, l.rotY, v -> l.rotY = v); });
+        tool("rotate3d", "3D döndürme", () -> turnPanel(l));
         tool("cube", "3D metin", () -> { open("3D metin"); slider("Derinlik", 0, 80, l.depth, v -> l.depth = v); });
         tool("shadow3d", "3D gölge", () -> { open("3D gölge");
             slider("Uzunluk", 0, 120, l.drop3d, v -> l.drop3d = v);
@@ -1104,6 +1102,26 @@ public class MainActivity extends Activity {
     private void swatches(String label, int[] current, boolean gradients, Consumer<int[]> set) {
         if (!label.isEmpty()) body().addView(text(label, 14));
         body().addView(Ui.colors(this, current, gradients, c -> { set.accept(c); editor.invalidate(); }));
+    }
+
+    /** A full turn on either axis, past the back of the letters and round again, with a reset beside ✕ and ✓. */
+    private void turnPanel(Layer l) {
+        open("3D döndürme");
+        Runnable sliders = () -> {
+            body().removeAllViews();
+            slider("X ekseni", -180, 180, l.rotX, v -> l.rotX = v);
+            slider("Y ekseni", -180, 180, l.rotY, v -> l.rotY = v);
+        };
+        sliders.run();
+        ImageView reset = Ui.round(this, "rotate", 42, Ui.CHIP, v -> {
+            l.rotX = 0;
+            l.rotY = 0;
+            sliders.run();
+            editor.invalidate();
+        });
+        LinearLayout head = (LinearLayout) panel.getChildAt(0);
+        head.addView(reset, 1);
+        ((LinearLayout.LayoutParams) reset.getLayoutParams()).rightMargin = dp(12);
     }
 
     /** Fill colour at once; outline-only shapes get their line coloured. */
