@@ -128,6 +128,7 @@ public class MainActivity extends Activity {
         second.setPadding(dp(6), 0, dp(6), 0);
         undo = small(second, "undo", v -> { page.undo(); drop(); });
         redo = small(second, "redo", v -> { page.redo(); drop(); });
+        undo.setOnLongClickListener(v -> { ProTools.history(this); return true; });
         small(second, "zoom", v -> {
             float s = editor.getScaleX() > 1 ? 1 : 1.6f;
             editor.setScaleX(s);
@@ -199,6 +200,7 @@ public class MainActivity extends Activity {
         setContentView(root);
         Press.watch(getWindow());
         refresh();
+        new Handler(getMainLooper()).postDelayed(() -> { if (!isDestroyed()) Intro.showOnce(this); }, 900);
     }
 
     // ---------- tool strip ----------
@@ -230,6 +232,8 @@ public class MainActivity extends Activity {
             tabs.setVisibility(View.GONE);
             ((TextView) ((LinearLayout) textHead.getChildAt(1)).getChildAt(1)).setText(page.w + " × " + page.h);
         }
+        if (editor.multi == null && gathered == null && !lettering && !(l != null && l.image == null && l.shape.equals("text") && textMode))
+            tool("zoom", "Araç Ara", this::findTool);
         if (editor.multi != null) multiTools();
         else if (l != null) {
             boolean picture = l.image != null, words = !picture && l.shape.equals("text");
@@ -1061,7 +1065,12 @@ public class MainActivity extends Activity {
         t.setLines(2);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         v.addView(t);
-        v.setOnClickListener(x -> action.run());
+        v.setOnClickListener(x -> { if (!label.equals("Geri") && !label.endsWith("›") && !label.equals("Araç Ara")) Finder.used(this, label); action.run(); });
+        v.setOnLongClickListener(x -> {
+            if (label.equals("Geri") || label.endsWith("›")) return false;
+            toast(Finder.toggle(this, label) ? "Favorilere eklendi" : "Favorilerden çıkarıldı");
+            return true;
+        });
         tools.addView(v, dp(68), -2);
     }
 
@@ -1744,8 +1753,8 @@ public class MainActivity extends Activity {
         card.setBackground(round(BAR, 24));
         card.setPadding(dp(8), dp(10), dp(8), dp(10));
         android.widget.PopupWindow popup = new android.widget.PopupWindow(card, dp(230), -2, true);
-        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji", "Belge (A4)", "Davetiye", "Kartvizit", "Yazdır"};
-        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile", "text", "sticker", "canvases", "export"};
+        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji", "Belge (A4)", "Davetiye", "Kartvizit", "Yazdır", "Araçlar"};
+        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile", "text", "sticker", "canvases", "export", "sliders"};
         for (int i = 0; i < names.length; i++) {
             final int k = i;
             LinearLayout line = row();
@@ -1772,7 +1781,8 @@ public class MainActivity extends Activity {
                 else if (k == 6) DocScreen.open(this);
                 else if (k == 7) Cards.invitation(this);
                 else if (k == 8) Cards.business(this);
-                else PrintScreen.open(this, page);
+                else if (k == 9) PrintScreen.open(this, page);
+                else ProTools.open(this);
             });
             card.addView(line, -1, -2);
         }
@@ -1794,6 +1804,62 @@ public class MainActivity extends Activity {
     }
 
     Page current() { return page; }
+
+    /** Steps back (negative) or forward through the history. */
+    void travel(int steps) {
+        for (int i = 0; i < -steps; i++) page.undo();
+        for (int i = 0; i < steps; i++) page.redo();
+        drop();
+        redraw();
+    }
+
+    Layer chosenText() {
+        Layer l = editor.selected;
+        return l != null && l.image == null && l.shape.equals("text") ? l : null;
+    }
+
+    void redrawAll() {
+        refresh();
+        redraw();
+    }
+
+    void addPicture(Bitmap b, float share) {
+        Layer l = new Layer();
+        l.image = b;
+        float k = Math.min(page.w * share / b.getWidth(), page.h * share / b.getHeight());
+        l.w = b.getWidth() * k;
+        l.h = b.getHeight() * k;
+        l.cx = page.w / 2f;
+        l.cy = page.h / 2f;
+        insert(l);
+    }
+
+    /** Every tool that fits what is selected, from all its folders. */
+    private void findTool() {
+        java.util.ArrayList<TextUi.Tool> found = new java.util.ArrayList<>();
+        Layer l = editor.selected;
+        if (l != null && l.image == null && l.shape.equals("text")) {
+            gathered = found;
+            textTools(l);
+            gathered = null;
+        } else {
+            String was = group, tabWas = tab;
+            String[] where = l != null ? new String[]{"", "AI Araçları", "Rötuş", "Kesme", "Arka Plan", "Dönüştür", "Stil", "Katman"}
+                    : new String[]{"palette", "text", "shapes", "image", "magic"};
+            for (String one : where) {
+                if (l != null) group = one;
+                else tab = one;
+                gathered = found;
+                refresh();
+            }
+            gathered = null;
+            group = was;
+            tab = tabWas;
+            refresh();
+        }
+        Finder.open(this, found);
+    }
+
 
     // ---------- files ----------
 

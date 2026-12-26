@@ -25,6 +25,26 @@ final class Page {
         redo.clear();
     }
     private void restore(State s) { layers = s.layers; bg = s.bg; w = s.w; h = s.h; }
+    private Page shown(State s) {
+        Page p = new Page();
+        p.layers = s.layers;
+        p.bg = s.bg;
+        p.w = s.w;
+        p.h = s.h;
+        return p;
+    }
+    /** Earlier states for the history list, the latest first. */
+    java.util.List<Page> past() {
+        java.util.List<Page> out = new java.util.ArrayList<>();
+        for (State s : undo) out.add(shown(s));
+        return out;
+    }
+    /** States that were undone, the next one first. */
+    java.util.List<Page> future() {
+        java.util.List<Page> out = new java.util.ArrayList<>();
+        for (State s : redo) out.add(shown(s));
+        return out;
+    }
     boolean canUndo() { return !undo.isEmpty(); }
     boolean canRedo() { return !redo.isEmpty(); }
     void undo() { if (canUndo()) { redo.push(new State(this)); restore(undo.pop()); } }
