@@ -23,6 +23,8 @@ final class Press {
 
     static void show(android.app.Dialog d) {
         d.show();
+        // alerts built with create() get the theme here; those from Ask.show() already have it
+        if (d instanceof android.app.AlertDialog) Dress.on((android.app.AlertDialog) d, "");
         if (d.getWindow() != null) watch(d.getWindow());
     }
 

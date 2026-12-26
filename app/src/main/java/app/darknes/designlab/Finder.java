@@ -61,7 +61,7 @@ final class Finder {
         ScrollView scroll = new ScrollView(a);
         scroll.addView(in);
         root.addView(scroll, -1, Ui.dp(a, 360));
-        AlertDialog dialog = new Ask(a).setView(root).setNegativeButton("Kapat", null).create();
+        AlertDialog dialog = new Ask(a).setTitle("Araç ara").setView(root).setNegativeButton("Kapat", null).create();
         Runnable[] fill = new Runnable[1];
         fill[0] = () -> {
             in.removeAllViews();
