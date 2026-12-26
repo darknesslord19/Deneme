@@ -53,7 +53,7 @@ final class Theme {
     /** The background of a new canvas. */
     static int paper() { return paper(now); }
 
-    private static int paper(int k) { return SETS[k][1];                       // the same colour as the panels and the layer drawer }
+    private static int paper(int k) { return SETS[k][1]; }          // the same colour as the panels and the layer drawer
 
     /** A canvas nobody has coloured moves with the theme; a picked colour stays. */
     static void repaper(java.util.List<Page> pages) {
