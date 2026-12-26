@@ -146,6 +146,7 @@ final class Models {
             return;
         }
         a.toast(m.name + " çalışıyor…");
+        long begun = android.os.SystemClock.elapsedRealtime();
         new Thread(() -> {
             float[] out = null;
             String why = m.name + " çalışmadı.";
@@ -161,10 +162,38 @@ final class Models {
             String problem = why;
             MAIN.post(() -> {
                 if (a.isDestroyed()) return;
-                if (result != null) done.accept(result);
+                if (result != null) {
+                    a.toast(m.name + ": " + Math.max(1, (android.os.SystemClock.elapsedRealtime() - begun) / 1000) + " sn");
+                    done.accept(result);
+                }
                 else failed.accept(problem);
             });
         }).start();
+    }
+
+    // Loading the model takes seconds, so it stays ready for two minutes after the last picture.
+    private static OrtSession kept;
+    private static String keptId = "";
+    private static final Runnable RELEASE = () -> new Thread(Models::close).start();
+
+    private static OrtSession session(OrtEnvironment env, File model, String id) throws Exception {
+        if (kept != null && keptId.equals(id)) return kept;
+        close();
+        try (OrtSession.SessionOptions o = new OrtSession.SessionOptions()) {
+            o.setIntraOpNumThreads(Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors() / 2)));
+            o.setCPUArenaAllocator(false);              // the large model would otherwise keep far more memory
+            o.setMemoryPatternOptimization(false);
+            o.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
+            kept = env.createSession(model.getPath(), o);
+            keptId = id;
+            return kept;
+        }
+    }
+
+    private static synchronized void close() {
+        try { if (kept != null) kept.close(); } catch (Exception ignored) { }
+        kept = null;
+        keptId = "";
     }
 
     private static synchronized float[] infer(File model, Model m, Bitmap b) throws Exception {
@@ -181,16 +210,18 @@ final class Models {
         in.rewind();
         float[] small1 = new float[n * n];
         OrtEnvironment env = OrtEnvironment.getEnvironment();
-        try (OrtSession.SessionOptions o = new OrtSession.SessionOptions()) {
-            o.setIntraOpNumThreads(4);
-            o.setCPUArenaAllocator(false);              // the large model would otherwise keep far more memory
-            o.setMemoryPatternOptimization(false);
-            try (OrtSession session = env.createSession(model.getPath(), o);
-                 OnnxTensor tensor = OnnxTensor.createTensor(env, in, new long[]{1, 3, n, n});
+        MAIN.removeCallbacks(RELEASE);
+        try {
+            OrtSession session = session(env, model, m.id);
+            try (OnnxTensor tensor = OnnxTensor.createTensor(env, in, new long[]{1, 3, n, n});
                  OrtSession.Result result = session.run(Collections.singletonMap(session.getInputNames().iterator().next(), tensor))) {
                 ((OnnxTensor) result.get(0)).getFloatBuffer().get(small1);
             }
+        } catch (Exception | OutOfMemoryError e) {
+            close();
+            throw e;
         }
+        MAIN.postDelayed(RELEASE, 120_000);
         if (m.id.equals("u2netp")) {                     // its output is stretched to the full range
             float low = 1e9f, high = -1e9f;
             for (float v : small1) { low = Math.min(low, v); high = Math.max(high, v); }
