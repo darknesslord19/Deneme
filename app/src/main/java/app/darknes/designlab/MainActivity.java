@@ -2418,9 +2418,10 @@ public class MainActivity extends Activity {
         l.shape = "text";
         l.text = t;
         l.fill = new int[]{GREEN};
-        l.wrap = WRAP;
+        float scale = Math.min(page.w, page.h) / 1080f;          // the same share of any canvas
+        l.wrap = Math.round(WRAP * scale);
         l.align = 1;
-        Render.fit(l, 150);
+        Render.fit(l, 56 * scale);
         float k = Math.min(1, Math.min(page.w * .9f / l.w, page.h * .9f / l.h));   // never wider or taller than the canvas
         l.w *= k;
         l.h *= k;
