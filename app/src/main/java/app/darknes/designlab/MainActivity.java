@@ -44,6 +44,8 @@ public class MainActivity extends Activity {
     private String tab = "shapes", sideMode;
     private float d;
 
+    private static boolean running;
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         Crash.watch(this);
@@ -61,7 +63,8 @@ public class MainActivity extends Activity {
         ArrayList<Page> saved = Store.load(this);
         if (saved.isEmpty()) pages.add(page = new Page());
         else { pages.addAll(saved); page = pages.get(0); }
-        if (b != null) { build(); return; }          // rebuilt for a new look: nothing to ask
+        if (b != null && running) { build(); return; }      // rebuilt for a new look: nothing to ask
+        running = true;
         boolean unfinished = false;
         for (Page one : pages) unfinished |= !one.layers.isEmpty();
         long saved_at = new java.io.File(getFilesDir(), "project/project.json").lastModified();
