@@ -557,7 +557,7 @@ final class Settings {
         if (cover != null && cover.isShowing()) return;
         if (open && SystemClock.elapsedRealtime() - left < 60_000) return;
         open = false;
-        cover = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar)_Fullscreen);
+        cover = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar_Fullscreen : android.R.style.Theme_Material_Light_NoActionBar_Fullscreen));
         cover.setCancelable(false);
         LinearLayout v = column(a);
         v.setGravity(Gravity.CENTER);
