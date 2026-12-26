@@ -80,6 +80,11 @@ public class MainActivity extends Activity {
     private void build() {
         if (isDestroyed()) return;
         Crash.report(this);
+        if (Home.ready(this)) syncHome(false);
+        else if (!getSharedPreferences("home", MODE_PRIVATE).getBoolean("asked", false)) {
+            getSharedPreferences("home", MODE_PRIVATE).edit().putBoolean("asked", true).apply();
+            new Handler(getMainLooper()).postDelayed(() -> { if (!isDestroyed()) chooseHome(); }, 600);
+        }
         LinearLayout root = column();
         root.setBackgroundColor(BG);
 
@@ -775,7 +780,23 @@ public class MainActivity extends Activity {
         choices(body, Textures.NAMES, -1, i -> { pick[0] = i; apply.run(); });
         slider("Doku opaklığı %", 0, 100, strength[0], v -> { strength[0] = v; apply.run(); });
         body.addView(text("Dokularım", 13));
-        choices(body, new String[]{"Görsel seç"}, -1, i -> pickTexture(l));
+        String[] kept = Home.textures(this).list();
+        ArrayList<String> own = new ArrayList<>();
+        own.add("Görsel seç");
+        if (kept != null) { java.util.Arrays.sort(kept); own.addAll(java.util.Arrays.asList(kept)); }
+        choices(body, own.toArray(new String[0]), -1, i -> {
+            if (i == 0) { pickTexture(l); return; }
+            Bitmap t = BitmapFactory.decodeFile(new java.io.File(Home.textures(this), own.get(i)).getPath());
+            if (t == null) { toast("Doku okunamadı"); return; }
+            if (l.image == null) rasterize(l);
+            Bitmap out = l.image.copy(Bitmap.Config.ARGB_8888, true);
+            Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+            p.setAlpha(Math.round(strength[0] * 2.55f));
+            p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
+            new Canvas(out).drawBitmap(t, null, new Rect(0, 0, out.getWidth(), out.getHeight()), p);
+            l.image = out;
+            editor.invalidate();
+        });
     }
 
     private void backPanel(Layer l) {
@@ -1733,6 +1754,7 @@ public class MainActivity extends Activity {
         m.getMenu().add("İkonlar").setOnMenuItemClickListener(i -> { IconScreen.open(this); return true; });
         m.getMenu().add("Projelerim").setOnMenuItemClickListener(i -> { Library.open(this); return true; });
         m.getMenu().add("Dosya aç (.design, .psd)").setOnMenuItemClickListener(i -> { openFile(); return true; });
+        m.getMenu().add("DesignLab klasörü").setOnMenuItemClickListener(i -> { chooseHome(); return true; });
         m.getMenu().add("Tuval boyutu").setOnMenuItemClickListener(i -> { chooseSize(false); return true; });
         m.getMenu().add("Katmanları grupla").setOnMenuItemClickListener(i -> { groupDialog(); return true; });
         m.getMenu().add(T.t("New canvas")).setOnMenuItemClickListener(i -> { addCanvas(); return true; });
@@ -1775,6 +1797,55 @@ public class MainActivity extends Activity {
     void pickText(Consumer<String> done) {
         textWaiting = done;
         startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), 30);
+    }
+
+    private Consumer<Uri> fileWaiting;
+
+    /** Any one file, for a tool that reads it itself. */
+    void pickFile(Consumer<Uri> done) {
+        fileWaiting = done;
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE), 31);
+    }
+
+    void addBrushes(Uri uri, Runnable after) {
+        String found = null;
+        try (android.database.Cursor q = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (q != null && q.moveToFirst()) found = q.getString(0);
+        } catch (Exception ignored) {}
+        String name = found == null ? "fırça" : found;
+        if (!Brushes.isBrush(name)) { toast("Bir .abr veya resim dosyası seç"); return; }
+        toast("Fırçalar ekleniyor…");
+        new Thread(() -> {
+            int added = 0;
+            String why = "Bu dosyada fırça bulunamadı";
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                added = Brushes.add(this, in, name);
+            } catch (java.io.IOException e) {
+                if (e.getMessage() != null) why = e.getMessage();
+            } catch (Exception | OutOfMemoryError ignored) {}
+            int n = added;
+            String problem = why;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                toast(n > 0 ? n + " fırça eklendi" : problem);
+                after.run();
+            });
+        }).start();
+    }
+
+    void chooseHome() {
+        new AlertDialog.Builder(this).setTitle("DesignLab klasörü")
+                .setMessage("Açılan ekranda \"DesignLab\" adında bir klasör oluşturup \"Bu klasörü kullan\" de. İçine Fontlar, Fırçalar, Dokular, Resimler ve Projeler klasörleri açılır.")
+                .setPositiveButton("Seç", (d, i) -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 32))
+                .setNegativeButton("Sonra", null).show();
+    }
+
+    /** Fonts, brushes and textures dropped into the folder, read without holding the screen. */
+    void syncHome(boolean tell) {
+        new Thread(() -> {
+            int n = Home.sync(this);
+            if (tell || n > 0) runOnUiThread(() -> { if (!isDestroyed() && n > 0) toast(n + " yeni dosya DesignLab klasöründen alındı"); });
+        }).start();
     }
 
     void addPage(Page p) {
@@ -2198,6 +2269,19 @@ public class MainActivity extends Activity {
         if (result != RESULT_OK || data == null) return;
         if (editor == null) {   // the phone closed us while the file picker was open: wait for the screen to be built
             new Handler(getMainLooper()).postDelayed(() -> { if (!isDestroyed()) onActivityResult(request, result, data); }, 1500);
+            return;
+        }
+        if (request == 31) {
+            Consumer<Uri> done = fileWaiting;
+            fileWaiting = null;
+            if (done != null && data.getData() != null) done.accept(data.getData());
+            return;
+        }
+        if (request == 32) {
+            if (data.getData() != null && Home.set(this, data.getData())) {
+                toast("DesignLab klasörü hazır");
+                syncHome(true);
+            } else toast("Klasör kullanılamadı, başka bir yer dene");
             return;
         }
         if (request == 30) {                                  // a text file for a tool, such as a .cube table

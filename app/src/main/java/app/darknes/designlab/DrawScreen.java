@@ -70,7 +70,18 @@ final class DrawScreen {
 
     private int dp(float v) { return Ui.dp(a, v); }
 
+    private String custom;              // one of the user's own tips, instead of a built-in brush
+    private static final String MINE = "Benim";
+
+    private void chooseMine(String name) {
+        custom = name;
+        float[] start = {100, 100, 100, 0, 100, 0, 0};
+        System.arraycopy(start, 0, nib, 0, 7);
+        turns = false;
+    }
+
     private void choose(int i) {
+        custom = null;
         brush = i;
         for (int k = 0; k < 7; k++) nib[k] = (Integer) BRUSHES[i][k + 2];
         turns = (Integer) BRUSHES[i][9] == 1;
@@ -252,21 +263,48 @@ final class DrawScreen {
 
     private void brushes() {
         LinearLayout current = Ui.row(a);
-        current.addView(preview(brush, Color.BLACK), dp(150), dp(58));
-        current.addView(Ui.text(a, "  " + T.t((String) BRUSHES[brush][0]) + "\n  " + T.t((String) BRUSHES[brush][1]), 13),
+        current.addView(custom == null ? preview(brush, Color.BLACK) : mine(custom, Color.BLACK), dp(150), dp(58));
+        current.addView(Ui.text(a, custom == null ? "  " + T.t((String) BRUSHES[brush][0]) + "\n  " + T.t((String) BRUSHES[brush][1])
+                        : "  " + Brushes.label(custom) + "\n  " + MINE, 13),
                 new LinearLayout.LayoutParams(0, -2, 1));
         current.addView(Ui.round(a, "sliders", 44, Ui.CHIP, v -> settings()));
         panel.addView(current);
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout r = Ui.row(a);
-        for (String c : new String[]{"Pens", "Pencils", "Ink & calligraphy", "Markers", "Paint", "Figürler"})
+        for (String c : new String[]{"Pens", "Pencils", "Ink & calligraphy", "Markers", "Paint", "Figürler", MINE})
             r.addView(chip(c, c.equals(category), () -> { category = c; fillPanel(); }));
         hs.addView(r);
         panel.addView(hs);
         HorizontalScrollView ps = new HorizontalScrollView(a);
         ps.setHorizontalScrollBarEnabled(false);
         LinearLayout pr = Ui.row(a);
+        if (category.equals(MINE)) {
+            pr.addView(chip("+ Fırça ekle (.abr)", false, () -> a.pickFile(uri -> a.addBrushes(uri, () -> {
+                category = MINE;
+                fillPanel();
+            }))));
+            for (String name : Brushes.names(a)) {
+                LinearLayout cell = Ui.column(a);
+                cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                cell.addView(mine(name, Ui.GREEN), dp(96), dp(58));
+                TextView label = Ui.text(a, Brushes.label(name), 11);
+                label.setGravity(Gravity.CENTER);
+                label.setSingleLine();
+                cell.addView(label, -1, -2);
+                cell.setOnClickListener(v -> { chooseMine(name); fillPanel(); });
+                cell.setOnLongClickListener(v -> {
+                    new android.app.AlertDialog.Builder(a).setMessage("\"" + Brushes.label(name) + "\" fırçası silinsin mi?")
+                            .setPositiveButton("Sil", (x, y) -> {
+                                Brushes.remove(a, name);
+                                if (name.equals(custom)) choose(brush);
+                                fillPanel();
+                            }).setNegativeButton("İptal", null).show();
+                    return true;
+                });
+                pr.addView(cell, dp(104), -2);
+            }
+        }
         for (int i = 0; i < BRUSHES.length; i++) {
             if (!BRUSHES[i][1].equals(category)) continue;
             final int k = i;
@@ -287,17 +325,29 @@ final class DrawScreen {
         View v = new View(a) {
             @Override protected void onDraw(Canvas c) {
                 int keepBrush = brush, keepSize = size;
+                String keepCustom = custom;
                 float[] keep = nib.clone();
                 boolean keepTurns = turns;
-                if (index != brush) choose(index);
+                if (index != brush || keepCustom != null) choose(index);
                 size = dp(7);
                 wave(c, getWidth(), getHeight(), tint);
                 brush = keepBrush;
+                custom = keepCustom;
                 size = keepSize;
                 System.arraycopy(keep, 0, nib, 0, 7);
                 turns = keepTurns;
             }
         };
+        v.setBackground(Ui.border(a, Ui.BG, 14));
+        return v;
+    }
+
+    /** A small picture of one of the user's tips. */
+    private View mine(String name, int tint) {
+        ImageView v = new ImageView(a);
+        v.setImageBitmap(Brushes.tip(a, name));
+        v.setColorFilter(tint);
+        v.setPadding(dp(4), dp(4), dp(4), dp(4));
         v.setBackground(Ui.border(a, Ui.BG, 14));
         return v;
     }
@@ -362,6 +412,26 @@ final class DrawScreen {
             p.setMaskFilter(new BlurMaskFilter(Math.max(.5f, r * (100 - nib[1]) / 120f), BlurMaskFilter.Blur.NORMAL));
         }
         float direction = turns ? (float) Math.toDegrees(Math.atan2(by - ay, bx - ax)) : 0;
+        if (custom != null) {               // the user's tip, its longer side eight pen sizes at 100 %
+            Bitmap tip = Brushes.tip(a, custom);
+            if (tip == null) return;
+            p.setMaskFilter(null);
+            p.setAlpha(255);
+            p.setFilterBitmap(true);
+            float side = Math.max(2, size * nib[0] / 100f * taper * 8), k = side / Math.max(tip.getWidth(), tip.getHeight());
+            float every = Math.max(4, side * nib[4] / 100f), d = gap;
+            for (; d <= length; d += every) {
+                float at = length == 0 ? 0 : d / length, spread = side * nib[5] / 200f;
+                c.save();
+                c.translate(ax + (bx - ax) * at + (random.nextFloat() - .5f) * spread, ay + (by - ay) * at + (random.nextFloat() - .5f) * spread);
+                c.rotate(nib[3] + direction);
+                c.scale(k, k);
+                c.drawBitmap(tip, -tip.getWidth() / 2f, -tip.getHeight() / 2f, p);
+                c.restore();
+            }
+            gap = d - length;
+            return;
+        }
         int figure = BRUSHES[brush][1].equals("Figürler")
                 ? java.util.Arrays.asList(Figures.NAMES).indexOf((String) BRUSHES[brush][0]) : -1;
         if (figure >= 0) {                  // spacing carries over from one short piece to the next

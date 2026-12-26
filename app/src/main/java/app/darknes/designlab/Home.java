@@ -1,0 +1,134 @@
+package app.darknes.designlab;
+
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.DocumentsContract;
+import android.provider.DocumentsContract.Document;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * The app's own "DesignLab" folder on the phone, chosen once by the user: fonts, brushes and textures dropped
+ * there are taken in, edited pictures and projects are written there.
+ */
+final class Home {
+    static final String FONTS = "Fontlar", BRUSHES = "Fırçalar", TEXTURES = "Dokular", PICTURES = "Resimler", PROJECTS = "Projeler";
+
+    private static SharedPreferences box(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
+
+    static boolean ready(Context c) { return box(c).getString("tree", null) != null; }
+
+    /** Remembers the chosen folder and makes DesignLab and its five folders in it. */
+    static boolean set(Context c, Uri tree) {
+        try {
+            ContentResolver r = c.getContentResolver();
+            r.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            String id = DocumentsContract.getTreeDocumentId(tree);
+            Uri root = DocumentsContract.buildDocumentUriUsingTree(tree, id);
+            if (!id.substring(Math.max(id.lastIndexOf('/'), id.lastIndexOf(':')) + 1).equalsIgnoreCase("DesignLab"))
+                root = folder(r, root, "DesignLab");
+            for (String name : new String[]{FONTS, BRUSHES, TEXTURES, PICTURES, PROJECTS}) folder(r, root, name);
+            box(c).edit().putString("tree", tree.toString()).putString("root", DocumentsContract.getDocumentId(root)).apply();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** name → document id of what a folder holds. */
+    private static Map<String, String> list(ContentResolver r, Uri parent) {
+        Map<String, String> out = new LinkedHashMap<>();
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(parent, DocumentsContract.getDocumentId(parent));
+        try (Cursor q = r.query(children, new String[]{Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            while (q != null && q.moveToNext()) out.put(q.getString(1), q.getString(0));
+        }
+        return out;
+    }
+
+    private static Uri folder(ContentResolver r, Uri parent, String name) throws Exception {
+        String id = list(r, parent).get(name);
+        if (id != null) return DocumentsContract.buildDocumentUriUsingTree(parent, id);
+        Uri made = DocumentsContract.createDocument(r, parent, Document.MIME_TYPE_DIR, name);
+        if (made == null) throw new Exception(name);
+        return made;
+    }
+
+    private static Uri sub(Context c, String name) throws Exception {
+        Uri tree = Uri.parse(box(c).getString("tree", ""));
+        Uri root = DocumentsContract.buildDocumentUriUsingTree(tree, box(c).getString("root", ""));
+        return folder(c.getContentResolver(), root, name);
+    }
+
+    /** A new file in one of the folders, or null when the folder is gone. */
+    static Uri create(Context c, String where, String name, String mime) {
+        if (!ready(c)) return null;
+        try {
+            return DocumentsContract.createDocument(c.getContentResolver(), sub(c, where), mime, name);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Writes a project as Projeler/name.design, replacing the one of the same name. */
+    static void keepProject(Context c, String name, java.util.ArrayList<Page> pages) {
+        if (!ready(c)) return;
+        try {
+            ContentResolver r = c.getContentResolver();
+            Uri dir = sub(c, PROJECTS);
+            String id = list(r, dir).get(name + ".design");
+            Uri file = id != null ? DocumentsContract.buildDocumentUriUsingTree(dir, id)
+                    : DocumentsContract.createDocument(r, dir, "application/octet-stream", name + ".design");
+            try (OutputStream out = r.openOutputStream(file, "wt")) {
+                Design.pack(c, pages, out);
+            }
+        } catch (Exception ignored) {}               // the copy inside the app is kept either way
+    }
+
+    static File textures(Context c) {
+        File d = new File(c.getFilesDir(), "textures");
+        d.mkdirs();
+        return d;
+    }
+
+    /** Takes in what is new in the fonts, brushes and textures folders. Returns how many. Not for the screen thread. */
+    static synchronized int sync(Context c) {
+        if (!ready(c)) return 0;
+        int added = 0;
+        ContentResolver r = c.getContentResolver();
+        for (String where : new String[]{FONTS, BRUSHES, TEXTURES}) {
+            try {
+                Uri dir = sub(c, where);
+                for (Map.Entry<String, String> e : list(r, dir).entrySet()) {
+                    String name = e.getKey().replace('/', '_');
+                    Uri file = DocumentsContract.buildDocumentUriUsingTree(dir, e.getValue());
+                    try {
+                        if (where.equals(FONTS)) {
+                            if (Fonts.isFont(name) && !new File(Fonts.dir, name).exists() && Fonts.add(c, file, name)) added++;
+                        } else if (where.equals(BRUSHES)) {
+                            if (Brushes.isBrush(name) && !Brushes.has(c, name))
+                                try (InputStream in = r.openInputStream(file)) { added += Brushes.add(c, in, name); }
+                        } else {
+                            File to = new File(textures(c), name);
+                            if (name.matches("(?i).+\\.(png|jpe?g|webp)") && !to.exists()) {
+                                try (InputStream in = r.openInputStream(file); OutputStream out = new FileOutputStream(to)) {
+                                    byte[] part = new byte[65536];
+                                    for (int n; (n = in.read(part)) > 0; ) out.write(part, 0, n);
+                                }
+                                added++;
+                            }
+                        }
+                    } catch (Exception | OutOfMemoryError bad) { /* that file is skipped */ }
+                }
+            } catch (Exception ignored) {}
+        }
+        return added;
+    }
+}

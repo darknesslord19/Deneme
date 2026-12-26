@@ -373,6 +373,7 @@ final class Library {
     static String keep(MainActivity a, String wanted) {
         String name = free(a, wanted);
         Store.saveTo(new File(root(a), name), a.allPages());
+        Home.keepProject(a, name, a.allPages());
         return name;
     }
 

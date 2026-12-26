@@ -182,19 +182,25 @@ final class Export {
         v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
         v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
         v.put(MediaStore.MediaColumns.RELATIVE_PATH, (image ? "Pictures" : "Download") + "/DesignLab");
-        Uri uri = null;
+        String where = image ? Home.PICTURES : Home.PROJECTS;
+        boolean home = image || name.endsWith(".design") || name.endsWith(".psd");
+        Uri uri = home ? Home.create(a, where, name, mime) : null;
+        boolean own = uri != null;                       // inside the DesignLab folder
         try {
-            uri = a.getContentResolver().insert(image ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+            if (!own) uri = a.getContentResolver().insert(image ? MediaStore.Images.Media.EXTERNAL_CONTENT_URI
                     : MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
             try (OutputStream out = a.getContentResolver().openOutputStream(uri)) {
                 writer.write(out);
             }
         } catch (Exception | OutOfMemoryError e) {
-            if (uri != null) a.getContentResolver().delete(uri, null, null);
+            if (uri != null) try {
+                if (own) android.provider.DocumentsContract.deleteDocument(a.getContentResolver(), uri);
+                else a.getContentResolver().delete(uri, null, null);
+            } catch (Exception ignored) {}
             a.toast("Kaydedilemedi: daha küçük bir boyut dene");
             return null;
         }
-        if (tell) a.toast((image ? "Pictures" : "Download") + "/DesignLab klasörüne kaydedildi");
+        if (tell) a.toast((own ? "DesignLab/" + where : (image ? "Pictures" : "Download") + "/DesignLab") + " klasörüne kaydedildi");
         return uri;
     }
 
