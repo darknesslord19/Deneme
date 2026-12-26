@@ -19,6 +19,14 @@ class BoardView extends View {
     boolean zoomable;                // two fingers zoom and move the picture
     Runnable zoomed = () -> {};
     int percent() { return Math.round(zoom * 100); }
+
+    /** The header button: closer, closer still, then the whole picture again. */
+    void zoomStep() {
+        zoom = zoom < 1.9f ? 2 : zoom < 3.9f ? 4 : 1;
+        panX = panY = 0;
+        invalidate();
+        zoomed.run();
+    }
     int fill;                        // a plain colour instead of the checker board
     android.graphics.ColorFilter filter;   // live preview on the picture only
     private float zoom = 1, panX, panY, span, midX, midY;

@@ -22,7 +22,8 @@ final class CropScreen {
     private final LinearLayout panel;
     private final ImageView result;
     private final LinearLayout resultCard;
-    private boolean perspective, locked, resultShown = true;
+    private boolean perspective, locked, pale, resultShown = true;
+    private int scrolled;                   // where the row of shapes was left
     private final RectF crop = new RectF();
     private float ratio;
     private final PointF[] corner = new PointF[4];
@@ -36,8 +37,8 @@ final class CropScreen {
     private float lastX, lastY;
     private TextView points;
 
-    private static final float[] RATIOS = {0, 1, 16f / 9, 4f / 3, 3f / 2, 9f / 16, 3f / 4, 2f / 3, 4f / 6, 6f / 8};
-    private static final String[] RATIO_NAMES = {"Serbest", "1:1", "16:9", "4:3", "3:2", "9:16", "3:4", "2:3", "4:6", "6:8"};
+    private static final float[] RATIOS = {1, 16f / 9, 4f / 3, 3f / 2, 9f / 16, 3f / 4, 2f / 3, 4f / 6, 6f / 8};
+    private static final String[] RATIO_NAMES = {"1:1", "16:9", "4:3", "3:2", "9:16", "3:4", "2:3", "4:6", "6:8"};
     private static final String[] SHAPES = {"Otomatik", "A4", "Mektup", "Kare", "4:3", "16:9", "Kimlik kartı"};
     private static final float[] SIDES = {0, 1.4142f, 1.2941f, 1, 4f / 3, 16f / 9, 1.586f};   // long side / short side
     private static final String[] LOOKS = {"Orijinal", "Temiz kağıt", "Gri", "Siyah beyaz"};
@@ -57,12 +58,16 @@ final class CropScreen {
 
         LinearLayout head = Ui.row(a);
         head.setPadding(dp(12), dp(8), dp(12), dp(8));
-        head.addView(square("crop", () -> {}), dp(44), dp(44));
-        TextView title = label("Kırp", 19, TextUi.INK, true);
+        ImageView mark = square("crop", () -> {});
+        mark.setBackground(Ui.round(a, TextUi.PICK, 20));
+        head.addView(mark, dp(40), dp(40));
+        TextView title = label("Kırp", 22, TextUi.INK, true);
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1);
         tp.leftMargin = dp(12);
         head.addView(title, tp);
-        head.addView(label("İki parmakla yakınlaştır", 11, TextUi.GREY, false));
+        ImageView closer = square("zoom", () -> {});
+        closer.setBackground(Ui.round(a, TextUi.TILE, 20));
+        head.addView(closer, dp(40), dp(40));
         root.addView(head);
 
         FrameLayout stage = new FrameLayout(a);
@@ -72,6 +77,7 @@ final class CropScreen {
         view.fill = TextUi.GROUND;
         view.overlay = this::overlay;
         view.touch = this::touch;
+        closer.setOnClickListener(v -> view.zoomStep());
         stage.addView(view);
         resultCard = Ui.column(a);
         resultCard.setBackground(Ui.round(a, TextUi.PAPER, 14));
@@ -96,44 +102,49 @@ final class CropScreen {
         float r = dp(24);
         ground.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         sheet.setBackground(ground);
-        sheet.setPadding(dp(12), dp(10), dp(12), dp(10));
+        sheet.setPadding(0, dp(10), 0, dp(10));
         LinearLayout tabs = Ui.row(a);
-        tabs.setBackground(Ui.round(a, TextUi.SOFT, 22));
-        tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
-        TextView[] tab = new TextView[2];
+        tabs.setBackground(Ui.border(a, TextUi.PAPER, 20));
+        tabs.setClipToOutline(true);
+        LinearLayout[] tab = new LinearLayout[2];
         for (int i = 0; i < 2; i++) {
             final int k = i;
-            tab[i] = label(i == 0 ? "Kırp" : "Perspektif", 14, TextUi.INK, true);
+            tab[i] = Ui.row(a);
             tab[i].setGravity(Gravity.CENTER);
+            ImageView sign = Ui.icon(a, i == 0 ? "crop" : "perspective");
+            sign.setColorFilter(TextUi.INK);
+            tab[i].addView(sign, dp(18), dp(18));
+            TextView t = label(i == 0 ? "Kırp" : "Perspektif", 14, TextUi.INK, true);
+            t.setPadding(dp(10), 0, 0, 0);
+            tab[i].addView(t);
             tab[i].setOnClickListener(v -> {
                 perspective = k == 1;
-                for (int j = 0; j < 2; j++) {
-                    tab[j].setBackground(Ui.round(a, j == k ? TextUi.DEEP : 0, 18));
-                    tab[j].setTextColor(j == k ? Color.WHITE : TextUi.INK);
-                }
+                for (int j = 0; j < 2; j++) tab[j].setBackgroundColor(j == k ? TextUi.PICK : 0);
                 fill();
             });
-            tabs.addView(tab[i], new LinearLayout.LayoutParams(0, dp(38), 1));
+            tabs.addView(tab[i], new LinearLayout.LayoutParams(0, -1, 1));
         }
-        tab[0].setBackground(Ui.round(a, TextUi.DEEP, 18));
-        tab[0].setTextColor(Color.WHITE);
-        sheet.addView(tabs);
+        tab[0].setBackgroundColor(TextUi.PICK);
+        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, dp(40));
+        tl.setMargins(dp(16), 0, dp(16), 0);
+        sheet.addView(tabs, tl);
         panel = Ui.column(a);
         ScrollView scroll = new ScrollView(a);
         scroll.addView(panel);
-        sheet.addView(scroll, new LinearLayout.LayoutParams(-1, dp(186)));
+        sheet.addView(scroll, new LinearLayout.LayoutParams(-1, dp(perspectiveHeight())));
 
         LinearLayout foot = Ui.row(a);
         foot.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         TextView cancel = label("İptal", 14, TextUi.DEEP, true);
         cancel.setGravity(Gravity.CENTER);
         cancel.setOnClickListener(v -> dialog.dismiss());
-        foot.addView(cancel, dp(90), dp(46));
+        foot.addView(cancel, dp(80), dp(40));
         TextView ok = label("Bitti", 14, Color.WHITE, true);
         ok.setGravity(Gravity.CENTER);
-        ok.setBackground(Ui.round(a, TextUi.DEEP, 23));
+        ok.setBackground(Ui.round(a, TextUi.DEEP, 20));
         ok.setOnClickListener(v -> finish());
-        foot.addView(ok, dp(110), dp(46));
+        foot.addView(ok, dp(76), dp(40));
+        foot.setPadding(0, 0, dp(12), 0);
         sheet.addView(foot);
         root.addView(sheet);
 
@@ -145,6 +156,8 @@ final class CropScreen {
         w.setStatusBarColor(TextUi.GROUND);
         w.setLayout(-1, -1);
     }
+
+    private int perspectiveHeight() { return 176; }
 
     private TextView label(String s, float size, int colour, boolean bold) {
         TextView t = new TextView(a);
@@ -185,58 +198,63 @@ final class CropScreen {
         if (!perspective) {
             HorizontalScrollView hs = new HorizontalScrollView(a);
             hs.setHorizontalScrollBarEnabled(false);
+            hs.setClipToPadding(false);
+            hs.setPadding(dp(8), 0, dp(8), 0);
             LinearLayout r = Ui.row(a);
             for (int i = 0; i < RATIOS.length; i++) {
                 final int k = i;
                 LinearLayout cell = Ui.column(a);
-                cell.setGravity(Gravity.CENTER);
-                boolean on = ratio == RATIOS[i] && (i == 0 || locked);
-                cell.setBackground(Ui.round(a, on ? TextUi.PICK : TextUi.TILE, 14));
+                cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                boolean on = locked && Math.abs(ratio - RATIOS[i]) < .001f;
+                cell.setBackground(Ui.round(a, on ? TextUi.PICK : TextUi.SOFT, 12));
+                FrameLayout frame = new FrameLayout(a);
                 View drawing = new View(a);
-                GradientDrawable box = Ui.round(a, 0, 2);
-                box.setStroke(dp(2), TextUi.INK);
+                GradientDrawable box = Ui.round(a, 0, 1);
+                box.setStroke(dp(1.5f), 0xFF3B423D);
                 drawing.setBackground(box);
-                float shapeOf = RATIOS[i] == 0 ? 1 : RATIOS[i];
-                cell.addView(drawing, dp(shapeOf >= 1 ? 30 : 30 * shapeOf), dp(shapeOf >= 1 ? 30 / shapeOf : 30));
+                float of = RATIOS[i];
+                frame.addView(drawing, new FrameLayout.LayoutParams(dp(of >= 1 ? 27 : 27 * of), dp(of >= 1 ? 27 / of : 27), Gravity.CENTER));
+                cell.addView(frame, new LinearLayout.LayoutParams(-1, dp(36)));
                 TextView t = label(RATIO_NAMES[i], 11, TextUi.INK, true);
                 t.setGravity(Gravity.CENTER);
                 cell.addView(t);
                 cell.setOnClickListener(v -> {
-                    ratio = RATIOS[k];
-                    locked = k > 0;
-                    if (k > 0) fit(ratio);
+                    boolean again = locked && Math.abs(ratio - RATIOS[k]) < .001f;     // a second tap frees the shape
+                    ratio = again ? 0 : RATIOS[k];
+                    locked = !again;
+                    if (locked) fit(ratio);
+                    scrolled = hs.getScrollX();
                     fill();
                 });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(58), dp(64));
-                lp.rightMargin = dp(8);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(56), dp(56));
+                lp.rightMargin = dp(6);
                 r.addView(cell, lp);
             }
             hs.addView(r);
+            hs.post(() -> hs.scrollTo(scrolled, 0));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
             lp.topMargin = dp(14);
             panel.addView(hs, lp);
-            turner(buttons, "↺", () -> turn(-90, 1));
-            turner(buttons, "↻", () -> turn(90, 1));
-            icon(buttons, "resize", false, this::whole);
-            icon(buttons, "lock", locked, () -> {
+            icon(buttons, "turn_left", false, () -> turn(-90, 1));
+            icon(buttons, "turn_right", false, () -> turn(90, 1));
+            icon(buttons, "expand", false, this::whole);
+            icon(buttons, "keep", locked, () -> {
                 locked = !locked;
-                if (locked) ratio = crop.width() / crop.height();
+                ratio = locked ? crop.width() / crop.height() : 0;
+                scrolled = hs.getScrollX();
                 fill();
             });
-            turner(buttons, "⇆", () -> turn(0, -1));
-            turner(buttons, "⇅", () -> turn(180, -1));
-            icon(buttons, "reset", false, () -> {
-                bitmap = first;
-                view.bitmap = first;
-                ratio = 0;
-                locked = false;
-                whole();
+            icon(buttons, "contrast", pale, () -> {      // dark or white frame, whichever shows on this picture
+                pale = !pale;
                 fill();
             });
+            icon(buttons, "mirror_h", false, () -> turn(0, -1));
+            icon(buttons, "mirror_v", false, () -> turn(180, -1));
         } else {
             TextView hint = label("4 köşeyi kâğıdın köşelerine sürükle. Bükük kenar için kenara veya +'ya dokun, noktayı sürükle.", 12, TextUi.GREY, false);
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
             hp.topMargin = dp(8);
+            hp.leftMargin = hp.rightMargin = dp(16);
             panel.addView(hint, hp);
             chips("Şekil", SHAPES, shape, i -> { shape = i; fill(); });
             chips("Görünüm", LOOKS, look, i -> { look = i; fill(); });
@@ -247,11 +265,12 @@ final class CropScreen {
             points.setBackground(Ui.round(a, TextUi.PICK, 14));
             buttons.addView(points, new LinearLayout.LayoutParams(dp(84), dp(44)));
             icon(buttons, "plus", false, this::addPoint);
-            icon(buttons, "resize", false, this::whole);
+            icon(buttons, "expand", false, this::whole);
             icon(buttons, "reset", false, () -> { shape = 0; look = 0; resultShown = true; whole(); fill(); });
         }
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
-        bp.topMargin = dp(12);
+        bp.topMargin = dp(8);
+        bp.leftMargin = bp.rightMargin = dp(perspective ? 12 : 14);
         panel.addView(buttons, bp);
         showResult();
         view.invalidate();
@@ -279,27 +298,21 @@ final class CropScreen {
         line.addView(hs, new LinearLayout.LayoutParams(0, -2, 1));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.topMargin = dp(8);
+        lp.leftMargin = dp(16);
         panel.addView(line, lp);
     }
 
     private void slot(LinearLayout row, View v) {
         FrameLayout cell = new FrameLayout(a);
-        cell.addView(v, new FrameLayout.LayoutParams(dp(42), dp(44), Gravity.CENTER));
-        row.addView(cell, new LinearLayout.LayoutParams(0, dp(44), 1));
+        cell.addView(v, new FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER));
+        row.addView(cell, new LinearLayout.LayoutParams(0, dp(42), 1));
     }
 
     private void icon(LinearLayout row, String name, boolean on, Runnable run) {
         ImageView i = square(name, run);
-        i.setBackground(Ui.round(a, on ? TextUi.PICK : TextUi.TILE, 21));
+        i.setPadding(dp(10), dp(10), dp(10), dp(10));
+        i.setBackground(Ui.round(a, on ? TextUi.PICK : TextUi.SOFT, 20));
         slot(row, i);
-    }
-
-    private void turner(LinearLayout row, String sign, Runnable run) {
-        TextView t = label(sign, 20, TextUi.INK, true);
-        t.setGravity(Gravity.CENTER);
-        t.setBackground(Ui.round(a, TextUi.TILE, 21));
-        t.setOnClickListener(v -> run.run());
-        slot(row, t);
     }
 
     /** Turns the picture by a quarter or half turn; mirror -1 flips it left to right first. */
@@ -337,7 +350,7 @@ final class CropScreen {
         Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(dp(2.5f));
-        line.setColor(TextUi.DEEP);
+        line.setColor(pale ? Color.WHITE : TextUi.DEEP);
         Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
         dot.setColor(TextUi.DEEP);
         Paint rim = new Paint(line);
