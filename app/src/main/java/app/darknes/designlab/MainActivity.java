@@ -283,6 +283,7 @@ public class MainActivity extends Activity {
                     onPicture(l, "glow", "Efektler", x -> PhotoStudio.open(this, x, PhotoStudio.EFFECTS));
                     onPicture(l, "wand", "Sihirli Seçim", x -> Select.open(this, x));
                     onPicture(l, "palette", "Renk", x -> PhotoStudio.open(this, x, PhotoStudio.COLOUR));
+                    folder("magic", "AI Araçları");
                     folder("face", "Rötuş");
                     folder("scissors", "Kesme");
                     folder("bg_ai", "Arka Plan");
@@ -291,6 +292,15 @@ public class MainActivity extends Activity {
                     folder("layers", "Katman");
                     tool("replace", "Replace", () -> pickReplace(l));
                     tool("trash", "Delete", this::remove);
+                    break;
+                case "AI Araçları":
+                    back();
+                    onPicture(l, "enhance", "AI Büyüt", x -> AiTools.upscale(this, x));
+                    onPicture(l, "heal", "Fotoğraf Onar", x -> AiTools.restore(this, x));
+                    onPicture(l, "palette", "Renklendir", x -> AiTools.colorize(this, x));
+                    onPicture(l, "heal", "AI Nesne Sil", x -> Studio.remove(this, x));
+                    onPicture(l, "depth", "3D Fotoğraf", x -> AiTools.depth(this, x));
+                    onPicture(l, "tint", "Çizim Efekti", x -> AiTools.cartoon(this, x));
                     break;
                 case "Rötuş":
                     back();

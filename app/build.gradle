@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'app.darknes.designlab'
     compileSdk 34
-    defaultConfig { applicationId 'app.darknes.designlab'; minSdk 29; targetSdk 34; versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName '2.4'
+    defaultConfig { applicationId 'app.darknes.designlab'; minSdk 29; targetSdk 34; versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int); versionName '2.5'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
@@ -12,4 +12,5 @@ dependencies {
     implementation 'com.google.zxing:core:3.5.3'
     implementation 'com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1'
     implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.mlkit:face-detection:16.1.7'
 }

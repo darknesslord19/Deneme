@@ -55,6 +55,34 @@ final class Models {
                     "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx",
                     "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8", 320, IMAGENET, IMAGENET_D, 40, 100, "feather")};
 
+    /** Models of the photo tools. Sizes and hashes are those listed where each file is published. */
+    static final Model[] TOOLS = {
+            new Model("esrgan", "Real-ESRGAN", "AI piksel artırma", "Büyütme", "BSD-3", 4866420L,
+                    "https://huggingface.co/momoapps/optimix-models/resolve/main/realesr-general-x4v3.onnx",
+                    "7b10e80021ec3e0ff35017ae5022791879d93a799b2e201e1010a37510202266", 0, null, null, 90, 60, "up"),
+            new Model("depth", "Depth Anything V2", "3D fotoğraf ve derinlik", "3D", "Apache 2.0", 27258801L,
+                    "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model_quantized.onnx",
+                    "fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d", 0, null, null, 85, 60, "cube"),
+            new Model("ddcolor", "DDColor", "Siyah beyazı renklendirme", "Renk", "Apache 2.0", 56619279L,
+                    "https://huggingface.co/momoapps/optimix-models/resolve/main/ddcolor-paper-tiny-int8.onnx",
+                    "29f3a5f5f794959faebaf034a142c34712833623f9ce672f6ef8f0a8ae8e5f5a", 0, null, null, 80, 45, "color"),
+            new Model("gfpgan", "GFPGAN", "Yüz onarma", "Onarım", "Apache 2.0", 85567123L,
+                    "https://huggingface.co/momoapps/optimix-models/resolve/main/gfpgan-v1.4-int8.onnx",
+                    "9771b4b4eb9568d4458bbee4ebb59ef9380827a6f91a5814603b08bf356db91b", 0, null, null, 90, 30, "face"),
+            new Model("lama", "LaMa", "Akıllı nesne silme", "Silme", "Apache 2.0", 208044816L,
+                    "https://huggingface.co/Carve/LaMa-ONNX/resolve/main/lama_fp32.onnx",
+                    "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6", 0, null, null, 95, 30, "heal")};
+
+    static Model tool(String id) {
+        for (Model m : TOOLS) if (m.id.equals(id)) return m;
+        throw new IllegalArgumentException(id);
+    }
+
+    static void rest() {
+        MAIN.removeCallbacks(RELEASE);
+        MAIN.postDelayed(RELEASE, 120_000);
+    }
+
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static volatile String loading;           // id of the model being downloaded
     private static volatile boolean cancel;
@@ -176,7 +204,7 @@ final class Models {
     private static String keptId = "";
     private static final Runnable RELEASE = () -> new Thread(Models::close).start();
 
-    private static OrtSession session(OrtEnvironment env, File model, String id) throws Exception {
+    static synchronized OrtSession session(OrtEnvironment env, File model, String id) throws Exception {
         if (kept != null && keptId.equals(id)) return kept;
         close();
         try (OrtSession.SessionOptions o = new OrtSession.SessionOptions()) {

@@ -362,9 +362,17 @@ final class Studio {
             work[0].getPixels(part, 0, cw, x0, y0, cw, ch);
             boolean[] hole = new boolean[cw * ch];
             for (int y = 0; y < ch; y++) System.arraycopy(marked, (y + y0) * w + x0, hole, y * cw, cw);
+            Models.Model lama = Models.tool("lama");
+            boolean smart = Models.has(a, lama) && AiRun.roomFor(a, 1_000_000_000L);
             new Thread(() -> {
-                int[] out = Inpaint.fill(part, hole, cw, ch);
+                int[] made = null;
+                if (smart)
+                    try { made = AiRun.inpaint(a, part, hole, cw, ch); }
+                    catch (Exception | OutOfMemoryError e) { android.util.Log.e("DesignLab", "lama", e); }
+                boolean fell = made == null;
+                int[] out = fell ? Inpaint.fill(part, hole, cw, ch) : made;
                 a.runOnUiThread(() -> {
+                    if (smart && fell) a.toast("LaMa çalışmadı, basit yöntem kullanıldı");
                     work[0].setPixels(out, 0, cw, x0, y0, cw, ch);
                     java.util.Arrays.fill(mask, (byte) 0);
                     paint.eraseColor(0);
@@ -374,6 +382,8 @@ final class Studio {
                 });
             }).start();
         });
+        if (!Models.has(a, Models.tool("lama")))
+            s.chips(new String[]{"Daha temiz silme: AI modelini indir"}, i -> AiTools.ready(a, "lama", 1_000_000_000L));
         s.headButton("undo", () -> {
             if (busy[0] || undo.isEmpty()) return;
             work[0] = undo.pop();

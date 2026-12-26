@@ -77,7 +77,7 @@ final class Settings {
             head.addView(Icons.view(a, "creation", Ui.ACCENT), dp(a, 32), dp(a, 32));
             LinearLayout names = column(a);
             names.setPadding(dp(a, 14), 0, 0, 0);
-            names.addView(bold(a, "DesignLab v2.4", 17, Color.WHITE));
+            names.addView(bold(a, "DesignLab v2.5", 17, Color.WHITE));
             names.addView(text(a, "DarknesLord", 13, Theme.tint(0xFFD5E3CF)));
             head.addView(names);
             in.addView(head);
@@ -264,6 +264,7 @@ final class Settings {
             int count = 0;
             long used = 0;
             for (Models.Model m : Models.ALL) if (Models.has(a, m)) { count++; used += m.size; }
+            for (Models.Model m : Models.TOOLS) if (Models.has(a, m)) { count++; used += m.size; }
             LinearLayout head = column(a);
             head.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
             head.setBackground(Ui.round(a, dark(), 22));
@@ -314,6 +315,32 @@ final class Settings {
                                     .setPositiveButton("Sil", (d, w) -> { Models.remove(a, m); fill[0].run(); })
                                     .setNegativeButton("Vazgeç", null).show(),
                             on ? null : "Kullan", () -> { Models.use(a, m); fill[0].run(); });
+                }
+            }
+
+            in.addView(label(a, "Fotoğraf araçları"));
+            for (Models.Model m : Models.TOOLS) {
+                boolean have = Models.has(a, m), busy = Models.loading(m);
+                LinearLayout c = card(a, in, false);
+                title(a, c, m.icon.equals("face") ? "account-outline" : "creation", m.name, m.about, m.tag);
+                c.addView(text(a, size(m.size) + " · " + m.license, 12, grey()));
+                if (busy) {
+                    ProgressBar p = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
+                    p.setMax(1000);
+                    p.setProgressTintList(android.content.res.ColorStateList.valueOf(Ui.GREEN));
+                    c.addView(p, -1, dp(a, 18));
+                    percent[0] = text(a, "", 12, Ui.GREEN);
+                    c.addView(percent[0]);
+                    bar[0] = p;
+                    shown[0] = m;
+                    buttons(a, c, null, null, "İptal", Models::cancel);
+                } else if (!have) {
+                    buttons(a, c, null, null, "İndir", () -> Models.download(a, m));
+                } else {
+                    buttons(a, c, "✓ Hazır", () -> new AlertDialog.Builder(a)
+                            .setMessage(m.name + " silinsin mi?")
+                            .setPositiveButton("Sil", (d, w) -> { Models.remove(a, m); fill[0].run(); })
+                            .setNegativeButton("Vazgeç", null).show(), null, null);
                 }
             }
 
