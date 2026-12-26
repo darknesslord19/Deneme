@@ -19,6 +19,12 @@ final class Store {
     static ArrayList<Page> load(Context c, String folder) { return loadFrom(new File(c.getFilesDir(), folder)); }
 
     static ArrayList<Page> loadFrom(File dir) {
+        ArrayList<Page> pages = read(dir);
+        Theme.repaper(pages);
+        return pages;
+    }
+
+    private static ArrayList<Page> read(File dir) {
         ArrayList<Page> pages = new ArrayList<>();
         try {
             JSONArray all = new JSONArray(new String(Files.readAllBytes(new File(dir, "project.json").toPath()),

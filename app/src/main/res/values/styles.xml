@@ -33,4 +33,84 @@
         <item name="android:popupMenuStyle">@style/Menu.Grey</item><item name="android:alertDialogTheme">@style/Alert.Grey</item></style>
     <style name="Menu.Grey"><item name="android:popupBackground">@drawable/menu_bg_grey</item></style>
     <style name="Alert.Grey"><item name="android:windowBackground">@drawable/dialog_bg_grey</item><item name="android:colorAccent">#FF55585A</item><item name="android:colorControlHighlight">#3355585A</item></style>
+    <style name="T5"><item name="android:colorAccent">#FF2B2F33</item><item name="android:colorPrimary">#FF2B2F33</item><item name="android:colorControlHighlight">#332B2F33</item>
+        <item name="android:popupMenuStyle">@style/Menu.T5</item><item name="android:alertDialogTheme">@style/Alert.T5</item></style>
+    <style name="Menu.T5"><item name="android:popupBackground">@drawable/menu_bg_t5</item></style>
+    <style name="Alert.T5"><item name="android:windowBackground">@drawable/dialog_bg_t5</item><item name="android:colorAccent">#FF2B2F33</item><item name="android:colorControlHighlight">#332B2F33</item></style>
+    <style name="T6"><item name="android:colorAccent">#FF567A1A</item><item name="android:colorPrimary">#FF567A1A</item><item name="android:colorControlHighlight">#33567A1A</item>
+        <item name="android:popupMenuStyle">@style/Menu.T6</item><item name="android:alertDialogTheme">@style/Alert.T6</item></style>
+    <style name="Menu.T6"><item name="android:popupBackground">@drawable/menu_bg_t6</item></style>
+    <style name="Alert.T6"><item name="android:windowBackground">@drawable/dialog_bg_t6</item><item name="android:colorAccent">#FF567A1A</item><item name="android:colorControlHighlight">#33567A1A</item></style>
+    <style name="T7"><item name="android:colorAccent">#FF8F6000</item><item name="android:colorPrimary">#FF8F6000</item><item name="android:colorControlHighlight">#338F6000</item>
+        <item name="android:popupMenuStyle">@style/Menu.T7</item><item name="android:alertDialogTheme">@style/Alert.T7</item></style>
+    <style name="Menu.T7"><item name="android:popupBackground">@drawable/menu_bg_t7</item></style>
+    <style name="Alert.T7"><item name="android:windowBackground">@drawable/dialog_bg_t7</item><item name="android:colorAccent">#FF8F6000</item><item name="android:colorControlHighlight">#338F6000</item></style>
+    <style name="T8"><item name="android:colorAccent">#FF587561</item><item name="android:colorPrimary">#FF587561</item><item name="android:colorControlHighlight">#33587561</item>
+        <item name="android:popupMenuStyle">@style/Menu.T8</item><item name="android:alertDialogTheme">@style/Alert.T8</item></style>
+    <style name="Menu.T8"><item name="android:popupBackground">@drawable/menu_bg_t8</item></style>
+    <style name="Alert.T8"><item name="android:windowBackground">@drawable/dialog_bg_t8</item><item name="android:colorAccent">#FF587561</item><item name="android:colorControlHighlight">#33587561</item></style>
+    <style name="T9"><item name="android:colorAccent">#FF66661A</item><item name="android:colorPrimary">#FF66661A</item><item name="android:colorControlHighlight">#3366661A</item>
+        <item name="android:popupMenuStyle">@style/Menu.T9</item><item name="android:alertDialogTheme">@style/Alert.T9</item></style>
+    <style name="Menu.T9"><item name="android:popupBackground">@drawable/menu_bg_t9</item></style>
+    <style name="Alert.T9"><item name="android:windowBackground">@drawable/dialog_bg_t9</item><item name="android:colorAccent">#FF66661A</item><item name="android:colorControlHighlight">#3366661A</item></style>
+    <style name="T10"><item name="android:colorAccent">#FF00714E</item><item name="android:colorPrimary">#FF00714E</item><item name="android:colorControlHighlight">#3300714E</item>
+        <item name="android:popupMenuStyle">@style/Menu.T10</item><item name="android:alertDialogTheme">@style/Alert.T10</item></style>
+    <style name="Menu.T10"><item name="android:popupBackground">@drawable/menu_bg_t10</item></style>
+    <style name="Alert.T10"><item name="android:windowBackground">@drawable/dialog_bg_t10</item><item name="android:colorAccent">#FF00714E</item><item name="android:colorControlHighlight">#3300714E</item></style>
+    <style name="T11"><item name="android:colorAccent">#FF00707A</item><item name="android:colorPrimary">#FF00707A</item><item name="android:colorControlHighlight">#3300707A</item>
+        <item name="android:popupMenuStyle">@style/Menu.T11</item><item name="android:alertDialogTheme">@style/Alert.T11</item></style>
+    <style name="Menu.T11"><item name="android:popupBackground">@drawable/menu_bg_t11</item></style>
+    <style name="Alert.T11"><item name="android:windowBackground">@drawable/dialog_bg_t11</item><item name="android:colorAccent">#FF00707A</item><item name="android:colorControlHighlight">#3300707A</item></style>
+    <style name="T12"><item name="android:colorAccent">#FF0F5563</item><item name="android:colorPrimary">#FF0F5563</item><item name="android:colorControlHighlight">#330F5563</item>
+        <item name="android:popupMenuStyle">@style/Menu.T12</item><item name="android:alertDialogTheme">@style/Alert.T12</item></style>
+    <style name="Menu.T12"><item name="android:popupBackground">@drawable/menu_bg_t12</item></style>
+    <style name="Alert.T12"><item name="android:windowBackground">@drawable/dialog_bg_t12</item><item name="android:colorAccent">#FF0F5563</item><item name="android:colorControlHighlight">#330F5563</item></style>
+    <style name="T13"><item name="android:colorAccent">#FF0B5CAD</item><item name="android:colorPrimary">#FF0B5CAD</item><item name="android:colorControlHighlight">#330B5CAD</item>
+        <item name="android:popupMenuStyle">@style/Menu.T13</item><item name="android:alertDialogTheme">@style/Alert.T13</item></style>
+    <style name="Menu.T13"><item name="android:popupBackground">@drawable/menu_bg_t13</item></style>
+    <style name="Alert.T13"><item name="android:windowBackground">@drawable/dialog_bg_t13</item><item name="android:colorAccent">#FF0B5CAD</item><item name="android:colorControlHighlight">#330B5CAD</item></style>
+    <style name="T14"><item name="android:colorAccent">#FF273A7A</item><item name="android:colorPrimary">#FF273A7A</item><item name="android:colorControlHighlight">#33273A7A</item>
+        <item name="android:popupMenuStyle">@style/Menu.T14</item><item name="android:alertDialogTheme">@style/Alert.T14</item></style>
+    <style name="Menu.T14"><item name="android:popupBackground">@drawable/menu_bg_t14</item></style>
+    <style name="Alert.T14"><item name="android:windowBackground">@drawable/dialog_bg_t14</item><item name="android:colorAccent">#FF273A7A</item><item name="android:colorControlHighlight">#33273A7A</item></style>
+    <style name="T15"><item name="android:colorAccent">#FF4650B8</item><item name="android:colorPrimary">#FF4650B8</item><item name="android:colorControlHighlight">#334650B8</item>
+        <item name="android:popupMenuStyle">@style/Menu.T15</item><item name="android:alertDialogTheme">@style/Alert.T15</item></style>
+    <style name="Menu.T15"><item name="android:popupBackground">@drawable/menu_bg_t15</item></style>
+    <style name="Alert.T15"><item name="android:windowBackground">@drawable/dialog_bg_t15</item><item name="android:colorAccent">#FF4650B8</item><item name="android:colorControlHighlight">#334650B8</item></style>
+    <style name="T16"><item name="android:colorAccent">#FF7A5FA8</item><item name="android:colorPrimary">#FF7A5FA8</item><item name="android:colorControlHighlight">#337A5FA8</item>
+        <item name="android:popupMenuStyle">@style/Menu.T16</item><item name="android:alertDialogTheme">@style/Alert.T16</item></style>
+    <style name="Menu.T16"><item name="android:popupBackground">@drawable/menu_bg_t16</item></style>
+    <style name="Alert.T16"><item name="android:windowBackground">@drawable/dialog_bg_t16</item><item name="android:colorAccent">#FF7A5FA8</item><item name="android:colorControlHighlight">#337A5FA8</item></style>
+    <style name="T17"><item name="android:colorAccent">#FF6E2C63</item><item name="android:colorPrimary">#FF6E2C63</item><item name="android:colorControlHighlight">#336E2C63</item>
+        <item name="android:popupMenuStyle">@style/Menu.T17</item><item name="android:alertDialogTheme">@style/Alert.T17</item></style>
+    <style name="Menu.T17"><item name="android:popupBackground">@drawable/menu_bg_t17</item></style>
+    <style name="Alert.T17"><item name="android:windowBackground">@drawable/dialog_bg_t17</item><item name="android:colorAccent">#FF6E2C63</item><item name="android:colorControlHighlight">#336E2C63</item></style>
+    <style name="T18"><item name="android:colorAccent">#FFA8276E</item><item name="android:colorPrimary">#FFA8276E</item><item name="android:colorControlHighlight">#33A8276E</item>
+        <item name="android:popupMenuStyle">@style/Menu.T18</item><item name="android:alertDialogTheme">@style/Alert.T18</item></style>
+    <style name="Menu.T18"><item name="android:popupBackground">@drawable/menu_bg_t18</item></style>
+    <style name="Alert.T18"><item name="android:windowBackground">@drawable/dialog_bg_t18</item><item name="android:colorAccent">#FFA8276E</item><item name="android:colorControlHighlight">#33A8276E</item></style>
+    <style name="T19"><item name="android:colorAccent">#FFB23A5C</item><item name="android:colorPrimary">#FFB23A5C</item><item name="android:colorControlHighlight">#33B23A5C</item>
+        <item name="android:popupMenuStyle">@style/Menu.T19</item><item name="android:alertDialogTheme">@style/Alert.T19</item></style>
+    <style name="Menu.T19"><item name="android:popupBackground">@drawable/menu_bg_t19</item></style>
+    <style name="Alert.T19"><item name="android:windowBackground">@drawable/dialog_bg_t19</item><item name="android:colorAccent">#FFB23A5C</item><item name="android:colorControlHighlight">#33B23A5C</item></style>
+    <style name="T20"><item name="android:colorAccent">#FFA3172F</item><item name="android:colorPrimary">#FFA3172F</item><item name="android:colorControlHighlight">#33A3172F</item>
+        <item name="android:popupMenuStyle">@style/Menu.T20</item><item name="android:alertDialogTheme">@style/Alert.T20</item></style>
+    <style name="Menu.T20"><item name="android:popupBackground">@drawable/menu_bg_t20</item></style>
+    <style name="Alert.T20"><item name="android:windowBackground">@drawable/dialog_bg_t20</item><item name="android:colorAccent">#FFA3172F</item><item name="android:colorControlHighlight">#33A3172F</item></style>
+    <style name="T21"><item name="android:colorAccent">#FFB5472F</item><item name="android:colorPrimary">#FFB5472F</item><item name="android:colorControlHighlight">#33B5472F</item>
+        <item name="android:popupMenuStyle">@style/Menu.T21</item><item name="android:alertDialogTheme">@style/Alert.T21</item></style>
+    <style name="Menu.T21"><item name="android:popupBackground">@drawable/menu_bg_t21</item></style>
+    <style name="Alert.T21"><item name="android:windowBackground">@drawable/dialog_bg_t21</item><item name="android:colorAccent">#FFB5472F</item><item name="android:colorControlHighlight">#33B5472F</item></style>
+    <style name="T22"><item name="android:colorAccent">#FFA85000</item><item name="android:colorPrimary">#FFA85000</item><item name="android:colorControlHighlight">#33A85000</item>
+        <item name="android:popupMenuStyle">@style/Menu.T22</item><item name="android:alertDialogTheme">@style/Alert.T22</item></style>
+    <style name="Menu.T22"><item name="android:popupBackground">@drawable/menu_bg_t22</item></style>
+    <style name="Alert.T22"><item name="android:windowBackground">@drawable/dialog_bg_t22</item><item name="android:colorAccent">#FFA85000</item><item name="android:colorControlHighlight">#33A85000</item></style>
+    <style name="T23"><item name="android:colorAccent">#FF6F4A32</item><item name="android:colorPrimary">#FF6F4A32</item><item name="android:colorControlHighlight">#336F4A32</item>
+        <item name="android:popupMenuStyle">@style/Menu.T23</item><item name="android:alertDialogTheme">@style/Alert.T23</item></style>
+    <style name="Menu.T23"><item name="android:popupBackground">@drawable/menu_bg_t23</item></style>
+    <style name="Alert.T23"><item name="android:windowBackground">@drawable/dialog_bg_t23</item><item name="android:colorAccent">#FF6F4A32</item><item name="android:colorControlHighlight">#336F4A32</item></style>
+    <style name="T24"><item name="android:colorAccent">#FF4A6272</item><item name="android:colorPrimary">#FF4A6272</item><item name="android:colorControlHighlight">#334A6272</item>
+        <item name="android:popupMenuStyle">@style/Menu.T24</item><item name="android:alertDialogTheme">@style/Alert.T24</item></style>
+    <style name="Menu.T24"><item name="android:popupBackground">@drawable/menu_bg_t24</item></style>
+    <style name="Alert.T24"><item name="android:windowBackground">@drawable/dialog_bg_t24</item><item name="android:colorAccent">#FF4A6272</item><item name="android:colorControlHighlight">#334A6272</item></style>
 </resources>

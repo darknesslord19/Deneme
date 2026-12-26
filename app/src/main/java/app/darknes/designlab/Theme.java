@@ -4,14 +4,38 @@ import android.content.Context;
 
 /** The app's colour, chosen in Ayarlar. */
 final class Theme {
-    static final String[] NAMES = {"Yeşil", "Mavi", "Mor", "Kiremit", "Gri"};
+    static final String[] NAMES = {"Yeşil", "Mavi", "Mor", "Kiremit", "Gri",
+            "Kömür", "Çağla", "Amber", "Adaçayı", "Zeytin", "Zümrüt", "Turkuaz", "Petrol", "Okyanus", "Gece", "İndigo", "Lavanta", "Mürdüm", "Fuşya", "Gül", "Nar", "Mercan", "Turuncu", "Kahve", "Çelik"};
     // BG, BAR, main, LIGHT, CHIP, LINE, EDGE, INK, ACCENT, title light
     static final int[][] SETS = {
             {0xFFF8FBF3, 0xFFEDEFE6, 0xFF46693F, 0xFFDAE7D1, 0xFFE4E8DE, 0xFFC3C9BC, 0xFF747C6F, 0xFF22291F, 0xFFC9F0BC},
             {0xFFF6FAFD, 0xFFE9EEF2, 0xFF17657F, 0xFFD2E6F0, 0xFFE0E7EB, 0xFFBDC8CE, 0xFF6F797E, 0xFF191C1E, 0xFFBDE9FF},
             {0xFFFCF8FF, 0xFFF1ECF4, 0xFF6750A4, 0xFFE8DEF8, 0xFFE7E0EB, 0xFFCBC4CF, 0xFF7A757F, 0xFF1D1B20, 0xFFEADDFF},
             {0xFFFFF8F5, 0xFFF3ECE8, 0xFF9C4A32, 0xFFFFDBD0, 0xFFEDE0DB, 0xFFD3C3BD, 0xFF85736D, 0xFF231A17, 0xFFFFD0C0},
-            {0xFFF9F9F9, 0xFFEEEEEE, 0xFF55585A, 0xFFE0E2E3, 0xFFE6E7E8, 0xFFC5C7C8, 0xFF75777A, 0xFF1C1D1E, 0xFFE1E3E4}};
+            {0xFFF9F9F9, 0xFFEEEEEE, 0xFF55585A, 0xFFE0E2E3, 0xFFE6E7E8, 0xFFC5C7C8, 0xFF75777A, 0xFF1C1D1E, 0xFFE1E3E4},
+            {0xFFF8F9F9, 0xFFEBECED, 0xFF2B2F33, 0xFFD9DBDE, 0xFFE2E3E4, 0xFFC3C4C5, 0xFF777879, 0xFF1C1C1C, 0xFFD3D6D9},
+            {0xFFF9FCF6, 0xFFEDF1E7, 0xFF567A1A, 0xFFE0EDCA, 0xFFE5EBDB, 0xFFC6CDBC, 0xFF797E72, 0xFF1D1F19, 0xFFDCEEBE},
+            {0xFFFDFAF4, 0xFFF4EFE4, 0xFF8F6000, 0xFFF6E4C1, 0xFFEFE7D7, 0xFFD1C9B7, 0xFF817B6E, 0xFF211E17, 0xFFFBE3B1},
+            {0xFFF8F9F8, 0xFFEBEDEB, 0xFF587561, 0xFFD8DFDA, 0xFFE1E5E2, 0xFFC3C6C4, 0xFF767977, 0xFF1B1D1C, 0xFFD1DBD4},
+            {0xFFFBFBF6, 0xFFF1F1E7, 0xFF66661A, 0xFFEBEBCB, 0xFFEAEADC, 0xFFCCCCBD, 0xFF7E7E72, 0xFF1F1F19, 0xFFECECC0},
+            {0xFFF4FDFA, 0xFFE4F4EF, 0xFF00714E, 0xFFC1F6E5, 0xFFD7EFE7, 0xFFB7D1C9, 0xFF6E817B, 0xFF17211E, 0xFFB1FBE4},
+            {0xFFF4FCFD, 0xFFE4F3F4, 0xFF00707A, 0xFFC1F2F6, 0xFFD7EDEF, 0xFFB7CFD1, 0xFF6E8081, 0xFF172021, 0xFFB1F5FB},
+            {0xFFF5FBFC, 0xFFE6F0F2, 0xFF0F5563, 0xFFC8E8EF, 0xFFDAE9EC, 0xFFBBCBCE, 0xFF717D7F, 0xFF181F20, 0xFFBBE8F1},
+            {0xFFF5F9FD, 0xFFE5ECF3, 0xFF0B5CAD, 0xFFC4DBF3, 0xFFD9E3ED, 0xFFB9C4D0, 0xFF6F7880, 0xFF181C20, 0xFFB6D6F7},
+            {0xFFF6F7FB, 0xFFE8EAF0, 0xFF273A7A, 0xFFCDD4E9, 0xFFDDE0E9, 0xFFBEC1CB, 0xFF73757D, 0xFF191B1F, 0xFFC3CCE9},
+            {0xFFF7F7FB, 0xFFE8E9EF, 0xFF4650B8, 0xFFCFD1E7, 0xFFDEDFE8, 0xFFBFC0CA, 0xFF74747C, 0xFF1A1A1E, 0xFFC6C9E7},
+            {0xFFF8F7FA, 0xFFEBEAEE, 0xFF7A5FA8, 0xFFD9D3E3, 0xFFE2DFE6, 0xFFC3C1C8, 0xFF77757B, 0xFF1C1B1E, 0xFFD3CBE1},
+            {0xFFFBF7FA, 0xFFEFE8EE, 0xFF6E2C63, 0xFFE7D0E3, 0xFFE8DEE6, 0xFFCABFC8, 0xFF7C747B, 0xFF1E1A1D, 0xFFE6C6E1},
+            {0xFFFBF6F9, 0xFFF1E7EC, 0xFFA8276E, 0xFFECCBDD, 0xFFEADCE4, 0xFFCCBCC5, 0xFF7E7278, 0xFF1F191C, 0xFFEDBFD9},
+            {0xFFFBF6F8, 0xFFF0E8EA, 0xFFB23A5C, 0xFFE9CED5, 0xFFE9DDE0, 0xFFCBBEC2, 0xFF7D7376, 0xFF1F191B, 0xFFE9C4CE},
+            {0xFFFCF5F6, 0xFFF2E6E8, 0xFFA3172F, 0xFFEFC7CE, 0xFFECDADD, 0xFFCEBBBE, 0xFF7F7173, 0xFF20181A, 0xFFF2BBC4},
+            {0xFFFBF7F6, 0xFFF1E9E7, 0xFFB5472F, 0xFFEBD1CC, 0xFFEADFDC, 0xFFCCBFBD, 0xFF7D7472, 0xFF1F1A19, 0xFFECC8C1},
+            {0xFFFDF8F4, 0xFFF4EBE4, 0xFFA85000, 0xFFF6DAC1, 0xFFEFE2D7, 0xFFD1C4B7, 0xFF81776E, 0xFF211C17, 0xFFFBD4B1},
+            {0xFFFAF8F7, 0xFFEFEBE9, 0xFF6F4A32, 0xFFE5D9D1, 0xFFE7E2DE, 0xFFC9C3BF, 0xFF7B7774, 0xFF1E1C1A, 0xFFE4D3C8},
+            {0xFFF8F9FA, 0xFFEAECEE, 0xFF4A6272, 0xFFD6DCE1, 0xFFE0E3E5, 0xFFC2C5C7, 0xFF76787A, 0xFF1B1C1D, 0xFFCED8DE}};
+
+    static final int[] STYLES = {R.style.Green, R.style.Blue, R.style.Purple, R.style.Brick, R.style.Grey, R.style.T5, R.style.T6, R.style.T7, R.style.T8, R.style.T9, R.style.T10, R.style.T11, R.style.T12, R.style.T13, R.style.T14, R.style.T15, R.style.T16, R.style.T17, R.style.T18, R.style.T19, R.style.T20, R.style.T21, R.style.T22, R.style.T23, R.style.T24};
+    static final int[] LOGOS = {R.drawable.ic_launcher, R.drawable.ic_logo_blue, R.drawable.ic_logo_purple, R.drawable.ic_logo_brick, R.drawable.ic_logo_grey, R.drawable.ic_logo_t5, R.drawable.ic_logo_t6, R.drawable.ic_logo_t7, R.drawable.ic_logo_t8, R.drawable.ic_logo_t9, R.drawable.ic_logo_t10, R.drawable.ic_logo_t11, R.drawable.ic_logo_t12, R.drawable.ic_logo_t13, R.drawable.ic_logo_t14, R.drawable.ic_logo_t15, R.drawable.ic_logo_t16, R.drawable.ic_logo_t17, R.drawable.ic_logo_t18, R.drawable.ic_logo_t19, R.drawable.ic_logo_t20, R.drawable.ic_logo_t21, R.drawable.ic_logo_t22, R.drawable.ic_logo_t23, R.drawable.ic_logo_t24};
 
     private static int now;
 
@@ -33,14 +57,21 @@ final class Theme {
 
     /** A canvas nobody has coloured moves with the theme; a picked colour stays. */
     static void repaper(java.util.List<Page> pages) {
+        int[] green = {0xFFEBF0E5, 0xFFEDEFE6, 0xFFF8FBF3, 0xFFF1F3EE};          // the papers of earlier versions
         for (Page p : pages) {
             if (p.bg == null || p.bg.length != 1) continue;
-            for (int k = 0; k < SETS.length; k++)
-                if (p.bg[0] == paper(k)) {
-                    p.bg = new int[]{paper()};
-                    break;
-                }
+            boolean plain = false;
+            for (int c : green) plain |= near(p.bg[0], c, 6);
+            for (int k = 1; k < SETS.length; k++) plain |= near(p.bg[0], paper(k), 2);
+            if (plain) p.bg = new int[]{paper()};
         }
+    }
+
+    private static boolean near(int a, int b, int most) {
+        if (a >>> 24 != b >>> 24) return false;
+        for (int shift = 0; shift < 24; shift += 8)
+            if (Math.abs((a >> shift & 255) - (b >> shift & 255)) > most) return false;
+        return true;
     }
 
     static int chosen(Context c) {

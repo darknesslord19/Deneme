@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         Crash.watch(this);
         Theme.apply(this);
         Settings.language(this);
-        getTheme().applyStyle(new int[]{R.style.Green, R.style.Blue, R.style.Purple, R.style.Brick, R.style.Grey}[Theme.chosen(this)], true);
+        getTheme().applyStyle(Theme.STYLES[Theme.chosen(this)], true);
         d = getResources().getDisplayMetrics().density;
         Fonts.init(this);
         getWindow().setStatusBarColor(BAR);
@@ -59,7 +59,6 @@ public class MainActivity extends Activity {
         ArrayList<Page> saved = Store.load(this);
         if (saved.isEmpty()) pages.add(page = new Page());
         else { pages.addAll(saved); page = pages.get(0); }
-        Theme.repaper(pages);
         splash();
         new Handler(getMainLooper()).postDelayed(this::build, 1300);
     }
@@ -69,7 +68,7 @@ public class MainActivity extends Activity {
         v.setGravity(Gravity.CENTER);
         v.setBackgroundColor(Theme.tint(0xFFF0FBEA));
         ImageView logo = new ImageView(this);
-        logo.setImageResource(R.drawable.ic_launcher);
+        logo.setImageResource(Theme.LOGOS[Theme.chosen(this)]);
         v.addView(logo, dp(96), dp(96));
         TextView name = text("DesignLab", 30);
         name.setTypeface(Typeface.DEFAULT_BOLD);

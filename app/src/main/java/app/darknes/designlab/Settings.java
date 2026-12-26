@@ -77,7 +77,7 @@ final class Settings {
             head.addView(Icons.view(a, "creation", Ui.ACCENT), dp(a, 32), dp(a, 32));
             LinearLayout names = column(a);
             names.setPadding(dp(a, 14), 0, 0, 0);
-            names.addView(bold(a, "DesignLab v2.0", 17, Color.WHITE));
+            names.addView(bold(a, "DesignLab v2.1", 17, Color.WHITE));
             names.addView(text(a, "DarknesLord", 13, Theme.tint(0xFFD5E3CF)));
             head.addView(names);
             in.addView(head);
@@ -189,9 +189,14 @@ final class Settings {
         themes.addView(dark, dp2);
         in.addView(themes);
         in.addView(label(a, "Uygulama rengi"));
-        LinearLayout colors = row(a);
+        LinearLayout colors = null;
         for (int i = 0; i < Theme.SETS.length; i++) {
             int k = i;
+            if (i % 5 == 0) {
+                colors = row(a);
+                colors.setPadding(0, 0, 0, dp(a, 10));
+                in.addView(colors);
+            }
             LinearLayout one = column(a);
             one.setGravity(Gravity.CENTER_HORIZONTAL);
             View dot = new View(a);
@@ -199,7 +204,9 @@ final class Settings {
             if (i == Theme.chosen(a)) g.setStroke(dp(a, 4), Theme.SETS[i][8]);
             dot.setBackground(g);
             one.addView(dot, dp(a, 44), dp(a, 44));
-            one.addView(text(a, Theme.NAMES[i], 12, Ui.INK));
+            TextView name = text(a, Theme.NAMES[i], 11, Ui.INK);
+            name.setSingleLine();
+            one.addView(name);
             one.setOnClickListener(v -> {
                 if (k == Theme.chosen(a)) return;
                 d.dismiss();
@@ -208,7 +215,6 @@ final class Settings {
             });
             colors.addView(one, new LinearLayout.LayoutParams(0, -2, 1));
         }
-        in.addView(colors);
         in.addView(label(a, "Dil"));
         for (int i = 0; i < LANGUAGES.length; i++) {
             int k = i;
