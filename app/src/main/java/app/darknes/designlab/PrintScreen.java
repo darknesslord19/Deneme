@@ -10,17 +10,30 @@ import java.util.function.Consumer;
 final class PrintScreen {
     private PrintScreen() {}
 
-    private static final String[] SIZES = {"Kartvizit 85×55", "A6", "A5", "Davetiye 120×170", "A4", "A3"};
-    private static final float[][] MM = {{85, 55}, {105, 148}, {148, 210}, {120, 170}, {210, 297}, {297, 420}};
+    private static final String[] BASE = {"Kartvizit 85×55", "A6", "A5", "Davetiye 120×170", "A4", "A3"};
+    private static final float[][] BASE_MM = {{85, 55}, {105, 148}, {148, 210}, {120, 170}, {210, 297}, {297, 420}};
+    private static String[] SIZES = BASE;
+    private static float[][] MM = BASE_MM;
 
     static void open(MainActivity a, Page page) {
         Screen s = new Screen(a, "export", "Yazdır");
+        SIZES = BASE.clone();
+        MM = BASE_MM.clone();
+        java.util.regex.Matcher made = java.util.regex.Pattern.compile("(.*) · (\\d+)×(\\d+) mm").matcher(page.name);
+        boolean own = made.matches();
+        if (own) {                                       // the canvas was made on a chosen paper: offer it first
+            SIZES = java.util.Arrays.copyOf(BASE, BASE.length + 1);
+            MM = java.util.Arrays.copyOf(BASE_MM, BASE_MM.length + 1);
+            SIZES[BASE.length] = made.group(1);
+            MM[BASE.length] = new float[]{Integer.parseInt(made.group(2)), Integer.parseInt(made.group(3))};
+        }
         s.noDone();
         Bitmap flat = Export.picture(page, 2400, false);
         boolean wide = page.w > page.h;
         int start = 4;                                     // the paper whose shape is closest, card sized canvases first
         if (Math.abs(Math.max(page.w, page.h) / (float) Math.min(page.w, page.h) - 85 / 55f) < .05f) start = 0;
         else if (Math.abs(Math.max(page.w, page.h) / (float) Math.min(page.w, page.h) - 170 / 120f) < .02f) start = 3;
+        if (own) start = BASE.length;
         int[] size = {start}, sheet = {start == 0 || start == 3 ? 1 : 0}, bleed = {0}, marks = {1};
 
         View preview = new View(a) {

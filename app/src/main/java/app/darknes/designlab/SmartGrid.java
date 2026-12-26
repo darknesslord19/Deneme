@@ -41,6 +41,15 @@ final class SmartGrid {
         return out;
     }
 
+    static void margins(int pixels) {
+        StringBuilder s = new StringBuilder();
+        for (String axis : new String[]{"x", "y"}) {
+            add(s, axis, 0, pixels);
+            add(s, axis, 1, -pixels);
+        }
+        p.edit().putString("guides", s.toString()).putInt("mode", 0).apply();
+    }
+
     static void clearGuides() { p.edit().putString("guides", "").apply(); }
 
     private static void add(StringBuilder s, String axis, double fraction, int pixels) {

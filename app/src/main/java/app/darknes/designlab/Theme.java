@@ -40,7 +40,73 @@ final class Theme {
     private static int now;
     static boolean night;
 
-    static boolean night(Context c) { return c.getSharedPreferences("settings", 0).getBoolean("night", false); }
+    static final String[] PALETTES = {"Ton vurgusu", "Canlı", "Sakin", "Tek renk"};
+    private static final float[] STRENGTH = {1, 1.6f, .55f, 0};
+    private static int[] current = SETS[0];
+
+    /** 0 follows the phone, 1 light, 2 dark, 3 black. */
+    static int mode(Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences("settings", 0);
+        return p.getInt("mode", p.getBoolean("night", false) ? 2 : 1);
+    }
+
+    static boolean night(Context c) {
+        int mode = mode(c);
+        return mode >= 2 || mode == 0 && (c.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private static boolean dynamic(Context c) {
+        return android.os.Build.VERSION.SDK_INT >= 31 && c.getSharedPreferences("settings", 0).getBoolean("dynamic", false);
+    }
+
+    /** The colours of theme k in the chosen palette style; with a negative k, of what is in use. */
+    private static int[] set(Context c, int k) {
+        int[] base = SETS[k < 0 ? chosen(c) : k];
+        if (k < 0 && dynamic(c)) {
+            float[] h = new float[3];
+            ColorUtils.hsl(c.getColor(android.R.color.system_accent1_600), h);
+            float[][] tones = {{.9f, .975f}, {.7f, .93f}, {1, .34f}, {1, .86f}, {.5f, .89f}, {.25f, .77f}, {.15f, .47f}, {.2f, .12f}, {1, .85f}};
+            base = new int[9];
+            for (int i = 0; i < 9; i++) base[i] = ColorUtils.color(255, h[0], Math.min(1, h[1] * tones[i][0]), tones[i][1]);
+        }
+        float strength = STRENGTH[c.getSharedPreferences("settings", 0).getInt("palette", 0)];
+        if (strength == 1) return base;
+        int[] out = base.clone();
+        for (int i = 0; i < 9; i++) {
+            float[] h = new float[3];
+            ColorUtils.hsl(base[i], h);
+            out[i] = ColorUtils.color(255, h[0], Math.min(1, h[1] * strength), h[2]);
+        }
+        return out;
+    }
+
+    /** For the little previews: ground, main, light, card, ink, line. */
+    static int[] look(Context c, int k) {
+        int[] s = set(c, k);
+        if (!night) return new int[]{s[0], s[2], s[3], s[1], ColorUtils.mix(s[2]), s[5]};
+        float[] h = new float[3];
+        ColorUtils.hsl(s[2], h);
+        boolean black = mode(c) == 3;
+        return new int[]{black ? 0xFF000000 : ColorUtils.color(255, h[0], h[1] * .12f, .12f), ColorUtils.color(255, h[0], h[1] * .75f, .6f),
+                ColorUtils.color(255, h[0], h[1] * .4f, .26f), ColorUtils.color(255, h[0], h[1] * .15f, black ? .07f : .17f),
+                ColorUtils.color(255, h[0], h[1] * .2f, .72f), ColorUtils.color(255, h[0], h[1] * .14f, .32f)};
+    }
+
+    /** The dialog style closest to the colour in use. */
+    static int style(Context c) {
+        if (!dynamic(c)) return STYLES[chosen(c)];
+        float[] want = new float[3], got = new float[3];
+        ColorUtils.hsl(current[2], want);
+        int best = 0;
+        float off = 999;
+        for (int i = 0; i < SETS.length; i++) {
+            ColorUtils.hsl(SETS[i][2], got);
+            float d = Math.abs(want[0] - got[0]) + Math.abs(want[1] - got[1]) * 100;
+            if (d < off) { off = d; best = i; }
+        }
+        return STYLES[best];
+    }
 
     /** For the dark theme: pale surfaces turn deep and dark ink turns pale; middle colours stay. */
     static int shade(int color) {
@@ -63,11 +129,11 @@ final class Theme {
 
     /** A leaf-green interface colour, moved to the chosen colour. Lightness stays, so contrast stays. */
     static int tint(int color) {
-        if (now == 0) return shade(color);
+        if (current == SETS[0]) return shade(color);
         float[] from = new float[3], main = new float[3], leaf = new float[3];
         ColorUtils.hsl(color, from);
         if (from[0] < 55 || from[0] > 170) return shade(color);
-        ColorUtils.hsl(SETS[now][2], main);
+        ColorUtils.hsl(current[2], main);
         ColorUtils.hsl(SETS[0][2], leaf);
         return shade(ColorUtils.color(color >>> 24, main[0], Math.min(1, from[1] * main[1] / leaf[1]), from[2]));
     }
@@ -103,7 +169,8 @@ final class Theme {
     static void apply(Context c) {
         now = chosen(c);
         night = night(c);
-        int[] s = SETS[now].clone();
+        current = set(c, -1);
+        int[] s = current.clone();
         Ui.CARD = 0xFFFFFFFF;
         if (night) {
             float[] h = new float[3];
@@ -113,6 +180,10 @@ final class Theme {
             float[][] set = {{.12f, .07f}, {.15f, .11f}, {.75f, .46f}, {.4f, .25f}, {.18f, .21f}, {.14f, .32f}, {.1f, .52f}, {.1f, .91f}, {.5f, .3f}};
             for (int i = 0; i < set.length; i++) s[i] = ColorUtils.color(255, hue, sat * set[i][0] + (i == 2 ? .0f : 0), set[i][1]);
             Ui.CARD = ColorUtils.color(255, hue, sat * .12f, .17f);
+            if (mode(c) == 3) {
+                s[0] = s[1] = 0xFF000000;
+                Ui.CARD = 0xFF0E0E0E;
+            }
         }
         Ui.BG = MainActivity.BG = s[0];
         Ui.BAR = MainActivity.BAR = s[1];

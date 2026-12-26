@@ -77,14 +77,15 @@ final class Settings {
             head.addView(Icons.view(a, "creation", Ui.ACCENT), dp(a, 32), dp(a, 32));
             LinearLayout names = column(a);
             names.setPadding(dp(a, 14), 0, 0, 0);
-            names.addView(bold(a, "DesignLab v2.6", 17, Color.WHITE));
+            names.addView(bold(a, "DesignLab v2.7", 17, Color.WHITE));
             names.addView(text(a, "DarknesLord", 13, Theme.deep(0xFFD5E3CF)));
             head.addView(names);
             in.addView(head);
 
             LinearLayout look = group(a, in, "Görünüm");
-            item(a, look, "palette-outline", "Tema ve renk", (Theme.night ? "Koyu · " : "Açık · ") + Theme.NAMES[Theme.chosen(a)], v -> appearance(a, s));
-            item(a, look, "translate", "Dil", languageName(a), v -> appearance(a, s));
+            item(a, look, "palette-outline", "Tema ve renk", new String[]{"Sistem", "Açık", "Koyu", "AMOLED"}[Theme.mode(a)] + " · " + + Theme.NAMES[Theme.chosen(a)], v -> Appearance.open(a, s.dialog::dismiss));
+            item(a, look, "translate", "Dil", languageName(a), v -> Appearance.open(a, s.dialog::dismiss));
+            item(a, look, "star-outline", "Tanıtımı tekrar göster", "Özellikleri yeniden gez", v -> Cinema.tour(a));
 
             LinearLayout ai = group(a, in, "AI");
             item(a, ai, "chip", "AI modelleri", "Arka plan silme modelini indir, sil, seç", v -> models(a));
@@ -170,89 +171,6 @@ final class Settings {
     static void language(Context c) {
         int k = box(c).getInt("language", 1);
         T.english = k == 2 || k == 0 && !java.util.Locale.getDefault().getLanguage().equals("tr");
-    }
-
-    private static void appearance(MainActivity a, Sheet behind) {
-        Dialog d = new Dialog(a);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout in = column(a);
-        in.setPadding(dp(a, 20), dp(a, 20), dp(a, 20), dp(a, 22));
-        in.setBackground(Ui.sheet(a, false));
-        in.addView(bold(a, "Görünüm ve dil", 18, Ui.INK));
-        in.addView(label(a, "Tema"));
-        LinearLayout themes = row(a);
-        for (int k = 0; k < 2; k++) {
-            boolean night = k == 1;
-            TextView one = chip(a, night ? "Koyu" : "Açık", Theme.night == night);
-            one.setOnClickListener(v -> {
-                if (Theme.night == night) return;
-                box(a).edit().putBoolean("night", night).apply();
-                d.dismiss();
-                restart(a, behind);
-            });
-            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(a, 40), 1);
-            if (night) size.leftMargin = dp(a, 8);
-            themes.addView(one, size);
-        }
-        in.addView(themes);
-        in.addView(label(a, "Uygulama rengi"));
-        LinearLayout colors = null;
-        for (int i = 0; i < Theme.SETS.length; i++) {
-            int k = i;
-            if (i % 5 == 0) {
-                colors = row(a);
-                colors.setPadding(0, 0, 0, dp(a, 10));
-                in.addView(colors);
-            }
-            LinearLayout one = column(a);
-            one.setGravity(Gravity.CENTER_HORIZONTAL);
-            View dot = new View(a);
-            GradientDrawable g = Ui.round(a, Theme.SETS[i][2], 24);
-            if (i == Theme.chosen(a)) g.setStroke(dp(a, 4), Theme.SETS[i][8]);
-            dot.setBackground(g);
-            one.addView(dot, dp(a, 44), dp(a, 44));
-            TextView name = text(a, Theme.NAMES[i], 11, Ui.INK);
-            name.setSingleLine();
-            one.addView(name);
-            one.setOnClickListener(v -> {
-                if (k == Theme.chosen(a)) return;
-                d.dismiss();
-                box(a).edit().putInt("theme", k).apply();
-                restart(a, behind);
-            });
-            colors.addView(one, new LinearLayout.LayoutParams(0, -2, 1));
-        }
-        in.addView(label(a, "Dil"));
-        for (int i = 0; i < LANGUAGES.length; i++) {
-            int k = i;
-            TextView t = chip(a, LANGUAGES[i], i == box(a).getInt("language", 1));
-            t.setOnClickListener(v -> {
-                if (k == box(a).getInt("language", 1)) return;
-                d.dismiss();
-                box(a).edit().putInt("language", k).apply();
-                restart(a, behind);
-            });
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(a, 42));
-            p.bottomMargin = dp(a, 6);
-            in.addView(t, p);
-        }
-        in.addView(text(a, "English seçeneğinde bazı yazılar henüz Türkçe kalır.", 12, grey()));
-        ScrollView sv = new ScrollView(a);
-        sv.addView(in);
-        d.setContentView(sv);
-        Press.watch(d.getWindow());
-        Press.show(d);
-        Window w = d.getWindow();
-        w.setBackgroundDrawableResource(android.R.color.transparent);
-        w.setLayout(-1, -2);
-        w.setGravity(Gravity.BOTTOM);
-    }
-
-    /** Colours and words are read when the screens are built, so they are built again. The work is kept. */
-    private static void restart(MainActivity a, Sheet behind) {
-        Store.save(a, a.pages());
-        behind.dialog.dismiss();
-        a.recreate();
     }
 
     // ---------- AI models ----------

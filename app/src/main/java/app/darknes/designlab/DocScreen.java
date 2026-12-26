@@ -48,6 +48,22 @@ final class DocScreen {
     private final File dir;
     private String name;
     private int paper, lying, ruling, margin = 20, numbers;
+    private int ownW, ownH;
+    private String own = "";
+
+    /** A new document on a paper chosen on the paper screen; sizes in points. */
+    static void open(MainActivity a, String paperName, int w, int h, int margin) {
+        File root = new File(a.getFilesDir(), "docs");
+        root.mkdirs();
+        DocScreen d = new DocScreen(a, new File(root, "d" + System.currentTimeMillis()));
+        d.own = paperName;
+        d.ownW = Math.min(w, h);
+        d.ownH = Math.max(w, h);
+        d.lying = w > h ? 1 : 0;
+        d.paper = PAPERS.length;
+        d.margin = margin;
+        d.save();
+    }
     private Block current;
 
     static void open(MainActivity a) {
@@ -209,11 +225,11 @@ final class DocScreen {
     }
 
     private void pageSetup() {
-        String[] names = {"Kağıt: " + PAPERS[paper], lying == 0 ? "Yön: Dikey" : "Yön: Yatay",
+        String[] names = {"Kağıt: " + (paper == PAPERS.length ? own : PAPERS[paper]), lying == 0 ? "Yön: Dikey" : "Yön: Yatay",
                 "Zemin: " + new String[]{"Düz", "Çizgili", "Kareli"}[ruling], "Kenar boşluğu: " + margin + " mm",
                 numbers == 1 ? "Sayfa numarası: Var" : "Sayfa numarası: Yok", "Adını değiştir", "Bu belgeyi sil"};
         new Ask(a).setTitle("Sayfa").setItems(names, (d, k) -> {
-            if (k == 0) paper = (paper + 1) % PAPERS.length;
+            if (k == 0) paper = (paper + 1) % (PAPERS.length + (ownW > 0 ? 1 : 0));
             else if (k == 1) lying = 1 - lying;
             else if (k == 2) ruling = (ruling + 1) % 3;
             else if (k == 3) margin = margin >= 30 ? 10 : margin + 5;
@@ -289,7 +305,7 @@ final class DocScreen {
     // ---------- pages ----------
 
     private int[] size() {
-        int[] p = POINTS[paper];
+        int[] p = paper == PAPERS.length ? new int[]{ownW, ownH} : POINTS[paper];
         return lying == 0 ? p : new int[]{p[1], p[0]};
     }
 
@@ -398,7 +414,7 @@ final class DocScreen {
     private void save() {
         try {
             JSONObject o = new JSONObject().put("name", name).put("paper", paper).put("lying", lying).put("ruling", ruling)
-                    .put("margin", margin).put("numbers", numbers);
+                    .put("margin", margin).put("numbers", numbers).put("own", own).put("ownW", ownW).put("ownH", ownH);
             JSONArray list = new JSONArray();
             for (Block b : blocks)
                 list.put(new JSONObject().put("picture", b.picture).put("text", b.text).put("file", b.file).put("style", b.style)
@@ -416,7 +432,10 @@ final class DocScreen {
         try {
             JSONObject o = new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
             name = o.optString("name", name);
-            paper = Math.min(PAPERS.length - 1, o.optInt("paper"));
+            own = o.optString("own");
+            ownW = o.optInt("ownW");
+            ownH = o.optInt("ownH");
+            paper = Math.min(PAPERS.length - (ownW > 0 ? 0 : 1), o.optInt("paper"));
             lying = o.optInt("lying");
             ruling = o.optInt("ruling");
             margin = o.optInt("margin", 20);

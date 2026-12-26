@@ -33,7 +33,7 @@ final class Cards {
 
     static void business(MainActivity a) {
         ask(a, "Kartvizit bilgileri", new String[]{"Ad soyad", "Unvan", "İşyeri", "Telefon", "E-posta", "Web", "Adres"},
-                new String[]{"Ad Soyad", "Grafik Tasarımcı", "Darknes Atölye", "0 5xx xxx xx xx", "ad@ornek.com", "www.ornek.com", "Kadıköy, İstanbul"},
+                new String[]{"DesignLab", "Darknes Lord", "DesignLab", "0 5xx xxx xx xx", "ad@ornek.com", "www.ornek.com", "Kadıköy, İstanbul"},
                 v -> new Ask(a).setTitle("Görünüm").setItems(CARD_LOOKS, (d, look) -> a.addPage(card(v, look))).show());
     }
 

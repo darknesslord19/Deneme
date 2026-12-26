@@ -22,4 +22,11 @@ final class ColorUtils {
         }
         return out;
     }
+
+    /** The colour greyed and deepened, for the solid bar of a preview. */
+    static int mix(int c) {
+        float[] h = new float[3];
+        hsl(c, h);
+        return color(255, h[0], h[1] * .35f, .33f);
+    }
 }

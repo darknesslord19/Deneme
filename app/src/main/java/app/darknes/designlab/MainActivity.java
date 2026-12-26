@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
         Theme.apply(this);
         Settings.language(this);
         T.load(this);
-        getTheme().applyStyle(Theme.STYLES[Theme.chosen(this)], true);
+        getTheme().applyStyle(Theme.style(this), true);
         d = getResources().getDisplayMetrics().density;
         Fonts.init(this);
         getWindow().setStatusBarColor(BAR);
@@ -61,8 +61,18 @@ public class MainActivity extends Activity {
         ArrayList<Page> saved = Store.load(this);
         if (saved.isEmpty()) pages.add(page = new Page());
         else { pages.addAll(saved); page = pages.get(0); }
+        if (b != null) { build(); return; }          // rebuilt for a new look: nothing to ask
+        boolean unfinished = false;
+        for (Page one : pages) unfinished |= !one.layers.isEmpty();
+        long saved_at = new java.io.File(getFilesDir(), "project/project.json").lastModified();
+        boolean ask = unfinished;
         splash();
-        new Handler(getMainLooper()).postDelayed(this::build, 1300);
+        new Handler(getMainLooper()).postDelayed(() -> {
+            build();
+            if (isDestroyed()) return;
+            if (ask) Cinema.restore(this, saved_at);
+            Cinema.tourOnce(this);
+        }, 1300);
     }
 
     private void splash() {
@@ -202,7 +212,10 @@ public class MainActivity extends Activity {
         setContentView(root);
         Press.watch(getWindow());
         refresh();
-        new Handler(getMainLooper()).postDelayed(() -> { if (!isDestroyed()) Intro.showOnce(this); }, 900);
+        if (Appearance.again) {
+            Appearance.again = false;
+            Appearance.open(this, () -> {});
+        }
     }
 
     // ---------- tool strip ----------
@@ -1755,8 +1768,8 @@ public class MainActivity extends Activity {
         card.setBackground(round(BAR, 24));
         card.setPadding(dp(8), dp(10), dp(8), dp(10));
         android.widget.PopupWindow popup = new android.widget.PopupWindow(card, dp(230), -2, true);
-        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji", "Belge (A4)", "Davetiye", "Kartvizit", "Yazdır", "Araçlar"};
-        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile", "text", "sticker", "canvases", "export", "sliders"};
+        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji", "Yazı belgesi", "Davetiye", "Kartvizit", "Yazdır", "Araçlar", "Kağıt seç"};
+        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile", "text", "sticker", "canvases", "export", "sliders", "resize"};
         for (int i = 0; i < names.length; i++) {
             final int k = i;
             LinearLayout line = row();
@@ -1784,7 +1797,8 @@ public class MainActivity extends Activity {
                 else if (k == 7) Cards.invitation(this);
                 else if (k == 8) Cards.business(this);
                 else if (k == 9) PrintScreen.open(this, page);
-                else ProTools.open(this);
+                else if (k == 10) ProTools.open(this);
+                else PaperScreen.open(this);
             });
             card.addView(line, -1, -2);
         }
@@ -1806,6 +1820,23 @@ public class MainActivity extends Activity {
     }
 
     Page current() { return page; }
+
+    void showPage(int i) { show(pages.get(i)); }
+
+    /** An empty canvas in place of the open work. */
+    void startOver() {
+        ArrayList<Page> one = new ArrayList<>();
+        one.add(new Page());
+        replacePages(one);
+        Store.save(this, pages);
+    }
+
+    /** Guides as far inside the edges as the paper margin. */
+    void showMargins(int pixels) {
+        SmartGrid.margins(pixels);
+        editor.grid = true;
+        redrawAll();
+    }
 
     /** Steps back (negative) or forward through the history. */
     void travel(int steps) {
@@ -2384,14 +2415,15 @@ public class MainActivity extends Activity {
     }
 
     private static final String[] SIZE_NAMES = {"Kare 1080×1080", "Gönderi 1080×1350", "Hikâye 1080×1920", "Kapak / video 1920×1080",
-            "A4 dikey", "A4 yatay", "Logo 1024×1024", "Özel boyut…"};
-    private static final int[][] SIZES = {{1080, 1080}, {1080, 1350}, {1080, 1920}, {1920, 1080}, {1240, 1754}, {1754, 1240}, {1024, 1024}};
+            "Logo 1024×1024", "Özel boyut…", "Kağıt boyutu…"};
+    private static final int[][] SIZES = {{1080, 1080}, {1080, 1350}, {1080, 1920}, {1920, 1080}, {1024, 1024}};
 
     /** A new canvas of a chosen size, or the open one resized with its content. */
     void chooseSize(boolean fresh) {
         new Ask(this).setTitle(fresh ? "Yeni tuval" : "Tuval boyutu")
                 .setItems(SIZE_NAMES, (d, i) -> {
                     if (i < SIZES.length) { sized(fresh, SIZES[i][0], SIZES[i][1]); return; }
+                    if (i == SIZES.length + 1) { PaperScreen.open(this); return; }
                     Library.ask(this, "Genişlik x yükseklik (ör. 1200x800)", page.w + "x" + page.h, t -> {
                         String[] p = t.toLowerCase(java.util.Locale.ROOT).split("[x×* ]+");
                         try {
