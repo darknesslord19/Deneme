@@ -69,30 +69,24 @@ public class MainActivity extends Activity {
         for (Page one : pages) unfinished |= !one.layers.isEmpty();
         long saved_at = new java.io.File(getFilesDir(), "project/project.json").lastModified();
         boolean ask = unfinished;
-        splash();
-        new Handler(getMainLooper()).postDelayed(() -> {
-            build();
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        Splash opening = new Splash(this);
+        setContentView(opening);
+        opening.postDelayed(() -> {
             if (isDestroyed()) return;
-            if (ask) Cinema.restore(this, saved_at);
-            Cinema.tourOnce(this);
-        }, 1300);
-    }
-
-    private void splash() {
-        LinearLayout v = column();
-        v.setGravity(Gravity.CENTER);
-        v.setBackgroundColor(Theme.tint(0xFFF0FBEA));
-        ImageView logo = new ImageView(this);
-        logo.setImageResource(Theme.logo(this));
-        v.addView(logo, dp(96), dp(96));
-        TextView name = text("DesignLab", 30);
-        name.setTypeface(Typeface.DEFAULT_BOLD);
-        name.setGravity(Gravity.CENTER);
-        v.addView(name);
-        TextView sub = text("Text on photo. Shapes, layers and more.", 14);
-        sub.setGravity(Gravity.CENTER);
-        v.addView(sub);
-        setContentView(v);
+            ((android.view.ViewGroup) opening.getParent()).removeView(opening);
+            build();
+            addContentView(opening, new android.view.ViewGroup.LayoutParams(-1, -1));      // over the editor while it fades
+            opening.animate().alpha(0).scaleX(1.03f).scaleY(1.03f).setDuration(Splash.FADE).withEndAction(() -> {
+                ((android.view.ViewGroup) opening.getParent()).removeView(opening);
+                if (isDestroyed()) return;
+                getWindow().setStatusBarColor(BAR);
+                getWindow().setNavigationBarColor(BAR);
+                if (ask) Cinema.restore(this, saved_at);
+                Cinema.tourOnce(this);
+            });
+        }, Splash.LENGTH);
     }
 
     private void build() {
