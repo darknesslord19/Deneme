@@ -26,6 +26,23 @@ final class Theme {
         return ColorUtils.color(color >>> 24, main[0], Math.min(1, from[1] * main[1] / leaf[1]), from[2]);
     }
 
+    /** The background of a new canvas. */
+    static int paper() { return paper(now); }
+
+    private static int paper(int k) { return k == 0 ? 0xFFEBF0E5 : SETS[k][1]; }
+
+    /** A canvas nobody has coloured moves with the theme; a picked colour stays. */
+    static void repaper(java.util.List<Page> pages) {
+        for (Page p : pages) {
+            if (p.bg == null || p.bg.length != 1) continue;
+            for (int k = 0; k < SETS.length; k++)
+                if (p.bg[0] == paper(k)) {
+                    p.bg = new int[]{paper()};
+                    break;
+                }
+        }
+    }
+
     static int chosen(Context c) {
         return Math.max(0, Math.min(SETS.length - 1, c.getSharedPreferences("settings", 0).getInt("theme", 0)));
     }

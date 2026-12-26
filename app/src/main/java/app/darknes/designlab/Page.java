@@ -8,7 +8,7 @@ final class Page {
     ArrayList<Layer> layers = new ArrayList<>();
     int w = SIZE, h = SIZE;
     String name = "";                   // empty: "Tuval N"
-    int[] bg = {0xFFEBF0E5};
+    int[] bg = {Theme.paper()};                 // the chosen colour's own paper
     private final ArrayDeque<State> undo = new ArrayDeque<>(), redo = new ArrayDeque<>();
 
     private static final class State {

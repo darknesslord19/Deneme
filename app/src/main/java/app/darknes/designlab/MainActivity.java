@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
             {0xFF33E89E, 0xFF0F3443}, {0xFFD4FC50, 0xFF2BB673}, {0xFF98D847, 0xFF0E8C80}, {0xFF9E9E9E, 0xFF339AF0}};
 
     private final ArrayList<Page> pages = new ArrayList<>();
-    private Page page = new Page();
+    private Page page;
     private Layer clipboard;
     private EditorView editor;
     private LinearLayout panel, tools, tabs, side, layerButtons;
@@ -57,8 +57,9 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         ArrayList<Page> saved = Store.load(this);
-        if (saved.isEmpty()) pages.add(page);
+        if (saved.isEmpty()) pages.add(page = new Page());
         else { pages.addAll(saved); page = pages.get(0); }
+        Theme.repaper(pages);
         splash();
         new Handler(getMainLooper()).postDelayed(this::build, 1300);
     }
