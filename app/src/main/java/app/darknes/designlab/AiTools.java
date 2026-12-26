@@ -52,7 +52,7 @@ final class AiTools {
         Progress p = new Progress(a, box);
         box.setButton(AlertDialog.BUTTON_NEGATIVE, "İptal", (d, w) -> p.stopped = true);
         Press.show(box);
-        Dress.on(box);
+        Dress.on(box, title);
         long begun = SystemClock.elapsedRealtime();
         new Thread(() -> {
             Bitmap made = null;

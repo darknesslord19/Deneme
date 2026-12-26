@@ -8,7 +8,10 @@ final class Ask extends AlertDialog.Builder {
     Ask(Context c) { super(c); }
     Ask(Context c, int theme) { super(c, theme); }
 
+    private String named = "";
+
     @Override public AlertDialog.Builder setTitle(CharSequence title) {
+        if (title != null) named = title.toString();
         if (title != null) setCustomTitle(Dress.header(getContext(), title.toString()));
         return this;
     }
@@ -17,7 +20,7 @@ final class Ask extends AlertDialog.Builder {
 
     @Override public AlertDialog show() {
         AlertDialog d = super.show();
-        Dress.on(d);
+        Dress.on(d, named);
         Press.watch(d.getWindow());
         return d;
     }

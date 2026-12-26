@@ -59,6 +59,7 @@ final class Stickers {
         head.addView(gap, Ui.dp(a, 10), 1);
         head.addView(Ui.round(a, "check", 34, Ui.LIGHT, x -> a.stickerDone(added, true)));
         body.addView(head);
+        body.addView(Dress.rule(a, 0));
         LinearLayout choice = Ui.column(a), chips = Ui.row(a), row = Ui.row(a);
         body.addView(choice);
         HorizontalScrollView chipScroll = new HorizontalScrollView(a), rowScroll = new HorizontalScrollView(a);

@@ -261,6 +261,7 @@ final class StyleSheet {
         title.setPadding(Ui.dp(a, 12), 0, 0, 0);
         head.addView(title);
         v.addView(head);
+        v.addView(Dress.rule(a, 0));
 
         int across = a.getResources().getDisplayMetrics().widthPixels - Ui.dp(a, 28);
         int cw = across / 3 - Ui.dp(a, 8), ch = Math.round(cw * .40f);

@@ -39,6 +39,7 @@ final class Library {
         ImageView more = Ui.round(a, "sliders", 40, Ui.CHIP, null);
         head.addView(more);
         sheet.addView(head);
+        sheet.addView(Dress.rule(a, 0));
 
         LinearLayout in = Ui.row(a);
         in.setBackground(Ui.round(a, Ui.LIGHT, 18));
@@ -101,6 +102,7 @@ final class Library {
         title.setPadding(dp(a, 10), 0, 0, 0);
         head.addView(title);
         sheet.addView(head);
+        sheet.addView(Dress.rule(a, 0));
         LinearLayout pick = Ui.row(a);
         pick.setPadding(dp(a, 8), dp(a, 12), dp(a, 8), dp(a, 12));
         pick.addView(badge(a, "export", Ui.CHIP, 40));

@@ -1146,6 +1146,7 @@ public class MainActivity extends Activity {
         ((LinearLayout.LayoutParams) ok.getLayoutParams()).leftMargin = dp(12);
         head.setPadding(dp(6), 0, dp(2), dp(6));
         panel.addView(head);
+        panel.addView(Dress.rule(this, 12));
         toolScroll.setVisibility(View.GONE);
         tabs.setVisibility(View.GONE);
         dock.setVisibility(View.GONE);

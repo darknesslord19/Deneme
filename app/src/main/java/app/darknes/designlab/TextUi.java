@@ -221,6 +221,7 @@ final class TextUi {
         };
         head.addView(button(a, "Tamam", 14, DEEP, Color.WHITE, 21, ok), at(a, -2, 42, 0, 0, 0));
         sheet.addView(head);
+        sheet.addView(Dress.rule(a, 0));
 
         ArrayList<String> past = new ArrayList<>(), future = new ArrayList<>();
         String[] last = {start};
@@ -367,6 +368,7 @@ final class TextUi {
                     else a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 7);
                 }).show()), at(a, -2, 44, 0, 8, 0));
         root.addView(head);
+        root.addView(Dress.rule(a, 0));
 
         LinearLayout card = Ui.column(a);
         card.setGravity(Gravity.CENTER);

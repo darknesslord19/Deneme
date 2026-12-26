@@ -114,6 +114,7 @@ final class ShapeSheet {
         title.setPadding(Ui.dp(a, 12), 0, 0, 0);
         head.addView(title);
         v.addView(head);
+        v.addView(Dress.rule(a, 0));
         GridLayout grid = new GridLayout(a);
         grid.setColumnCount(6);
         int cell = (a.getResources().getDisplayMetrics().widthPixels - Ui.dp(a, 28)) / 6 - Ui.dp(a, 8);

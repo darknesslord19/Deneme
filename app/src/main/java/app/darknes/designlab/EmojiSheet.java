@@ -77,6 +77,7 @@ final class EmojiSheet {
         words.addView(Ui.text(a, "Katman olarak eklemek için birine dokunun", 12));
         head.addView(words);
         v.addView(head);
+        v.addView(Dress.rule(a, 0));
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs = Ui.row(a);
