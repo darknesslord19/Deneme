@@ -102,9 +102,21 @@ final class Fonts {
             to.delete();
             return false;
         }
-        if (Typeface.createFromFile(to).equals(Typeface.DEFAULT)) { to.delete(); return false; }
+        if (!readable(to)) { to.delete(); return false; }
         loaded.remove(key(name));
         return true;
+    }
+
+    /** A real TrueType or OpenType file that the phone can open; anything else must not reach the lists. */
+    private static boolean readable(File f) {
+        try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) {
+            int sign = in.readInt();
+            if (sign != 0x00010000 && sign != 0x4F54544F && sign != 0x74727565 && sign != 0x74746366) return false;
+            Typeface t = new Typeface.Builder(f).build();
+            return t != null;
+        } catch (Exception | OutOfMemoryError e) {
+            return false;
+        }
     }
 
     static Uri folder(Context c) {

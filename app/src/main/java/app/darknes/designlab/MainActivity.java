@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Crash.watch(this);
         d = getResources().getDisplayMetrics().density;
         Fonts.init(this);
         getWindow().setStatusBarColor(BAR);
@@ -78,6 +79,7 @@ public class MainActivity extends Activity {
 
     private void build() {
         if (isDestroyed()) return;
+        Crash.report(this);
         LinearLayout root = column();
         root.setBackgroundColor(BG);
 
@@ -2186,6 +2188,10 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         if (result != RESULT_OK || data == null) return;
+        if (editor == null) {   // the phone closed us while the file picker was open: wait for the screen to be built
+            new Handler(getMainLooper()).postDelayed(() -> { if (!isDestroyed()) onActivityResult(request, result, data); }, 1500);
+            return;
+        }
         if (request == 30) {                                  // a text file for a tool, such as a .cube table
             if (data.getData() != null && textWaiting != null)
                 try (java.io.InputStream in = getContentResolver().openInputStream(data.getData())) {
