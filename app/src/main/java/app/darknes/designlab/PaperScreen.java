@@ -32,7 +32,7 @@ final class PaperScreen {
         LinearLayout in = Ui.column(a);
         in.setPadding(dp(14), dp(8), dp(14), dp(28));
         preview = new View(a) {
-            @Override protected void onDraw(Canvas c) { draw(c, this); }
+            @Override protected void onDraw(Canvas c) { sketch(c, this); }
         };
         preview.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         in.addView(preview, -1, dp(190));
@@ -223,7 +223,7 @@ final class PaperScreen {
         preview.invalidate();
     }
 
-    private void draw(Canvas c, View v) {
+    private void sketch(Canvas c, View v) {
         int[] s = mm();
         float k = Math.min(v.getWidth() * .8f / s[0], v.getHeight() * .9f / s[1]);
         float w = s[0] * k, h = s[1] * k, x = (v.getWidth() - w) / 2, y = (v.getHeight() - h) / 2;

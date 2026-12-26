@@ -83,7 +83,7 @@ final class Settings {
             in.addView(head);
 
             LinearLayout look = group(a, in, "Görünüm");
-            item(a, look, "palette-outline", "Tema ve renk", new String[]{"Sistem", "Açık", "Koyu", "AMOLED"}[Theme.mode(a)] + " · " + + Theme.NAMES[Theme.chosen(a)], v -> Appearance.open(a, s.dialog::dismiss));
+            item(a, look, "palette-outline", "Tema ve renk", new String[]{"Sistem", "Açık", "Koyu", "AMOLED"}[Theme.mode(a)] + " · " + Theme.NAMES[Theme.chosen(a)], v -> Appearance.open(a, s.dialog::dismiss));
             item(a, look, "translate", "Dil", languageName(a), v -> Appearance.open(a, s.dialog::dismiss));
             item(a, look, "star-outline", "Tanıtımı tekrar göster", "Özellikleri yeniden gez", v -> Cinema.tour(a));
 
