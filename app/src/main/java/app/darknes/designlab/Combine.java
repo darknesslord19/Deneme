@@ -10,7 +10,7 @@ import java.util.Random;
 final class Combine {
 
     static void mosaic(MainActivity a) {
-        new AlertDialog.Builder(a).setTitle("Mozaik")
+        new Ask(a).setTitle("Mozaik")
                 .setMessage("Önce ana resmi, sonra karo olacak resimleri (ne kadar çoksa o kadar iyi) seç.")
                 .setPositiveButton("Başla", (d, w) -> a.pickPictures(false, main -> a.pickPictures(true, tiles -> {
                     a.toast("Mozaik hazırlanıyor…");
@@ -62,7 +62,7 @@ final class Combine {
     }
 
     static void panorama(MainActivity a) {
-        new AlertDialog.Builder(a).setTitle("Panorama")
+        new Ask(a).setTitle("Panorama")
                 .setMessage("Soldan sağa sırayla çekilmiş, birbirine biraz taşan fotoğrafları seç.")
                 .setPositiveButton("Seç", (d, w) -> a.pickPictures(true, shots -> {
                     if (shots.size() < 2) { a.toast("En az iki resim gerekir"); return; }

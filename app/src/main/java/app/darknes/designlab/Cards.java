@@ -24,17 +24,17 @@ final class Cards {
             {0xFFFFF4D6, 0xFF2B2B52, 0xFFFF6B45}};
 
     static void invitation(MainActivity a) {
-        new AlertDialog.Builder(a).setTitle("Davetiye türü").setItems(INVITES, (d, kind) ->
+        new Ask(a).setTitle("Davetiye türü").setItems(INVITES, (d, kind) ->
                 ask(a, "Davetiye bilgileri", new String[]{"Başlık", "İsimler", "Tarih ve saat", "Yer", "Kısa not"},
                         new String[]{HEADS[kind], NAMES[kind], "12 Haziran 2027 · 19.00", "Gül Bahçesi Davet Salonu\nKadıköy, İstanbul",
                                 "Sizi aramızda görmekten mutluluk duyarız."},
-                        v -> new AlertDialog.Builder(a).setTitle("Görünüm").setItems(LOOKS, (d2, look) -> a.addPage(invite(v, look))).show())).show();
+                        v -> new Ask(a).setTitle("Görünüm").setItems(LOOKS, (d2, look) -> a.addPage(invite(v, look))).show())).show();
     }
 
     static void business(MainActivity a) {
         ask(a, "Kartvizit bilgileri", new String[]{"Ad soyad", "Unvan", "İşyeri", "Telefon", "E-posta", "Web", "Adres"},
                 new String[]{"Ad Soyad", "Grafik Tasarımcı", "Darknes Atölye", "0 5xx xxx xx xx", "ad@ornek.com", "www.ornek.com", "Kadıköy, İstanbul"},
-                v -> new AlertDialog.Builder(a).setTitle("Görünüm").setItems(CARD_LOOKS, (d, look) -> a.addPage(card(v, look))).show());
+                v -> new Ask(a).setTitle("Görünüm").setItems(CARD_LOOKS, (d, look) -> a.addPage(card(v, look))).show());
     }
 
     private interface Answer { void got(String[] values); }
@@ -54,7 +54,7 @@ final class Cards {
         }
         ScrollView scroll = new ScrollView(a);
         scroll.addView(box);
-        new AlertDialog.Builder(a).setTitle(title).setView(scroll).setNegativeButton("Vazgeç", null)
+        new Ask(a).setTitle(title).setView(scroll).setNegativeButton("Vazgeç", null)
                 .setPositiveButton("Devam", (d, w) -> {
                     String[] v = new String[fields.length];
                     for (int i = 0; i < v.length; i++) v[i] = fields[i].getText().toString().trim();

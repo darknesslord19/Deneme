@@ -315,10 +315,43 @@ final class T {
 
     static boolean english;
 
+    private static final HashMap<String, String> EN = new HashMap<>();
+
+    /** The English wording of the Turkish written in the code. */
+    static void load(android.content.Context c) {
+        if (!EN.isEmpty()) return;
+        try (java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(c.getAssets().open("en.tsv"), java.nio.charset.StandardCharsets.UTF_8))) {
+            for (String line; (line = in.readLine()) != null; ) {
+                int tab = line.indexOf('\t');
+                if (tab > 0) EN.put(line.substring(0, tab).replace("\\n", "\n"), line.substring(tab + 1).replace("\\n", "\n"));
+            }
+        } catch (java.io.IOException e) {
+            android.util.Log.e("DesignLab", "english", e);
+        }
+    }
+
     static String t(String s) {
-        if (english) return s;
+        if (english) return english(s);
         String tr = MAP.get(s);
         return tr != null ? tr : s;
+    }
+
+    /** Exact wording first; then without the marks and counts the code puts around it. */
+    private static String english(String s) {
+        if (s == null) return s;
+        String e = EN.get(s);
+        if (e != null) return e;
+        if (s.endsWith(" ›")) return english(s.substring(0, s.length() - 2)) + " ›";
+        int dot = s.indexOf(" · ");
+        if (dot > 0) return english(s.substring(0, dot)) + " · " + english(s.substring(dot + 3));
+        int i = 0;
+        while (i < s.length() && "0123456789★✓+＋⌫ ".indexOf(s.charAt(i)) >= 0) i++;
+        if (i > 0 && i < s.length()) {
+            String rest = EN.get(s.substring(i));
+            if (rest == null) rest = EN.get(s.substring(i - (s.charAt(i - 1) == ' ' ? 1 : 0)));
+            if (rest != null) return s.substring(0, i) + rest.trim();
+        }
+        return s;
     }
 
     static String[] all(String[] s) {

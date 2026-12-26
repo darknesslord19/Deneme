@@ -125,7 +125,7 @@ final class Library {
         d.setContentView(sheet);
         Press.watch(d.getWindow());
         bottom(d, -2);
-        d.show();
+        Press.show(d);
     }
 
     private static void fill(MainActivity a, Dialog d, LinearLayout list) {
@@ -322,7 +322,7 @@ final class Library {
         d.setContentView(sheet);
         Press.watch(d.getWindow());
         bottom(d, Math.round(a.getResources().getDisplayMetrics().heightPixels * .86f));
-        d.show();
+        Press.show(d);
     }
 
     /** A small centred card: a sign, a title, something under it and up to two answers. */
@@ -358,7 +358,7 @@ final class Library {
         Press.watch(d.getWindow());
         d.getWindow().setBackgroundDrawable(new ColorDrawable(0));
         d.getWindow().setLayout(dp(a, 300), -2);
-        d.show();
+        Press.show(d);
         return d;
     }
 
@@ -384,7 +384,7 @@ final class Library {
         EditText input = new EditText(a);
         input.setText(start);
         input.selectAll();
-        new AlertDialog.Builder(a).setTitle(title).setView(Ui.form(input)).setNegativeButton("İptal", null)
+        new Ask(a).setTitle(title).setView(Ui.form(input)).setNegativeButton("İptal", null)
                 .setPositiveButton("Tamam", (d, i) -> done.accept(input.getText().toString().trim())).show();
     }
 }

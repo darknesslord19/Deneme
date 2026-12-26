@@ -463,7 +463,7 @@ final class LetterScreen {
         actions.add(() -> {
             EditText input = new EditText(a);
             input.setText("Yazı tipim " + (Glyphs.names(a).size() + 1));
-            new AlertDialog.Builder(a).setTitle("Yazı tipinin adı").setView(Ui.form(input))
+            new Ask(a).setTitle("Yazı tipinin adı").setView(Ui.form(input))
                     .setPositiveButton("Kaydet", (d, i) -> {
                         String name = input.getText().toString().trim();
                         if (name.isEmpty()) return;
@@ -477,7 +477,7 @@ final class LetterScreen {
             apply(null);
             a.lettersToShapes(layer);
         });
-        new AlertDialog.Builder(a).setTitle("Yeni harfleri sakla")
+        new Ask(a).setTitle("Yeni harfleri sakla")
                 .setItems(names.toArray(new String[0]), (d, i) -> actions.get(i).run()).show();
     }
 

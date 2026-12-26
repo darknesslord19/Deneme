@@ -31,7 +31,7 @@ final class AiTools {
     static boolean ready(MainActivity a, String id, long memory) {
         Models.Model m = Models.tool(id);
         if (!Models.has(a, m)) {
-            new AlertDialog.Builder(a).setTitle(m.name)
+            new Ask(a).setTitle(m.name)
                     .setMessage("Bu araç için " + Math.round(m.size / 1e6) + " MB'lık modeli bir kez indirmen gerekiyor (" + m.license + ").")
                     .setPositiveButton("İndir", (d, w) -> { Models.download(a, m); Settings.models(a); })
                     .setNegativeButton("Vazgeç", null).show();
@@ -51,7 +51,7 @@ final class AiTools {
         box.setCancelable(false);
         Progress p = new Progress(a, box);
         box.setButton(AlertDialog.BUTTON_NEGATIVE, "İptal", (d, w) -> p.stopped = true);
-        box.show();
+        Press.show(box);
         long begun = SystemClock.elapsedRealtime();
         new Thread(() -> {
             Bitmap made = null;
@@ -81,7 +81,7 @@ final class AiTools {
         if (!ready(a, "esrgan", 400_000_000L)) return;
         Bitmap src = l.image;
         String[] names = {"2 kat büyüt", "4 kat büyüt (yavaş)"};
-        new AlertDialog.Builder(a).setTitle("AI Büyüt").setItems(names, (d, k) -> {
+        new Ask(a).setTitle("AI Büyüt").setItems(names, (d, k) -> {
             int times = k == 0 ? 2 : 4, limit = times == 4 ? 1024 : 1600;
             if (Math.max(src.getWidth(), src.getHeight()) > limit) a.toast("Büyük fotoğraf önce " + limit + " piksele indiriliyor");
             work(a, "AI Büyüt", p -> AiRun.upscale(a, src, times, p::percent, p), made -> {
@@ -105,7 +105,7 @@ final class AiTools {
 
     static void restore(MainActivity a, Layer l) {
         String[] names = {"Yüzleri onar", "Çizik ve yırtıkları boyayıp sil", "Netleştir ve büyüt", "Renklendir"};
-        new AlertDialog.Builder(a).setTitle("Fotoğraf Onar").setItems(names, (d, k) -> {
+        new Ask(a).setTitle("Fotoğraf Onar").setItems(names, (d, k) -> {
             if (k == 0) faces(a, l);
             else if (k == 1) Studio.remove(a, l);
             else if (k == 2) upscale(a, l);
@@ -116,7 +116,7 @@ final class AiTools {
     static void cartoon(MainActivity a, Layer l) {
         Bitmap src = l.image;
         String[] names = {"Karikatür", "Mürekkep çizgi", "Karakalem"};
-        new AlertDialog.Builder(a).setTitle("Çizim efekti").setItems(names, (d, k) ->
+        new Ask(a).setTitle("Çizim efekti").setItems(names, (d, k) ->
                 work(a, names[k], p -> Cartoon.make(src, k, 30), made -> put(a, l, made), "Uygulanamadı.")).show();
     }
 

@@ -28,7 +28,7 @@ final class IconScreen {
         search.setHint(found.size() + " ikon içinde ara");
         search.setSingleLine();
         search.setTextSize(14);
-        search.setBackground(Ui.border(a, Color.WHITE, 23));
+        search.setBackground(Ui.border(a, Ui.CARD, 23));
         search.setPadding(s.dp(18), s.dp(11), s.dp(18), s.dp(11));
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
         sp.setMargins(s.dp(12), s.dp(10), s.dp(12), s.dp(2));
@@ -66,7 +66,7 @@ final class IconScreen {
         TextView[] all = new TextView[Icons.GROUPS.length];
         Runnable light = () -> {
             for (int i = 0; i < all.length; i++) {
-                all[i].setBackground(i == group[0] ? Ui.round(a, Ui.GREEN, 16) : Ui.border(a, Color.WHITE, 16));
+                all[i].setBackground(i == group[0] ? Ui.round(a, Ui.GREEN, 16) : Ui.border(a, Ui.CARD, 16));
                 all[i].setTextColor(i == group[0] ? Color.WHITE : Ui.INK);
             }
         };
@@ -143,7 +143,7 @@ final class IconScreen {
         @Override protected void onDraw(Canvas c) {
             float r = Ui.dp(getContext(), 14), w = getWidth();
             p.setStyle(Paint.Style.FILL);
-            p.setColor(on ? Ui.LIGHT : Color.WHITE);
+            p.setColor(on ? Ui.LIGHT : Ui.CARD);
             c.drawRoundRect(1, 1, w - 1, w - 1, r, r, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Ui.dp(getContext(), on ? 2 : 1));
@@ -246,7 +246,7 @@ final class IconScreen {
     private static final String HEXAGON = "M12 0L22.4 6V18L12 24L1.6 18V6Z";
 
     private static android.graphics.drawable.Drawable tileBack(MainActivity a, boolean on) {
-        android.graphics.drawable.GradientDrawable g = Ui.round(a, on ? Ui.LIGHT : Color.WHITE, 14);
+        android.graphics.drawable.GradientDrawable g = Ui.round(a, on ? Ui.LIGHT : Ui.CARD, 14);
         g.setStroke(Ui.dp(a, on ? 2 : 1), on ? Ui.GREEN : Ui.LINE);
         return g;
     }
@@ -269,7 +269,7 @@ final class IconScreen {
     private static void export(MainActivity a, String icon, int ground, int fg, int bg, int[] o) {
         String[] names = {"PNG 1024×1024", "PNG 512×512 (mağaza)", "PNG 192×192 (uygulama)", "PNG 48×48", "SVG (vektör)"};
         int[] sizes = {1024, 512, 192, 48};
-        new AlertDialog.Builder(a).setTitle("Dışa aktar").setItems(names, (d, i) -> {
+        new Ask(a).setTitle("Dışa aktar").setItems(names, (d, i) -> {
             if (i < 4) {
                 Bitmap b = Bitmap.createBitmap(sizes[i], sizes[i], Bitmap.Config.ARGB_8888);
                 float room = o[2] > 0 ? sizes[i] * .08f : 0;

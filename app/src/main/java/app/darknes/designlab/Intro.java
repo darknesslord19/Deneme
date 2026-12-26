@@ -19,7 +19,7 @@ final class Intro {
 
     private static void show(MainActivity a, int i) {
         boolean last = i == CARDS.length - 1;
-        AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(CARDS[i][0]).setMessage(CARDS[i][1]).setCancelable(false)
+        AlertDialog.Builder b = new Ask(a).setTitle(CARDS[i][0]).setMessage(CARDS[i][1]).setCancelable(false)
                 .setPositiveButton(last ? "Başla" : "İleri", (d, w) -> {
                     if (last) done(a);
                     else show(a, i + 1);

@@ -45,7 +45,7 @@ final class GradientEditor {
         this.c = c;
         g = GradientValue.of(start);
         picked = g.stops.get(g.stops.size() - 1);
-        dialog = new Dialog(c, android.R.style.Theme_Material_Light_NoActionBar);
+        dialog = new Dialog(c, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
         LinearLayout root = Ui.column(c);
         root.setBackgroundColor(Ui.BG);
 
@@ -113,7 +113,7 @@ final class GradientEditor {
         w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         redraw(false);
         fill();
-        dialog.show();
+        Press.show(dialog);
     }
 
     // ---------- changes ----------
@@ -160,7 +160,7 @@ final class GradientEditor {
     private void swatches() {
         LinearLayout grid = Ui.column(c);
         grid.setPadding(dp(14), dp(16), dp(14), dp(6));
-        AlertDialog ask = new AlertDialog.Builder(c).setView(grid).setNegativeButton("Kapat", null).create();
+        AlertDialog ask = new Ask(c).setView(grid).setNegativeButton("Kapat", null).create();
         LinearLayout row = null;
         for (int i = 0; i < Ui.COLORS.length; i++) {
             if (i % 6 == 0) grid.addView(row = Ui.row(c));

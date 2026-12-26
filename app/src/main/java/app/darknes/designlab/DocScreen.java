@@ -59,7 +59,7 @@ final class DocScreen {
         String[] names = new String[all.length + 1];
         names[0] = "＋  Yeni belge";
         for (int i = 0; i < all.length; i++) names[i + 1] = title(all[i]);
-        new AlertDialog.Builder(a).setTitle("Belgeler").setItems(names, (d, k) ->
+        new Ask(a).setTitle("Belgeler").setItems(names, (d, k) ->
                 new DocScreen(a, k == 0 ? new File(root, "d" + System.currentTimeMillis()) : all[k - 1])).show();
     }
 
@@ -84,7 +84,7 @@ final class DocScreen {
             blocks.add(head);
             blocks.add(new Block());
         }
-        dialog = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar);
+        dialog = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
         LinearLayout root = Ui.column(a);
         root.setBackgroundColor(Ui.BG);
         LinearLayout head = Ui.row(a);
@@ -108,7 +108,7 @@ final class DocScreen {
         sv.addView(sheet);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, 0, 1);
         sp.setMargins(dp(10), dp(10), dp(10), dp(6));
-        sv.setBackground(Ui.round(a, Color.WHITE, 14));
+        sv.setBackground(Ui.round(a, Ui.CARD, 14));
         root.addView(sv, sp);
 
         LinearLayout tools = Ui.row(a);
@@ -142,7 +142,7 @@ final class DocScreen {
         w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         fill();
         Press.watch(w);
-        dialog.show();
+        Press.show(dialog);
     }
 
     private View pill(String s, Runnable run) {
@@ -172,7 +172,7 @@ final class DocScreen {
 
     private void choose(String title, String[] names, java.util.function.IntConsumer pick) {
         if (current == null) { a.toast("Önce bir satıra dokun"); return; }
-        new AlertDialog.Builder(a).setTitle(title).setItems(names, (d, k) -> { pick.accept(k); fill(); }).show();
+        new Ask(a).setTitle(title).setItems(names, (d, k) -> { pick.accept(k); fill(); }).show();
     }
 
     private void add(Block b) {
@@ -212,7 +212,7 @@ final class DocScreen {
         String[] names = {"Kağıt: " + PAPERS[paper], lying == 0 ? "Yön: Dikey" : "Yön: Yatay",
                 "Zemin: " + new String[]{"Düz", "Çizgili", "Kareli"}[ruling], "Kenar boşluğu: " + margin + " mm",
                 numbers == 1 ? "Sayfa numarası: Var" : "Sayfa numarası: Yok", "Adını değiştir", "Bu belgeyi sil"};
-        new AlertDialog.Builder(a).setTitle("Sayfa").setItems(names, (d, k) -> {
+        new Ask(a).setTitle("Sayfa").setItems(names, (d, k) -> {
             if (k == 0) paper = (paper + 1) % PAPERS.length;
             else if (k == 1) lying = 1 - lying;
             else if (k == 2) ruling = (ruling + 1) % 3;
@@ -220,7 +220,7 @@ final class DocScreen {
             else if (k == 4) numbers = 1 - numbers;
             else if (k == 5) { rename(); return; }
             else {
-                new AlertDialog.Builder(a).setMessage("Belge silinsin mi?").setNegativeButton("Vazgeç", null)
+                new Ask(a).setMessage("Belge silinsin mi?").setNegativeButton("Vazgeç", null)
                         .setPositiveButton("Sil", (x, y) -> { dialog.setOnDismissListener(null); dialog.dismiss(); Design.delete(dir); }).show();
                 return;
             }
@@ -231,7 +231,7 @@ final class DocScreen {
     private void rename() {
         EditText f = new EditText(a);
         f.setText(name);
-        new AlertDialog.Builder(a).setTitle("Belge adı").setView(f).setNegativeButton("Vazgeç", null)
+        new Ask(a).setTitle("Belge adı").setView(f).setNegativeButton("Vazgeç", null)
                 .setPositiveButton("Tamam", (d, w) -> name = f.getText().toString().trim()).show();
     }
 
@@ -381,12 +381,12 @@ final class DocScreen {
         }
         ScrollView sv = new ScrollView(a);
         sv.addView(list);
-        new AlertDialog.Builder(a).setTitle(pages.size() + " sayfa").setView(sv).setPositiveButton("Kapat", null).show();
+        new Ask(a).setTitle(pages.size() + " sayfa").setView(sv).setPositiveButton("Kapat", null).show();
     }
 
     private void out() {
         save();
-        new AlertDialog.Builder(a).setTitle(name).setItems(new String[]{"Yazıcıya gönder", "PDF olarak kaydet"}, (d, k) -> {
+        new Ask(a).setTitle(name).setItems(new String[]{"Yazıcıya gönder", "PDF olarak kaydet"}, (d, k) -> {
             int[] s = size();
             if (k == 0) Print.send(a, name, pages(), s[0], s[1]);
             else Print.save(a, name, pages(), s[0], s[1]);

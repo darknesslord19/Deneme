@@ -21,7 +21,27 @@ final class Press {
         root.getViewTreeObserver().addOnGlobalLayoutListener(() -> walk(root));
     }
 
+    static void show(android.app.Dialog d) {
+        d.show();
+        if (d.getWindow() != null) watch(d.getWindow());
+    }
+
+    /** In English, the words still written in Turkish are replaced as they appear. */
+    private static void translate(View v) {
+        if (!T.english || !(v instanceof TextView)) return;
+        TextView t = (TextView) v;
+        CharSequence hint = t.getHint();
+        if (hint != null) {
+            String h = T.t(hint.toString());
+            if (!h.contentEquals(hint)) t.setHint(h);
+        }
+        if (v instanceof EditText) return;
+        String now = t.getText().toString(), e = T.t(now);
+        if (!e.equals(now)) t.setText(e);
+    }
+
     private static void walk(View v) {
+        translate(v);
         if (v.hasOnClickListeners() && v.getForeground() == null && plain(v)) {
             float radius = v.getBackground() == null ? Ui.dp(v.getContext(), 16) : radius(v.getBackground());
             float screen = v.getResources().getDisplayMetrics().heightPixels;

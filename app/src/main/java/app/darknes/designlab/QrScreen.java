@@ -69,7 +69,7 @@ final class QrScreen {
         int side = Math.min(dm.widthPixels - s.dp(90), (int) (dm.heightPixels * .34f));
         preview = new BoardView(a, code);
         preview.margin = .94f;
-        preview.setBackground(Ui.border(a, Color.WHITE, 24));
+        preview.setBackground(Ui.border(a, Ui.CARD, 24));
         preview.setClipToOutline(true);
         preview.setEnabled(false);
         LinearLayout.LayoutParams square = new LinearLayout.LayoutParams(side, side);
@@ -85,7 +85,7 @@ final class QrScreen {
         panelScroll.addView(panel);
         create.addView(panelScroll, new LinearLayout.LayoutParams(-1, 0, 1));
         bar = s.row();
-        bar.setBackgroundColor(Color.WHITE);
+        bar.setBackgroundColor(Ui.CARD);
         bar.setPadding(0, s.dp(5), 0, s.dp(3));
         create.addView(bar);
         LinearLayout foot = s.row();
@@ -211,7 +211,7 @@ final class QrScreen {
             Bitmap b = BitmapFactory.decodeFile(f.getPath());
             if (b == null) continue;
             LinearLayout row = s.row();
-            row.setBackground(Ui.border(a, Color.WHITE, 18));
+            row.setBackground(Ui.border(a, Ui.CARD, 18));
             row.setPadding(s.dp(10), s.dp(10), s.dp(10), s.dp(10));
             ImageView i = new ImageView(a);
             i.setImageBitmap(b);
@@ -340,7 +340,7 @@ final class QrScreen {
     }
 
     private android.graphics.drawable.Drawable tile(boolean on) {
-        android.graphics.drawable.GradientDrawable g = s.round(on ? Ui.LIGHT : Color.WHITE, 13);
+        android.graphics.drawable.GradientDrawable g = s.round(on ? Ui.LIGHT : Ui.CARD, 13);
         g.setStroke(s.dp(on ? 2 : 1), on ? Ui.GREEN : Ui.LINE);
         return g;
     }

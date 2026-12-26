@@ -101,7 +101,7 @@ final class MotionScreen {
 
     private void motion() {
         String[] kinds = {"Yakınlaş", "Uzaklaş", "Sağa kaydır", "Yukarı kaydır", "Dön", "Belir", "Nabız"};
-        new android.app.AlertDialog.Builder(a).setTitle("Tuvaldeki tasarıma hareket").setItems(kinds, (d, kind) -> {
+        new Ask(a).setTitle("Tuvaldeki tasarıma hareket").setItems(kinds, (d, kind) -> {
             Bitmap source = a.canvasPicture(EDGE);
             frames.clear();
             int n = 20;

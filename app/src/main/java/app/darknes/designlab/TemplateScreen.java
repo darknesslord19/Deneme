@@ -134,7 +134,7 @@ final class TemplateScreen {
         FrameLayout f = new FrameLayout(a);
         ImageView i = new ImageView(a);
         i.setImageBitmap(preview);
-        i.setBackground(Ui.round(a, Color.WHITE, 12));
+        i.setBackground(Ui.round(a, Ui.CARD, 12));
         i.setPadding(s.dp(6), s.dp(6), s.dp(6), s.dp(6));
         f.addView(i, -1, s.dp(tab == 2 ? 160 : 120));
         if (favourite != null) {
@@ -162,7 +162,7 @@ final class TemplateScreen {
 
     private void choose(Object[] device) {
         String[] how = {"Ekran görüntüsü seç", "Boş çerçeve ekle"};
-        new android.app.AlertDialog.Builder(a).setTitle((String) device[0]).setItems(how, (d, i) -> {
+        new Ask(a).setTitle((String) device[0]).setItems(how, (d, i) -> {
             if (i == 1) {
                 a.addDevice(device, null);
                 s.dialog.dismiss();

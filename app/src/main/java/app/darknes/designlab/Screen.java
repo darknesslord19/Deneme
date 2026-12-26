@@ -83,7 +83,7 @@ final class Screen {
 
     Screen(MainActivity a, String icon, String title) {
         this.a = a;
-        dialog = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar);
+        dialog = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
         LinearLayout root = column();
         root.setBackgroundColor(MainActivity.BG);
         LinearLayout head = row();
@@ -106,7 +106,7 @@ final class Screen {
         head.addView(button("Done", true, () -> { done.run(); dialog.dismiss(); }));
         root.addView(head);
         work = new FrameLayout(a);
-        work.setBackground(round(Color.WHITE, 28));
+        work.setBackground(round(Ui.CARD, 28));
         work.setClipToOutline(true);
         LinearLayout.LayoutParams area = new LinearLayout.LayoutParams(-1, 0, 1);
         area.setMargins(dp(12), dp(14), dp(12), dp(14));
@@ -124,7 +124,7 @@ final class Screen {
     }
 
     void show() {
-        dialog.show();
+        Press.show(dialog);
         dialog.getWindow().setStatusBarColor(MainActivity.BAR);
         dialog.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }

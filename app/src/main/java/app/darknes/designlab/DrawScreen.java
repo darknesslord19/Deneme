@@ -64,7 +64,7 @@ final class DrawScreen {
         under = Render.bitmap(a.current(), Math.max(cw, ch));
         ink = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888);
         stroke = Bitmap.createBitmap(cw, ch, Bitmap.Config.ARGB_8888);
-        dialog = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar);
+        dialog = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
         choose(0);
     }
 
@@ -159,7 +159,7 @@ final class DrawScreen {
         Press.watch(dialog.getWindow());
         fillBar();
         fillPanel();
-        dialog.show();
+        Press.show(dialog);
         Window w = dialog.getWindow();
         w.setStatusBarColor(Ui.BAR);
         w.setNavigationBarColor(Ui.BAR);
@@ -295,7 +295,7 @@ final class DrawScreen {
                 cell.addView(label, -1, -2);
                 cell.setOnClickListener(v -> { chooseMine(name); fillPanel(); });
                 cell.setOnLongClickListener(v -> {
-                    new android.app.AlertDialog.Builder(a).setMessage("\"" + Brushes.label(name) + "\" fırçası silinsin mi?")
+                    new Ask(a).setMessage("\"" + Brushes.label(name) + "\" fırçası silinsin mi?")
                             .setPositiveButton("Sil", (x, y) -> {
                                 Brushes.remove(a, name);
                                 if (name.equals(custom)) choose(brush);
@@ -382,7 +382,7 @@ final class DrawScreen {
                 size = keep;
             }
         };
-        sample.setBackground(Ui.round(a, Color.WHITE, 18));
+        sample.setBackground(Ui.round(a, Ui.CARD, 18));
         v.addView(sample, -1, dp(120));
         ScrollView sv = new ScrollView(a);
         LinearLayout body = Ui.column(a);
@@ -395,7 +395,7 @@ final class DrawScreen {
         v.addView(sv, -1, dp(340));
         d.setContentView(v);
         Press.watch(d.getWindow());
-        d.show();
+        Press.show(d);
         d.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         d.getWindow().setGravity(Gravity.BOTTOM);
         d.getWindow().setLayout(-1, -2);

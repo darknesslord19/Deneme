@@ -340,7 +340,7 @@ final class StyleSheet {
         grid.setOnItemClickListener((p, view, i, id) -> { d.dismiss(); pick.accept(shown.get(i)); });
         grid.setOnItemLongClickListener((p, view, i, id) -> {
             if (last != 1) return false;
-            new AlertDialog.Builder(a).setMessage("Bu stil silinsin mi?").setNegativeButton("Vazgeç", null)
+            new Ask(a).setMessage("Bu stil silinsin mi?").setNegativeButton("Vazgeç", null)
                     .setPositiveButton("Sil", (q, w) -> { own.remove(i); store(a, own); fill.run(); }).show();
             return true;
         });
@@ -355,7 +355,7 @@ final class StyleSheet {
         fill.run();
         d.setContentView(v);
         Press.watch(d.getWindow());
-        d.show();
+        Press.show(d);
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);
         w.getDecorView().setPadding(0, 0, 0, 0);

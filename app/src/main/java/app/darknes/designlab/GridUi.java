@@ -85,7 +85,7 @@ final class GridUi {
     // ---------- the sheet ----------
 
     private void sheet(Runnable again) {
-        dialog = new Dialog(c, android.R.style.Theme_Material_Light_NoActionBar);
+        dialog = new Dialog(c, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
         LinearLayout root = Ui.column(c);
         root.setBackgroundColor(Ui.BG);
         View handle = new View(c);
@@ -130,7 +130,7 @@ final class GridUi {
         w.setStatusBarColor(Ui.BG);
         w.setNavigationBarColor(Ui.BG);
         w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        dialog.show();
+        Press.show(dialog);
     }
 
     private void fillSheet() {

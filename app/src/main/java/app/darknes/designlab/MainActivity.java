@@ -49,13 +49,15 @@ public class MainActivity extends Activity {
         Crash.watch(this);
         Theme.apply(this);
         Settings.language(this);
+        T.load(this);
         getTheme().applyStyle(Theme.STYLES[Theme.chosen(this)], true);
         d = getResources().getDisplayMetrics().density;
         Fonts.init(this);
         getWindow().setStatusBarColor(BAR);
         getWindow().setNavigationBarColor(BAR);
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().getDecorView().setSystemUiVisibility(Theme.night ? 0
+                : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if (Theme.night) getTheme().applyStyle(R.style.Night, true);
         ArrayList<Page> saved = Store.load(this);
         if (saved.isEmpty()) pages.add(page = new Page());
         else { pages.addAll(saved); page = pages.get(0); }
@@ -1519,7 +1521,7 @@ public class MainActivity extends Activity {
         box.setSingleLine(true);
         box.setText(canvasName(p));
         box.selectAll();
-        new AlertDialog.Builder(this).setTitle("Tuval adı").setView(box)
+        new Ask(this).setTitle("Tuval adı").setView(box)
                 .setPositiveButton("Tamam", (d, i) -> { p.name = box.getText().toString().trim(); fillSide(); })
                 .setNegativeButton("İptal", null).show();
     }
@@ -1589,7 +1591,7 @@ public class MainActivity extends Activity {
             show(p == page ? pages.get(Math.min(at, pages.size() - 1)) : page);
         };
         if (p.layers.isEmpty()) go.run();
-        else new AlertDialog.Builder(this).setMessage(canvasName(p) + " silinsin mi? Geri alınamaz.")
+        else new Ask(this).setMessage(canvasName(p) + " silinsin mi? Geri alınamaz.")
                 .setPositiveButton("Sil", (d, i) -> go.run()).setNegativeButton("İptal", null).show();
     }
 
@@ -1871,7 +1873,7 @@ public class MainActivity extends Activity {
                         "folder-outline", "resize", "layers-outline", "plus-box-outline", "trash-can-outline", "cog-outline"},
                 new Runnable[]{() -> Export.open(this), () -> IconScreen.open(this), () -> Library.open(this), this::openFile,
                         () -> pickFile(this::addAdobe), this::chooseHome, () -> chooseSize(false), this::groupDialog, this::addCanvas,
-                        () -> new AlertDialog.Builder(this).setMessage(T.t("Remove all layers?"))
+                        () -> new Ask(this).setMessage(T.t("Remove all layers?"))
                                 .setPositiveButton(T.t("Remove"), (a, b) -> { page.snapshot(); page.layers.clear(); drop(); })
                                 .setNegativeButton("İptal", null).show(),
                         () -> Settings.open(this)});
@@ -2054,7 +2056,7 @@ public class MainActivity extends Activity {
     }
 
     void chooseHome() {
-        new AlertDialog.Builder(this).setTitle("DesignLab klasörü")
+        new Ask(this).setTitle("DesignLab klasörü")
                 .setMessage("Açılan ekranda \"DesignLab\" adında bir klasör oluşturup \"Bu klasörü kullan\" de. İçine Fontlar, Fırçalar, Dokular, Şekiller, Adobe, Resimler ve Projeler klasörleri açılır.")
                 .setPositiveButton("Seç", (d, i) -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 32))
                 .setNegativeButton("Sonra", null).show();
@@ -2168,7 +2170,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < list.size(); i++)
             names.add((i + 1) + ". " + list.get(i).device + " ekranına" + (list.get(i).screen == null ? " (boş)" : ""));
         if (mayAdd) names.add("Ayrı bir resim olarak ekle");
-        new AlertDialog.Builder(this).setTitle("Resim nereye?").setItems(names.toArray(new String[0]), (d, i) -> {
+        new Ask(this).setTitle("Resim nereye?").setItems(names.toArray(new String[0]), (d, i) -> {
             if (i >= list.size()) { addImage(shot, 800); return; }
             page.snapshot();
             fillScreen(list.get(i), shot);
@@ -2241,7 +2243,7 @@ public class MainActivity extends Activity {
             putLook(look);
             return;
         }
-        new AlertDialog.Builder(this).setTitle("Bu tuvalde çalışman var. Tasarım nereye açılsın?")
+        new Ask(this).setTitle("Bu tuvalde çalışman var. Tasarım nereye açılsın?")
                 .setItems(new String[]{"Yeni tuvalde aç", "Bu tuvalin üzerine"}, (d, i) -> {
                     if (i == 0) {
                         addCanvas();
@@ -2295,7 +2297,7 @@ public class MainActivity extends Activity {
             replacePages(next);
             return;
         }
-        new AlertDialog.Builder(this).setTitle("Açık çalışman var. Proje nasıl açılsın?")
+        new Ask(this).setTitle("Açık çalışman var. Proje nasıl açılsın?")
                 .setItems(new String[]{"Yeni tuvalde aç (açık çalışma kalsın)", "Açık çalışmayı kapat ve aç"}, (d, i) -> {
                     if (i == 0) {
                         int first = pages.size();
@@ -2387,7 +2389,7 @@ public class MainActivity extends Activity {
 
     /** A new canvas of a chosen size, or the open one resized with its content. */
     void chooseSize(boolean fresh) {
-        new AlertDialog.Builder(this).setTitle(fresh ? "Yeni tuval" : "Tuval boyutu")
+        new Ask(this).setTitle(fresh ? "Yeni tuval" : "Tuval boyutu")
                 .setItems(SIZE_NAMES, (d, i) -> {
                     if (i < SIZES.length) { sized(fresh, SIZES[i][0], SIZES[i][1]); return; }
                     Library.ask(this, "Genişlik x yükseklik (ör. 1200x800)", page.w + "x" + page.h, t -> {
@@ -2439,7 +2441,7 @@ public class MainActivity extends Activity {
                     + (l.group != 0 ? "  (grup " + l.group + ")" : "");
             on[i] = l == editor.selected;
         }
-        new AlertDialog.Builder(this).setTitle("Birlikte hareket edecek katmanlar")
+        new Ask(this).setTitle("Birlikte hareket edecek katmanlar")
                 .setMultiChoiceItems(names, on, (d, i, c) -> on[i] = c)
                 .setPositiveButton("Grupla", (d, i) -> group(list, on, true))
                 .setNeutralButton("Grubu çöz", (d, i) -> group(list, on, false))
@@ -2461,7 +2463,7 @@ public class MainActivity extends Activity {
     /** The person chooses where the picture comes from. */
     private void gallery(int request) {
         String[] names = {"Galeri", "Dosya yöneticisi", "Diğer uygulamalar"};
-        new AlertDialog.Builder(this).setTitle("Resim nereden seçilsin?").setItems(names, (d, i) -> {
+        new Ask(this).setTitle("Resim nereden seçilsin?").setItems(names, (d, i) -> {
             Intent any = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
             if (request >= 4) any.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, request == 5);
             Intent from;
@@ -2588,6 +2590,7 @@ public class MainActivity extends Activity {
     ImageView icon(String name) {
         ImageView i = new ImageView(this);
         i.setImageResource(getResources().getIdentifier("ic_" + name, "drawable", getPackageName()));
+        if (Theme.night) i.setColorFilter(Ui.INK);
         return i;
     }
 
@@ -2985,7 +2988,7 @@ public class MainActivity extends Activity {
     private void quotes() {
         String[] q = {"Sadelik tasarımın ruhudur", "Hayalini gerçeğe dönüştür", "Büyük düşün, küçük başla",
                 "Her g\u00fcn yeni bir ba\u015flang\u0131\u00e7", "Hayal et, tasarla, payla\u015f", "Az, \u00e7oktur"};
-        new AlertDialog.Builder(this).setTitle("Sözler").setItems(q, (d, i) -> addText(q[i])).show();
+        new Ask(this).setTitle("Sözler").setItems(q, (d, i) -> addText(q[i])).show();
     }
 
     void addImage(Bitmap b, float longest) {
@@ -3226,7 +3229,7 @@ public class MainActivity extends Activity {
     private void blendDialog(Layer l) {
         String[] names = {"Normal", "Multiply", "Screen", "Overlay", "Darken", "Lighten", "Color Dodge", "Color Burn",
                 "Hard Light", "Soft Light", "Difference", "Exclusion", "Hue", "Saturation", "Color", "Luminosity"};
-        new AlertDialog.Builder(this).setTitle("Karışım Modu").setItems(T.all(names), (d, i) -> {
+        new Ask(this).setTitle("Karışım Modu").setItems(T.all(names), (d, i) -> {
             page.snapshot();
             String mode = i == 0 ? "Normal" : names[i].toUpperCase(java.util.Locale.US).replace(' ', '_');
             l.blend = mode;

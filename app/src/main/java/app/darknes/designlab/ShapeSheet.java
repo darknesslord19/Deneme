@@ -75,7 +75,7 @@ final class ShapeSheet {
                         cell(a, grid, t, size);
                         t.setOnClickListener(x -> { d.dismiss(); a.insertImport(it); });
                         t.setOnLongClickListener(x -> {
-                            new android.app.AlertDialog.Builder(a).setMessage("\"" + it.file + "\" kaldırılsın mı?")
+                            new Ask(a).setMessage("\"" + it.file + "\" kaldırılsın mı?")
                                     .setPositiveButton("Kaldır", (q, w) -> { Imports.remove(a, it.file); reload.run(); })
                                     .setNegativeButton("İptal", null).show();
                             return true;
@@ -170,7 +170,7 @@ final class ShapeSheet {
         fill.accept(Math.min(last, names.size() - 1));
         d.setContentView(v);
         Press.watch(d.getWindow());
-        d.show();
+        Press.show(d);
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);
         w.setGravity(Gravity.BOTTOM);

@@ -10,8 +10,8 @@ final class Social {
     private static final String[] DESIGNS = {"Duyuru", "İndirim", "Alıntı", "Boş"};
 
     static void open(MainActivity a) {
-        new AlertDialog.Builder(a).setTitle("Sosyal medya şablonu").setItems(NAMES, (d, size) ->
-                new AlertDialog.Builder(a).setTitle("Tasarım").setItems(DESIGNS, (e, design) -> make(a, SIZES[size], design)).show()).show();
+        new Ask(a).setTitle("Sosyal medya şablonu").setItems(NAMES, (d, size) ->
+                new Ask(a).setTitle("Tasarım").setItems(DESIGNS, (e, design) -> make(a, SIZES[size], design)).show()).show();
     }
 
     private static void make(MainActivity a, int[] size, int design) {
@@ -97,7 +97,7 @@ final class Social {
     private static final String[] LAYOUTS = {"Büyük başlık + alt yazı", "Neon tabela", "Davetiye", "Etiket fiyat", "Üç satır poster"};
 
     static void lettering(MainActivity a) {
-        new AlertDialog.Builder(a).setTitle("Hazır yazı düzeni").setItems(LAYOUTS, (d, i) -> {
+        new Ask(a).setTitle("Hazır yazı düzeni").setItems(LAYOUTS, (d, i) -> {
             Page p = a.current();
             float x = p.w / 2f, y = p.h / 2f, w = p.w, m = Math.min(p.w, p.h);
             java.util.ArrayList<Layer> made = new java.util.ArrayList<>();

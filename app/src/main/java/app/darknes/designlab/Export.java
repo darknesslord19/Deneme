@@ -52,7 +52,7 @@ final class Export {
         Switch clear = new Switch(a);
         clear.setText("Şeffaf arka plan");
         clear.setPadding(s.dp(14), s.dp(12), s.dp(14), s.dp(12));
-        clear.setBackground(Ui.border(a, android.graphics.Color.WHITE, 16));
+        clear.setBackground(Ui.border(a, Ui.CARD, 16));
         View quality = Ui.slider(a, "Kalite", 40, 100, o[2], p -> o[2] = p);
         Runnable say = () -> {
             for (int i = 0; i < tiles.length; i++) tiles[i].setBackground(back(a, i == o[0]));
@@ -148,7 +148,7 @@ final class Export {
     }
 
     private static android.graphics.drawable.Drawable back(MainActivity a, boolean on) {
-        android.graphics.drawable.GradientDrawable g = Ui.round(a, on ? Ui.LIGHT : android.graphics.Color.WHITE, 16);
+        android.graphics.drawable.GradientDrawable g = Ui.round(a, on ? Ui.LIGHT : Ui.CARD, 16);
         g.setStroke(Ui.dp(a, on ? 2 : 1), on ? Ui.GREEN : Ui.LINE);
         return g;
     }

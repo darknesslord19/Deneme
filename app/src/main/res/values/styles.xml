@@ -113,4 +113,16 @@
         <item name="android:popupMenuStyle">@style/Menu.T24</item><item name="android:alertDialogTheme">@style/Alert.T24</item></style>
     <style name="Menu.T24"><item name="android:popupBackground">@drawable/menu_bg_t24</item></style>
     <style name="Alert.T24"><item name="android:windowBackground">@drawable/dialog_bg_t24</item><item name="android:colorAccent">#FF4A6272</item><item name="android:colorControlHighlight">#334A6272</item></style>
+    <style name="Night">
+        <item name="android:colorBackground">#FF1D201C</item>
+        <item name="android:textColorPrimary">#FFE9ECE6</item>
+        <item name="android:textColorSecondary">#FFB6BBB2</item>
+        <item name="android:textColorHint">#FF8B9087</item>
+        <item name="android:alertDialogTheme">@style/NightAlert</item>
+        <item name="android:popupMenuStyle">@style/NightMenu</item>
+    </style>
+    <style name="NightAlert" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorControlHighlight">#33FFFFFF</item>
+    </style>
+    <style name="NightMenu" parent="android:Widget.Material.PopupMenu" />
 </resources>

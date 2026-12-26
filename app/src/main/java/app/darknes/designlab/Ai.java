@@ -108,6 +108,6 @@ final class Ai {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
                 .process(InputImage.fromBitmap(b, 0))
                 .addOnSuccessListener(t -> done.accept(t.getText()))
-                .addOnFailureListener(e -> Toast.makeText(a, "Yazı okunamadı", Toast.LENGTH_SHORT).show());
+                .addOnFailureListener(e -> Toast.makeText(a, T.t("Yazı okunamadı"), Toast.LENGTH_SHORT).show());
     }
 }

@@ -38,16 +38,38 @@ final class Theme {
     static final int[] LOGOS = {R.drawable.ic_launcher, R.drawable.ic_logo_blue, R.drawable.ic_logo_purple, R.drawable.ic_logo_brick, R.drawable.ic_logo_grey, R.drawable.ic_logo_t5, R.drawable.ic_logo_t6, R.drawable.ic_logo_t7, R.drawable.ic_logo_t8, R.drawable.ic_logo_t9, R.drawable.ic_logo_t10, R.drawable.ic_logo_t11, R.drawable.ic_logo_t12, R.drawable.ic_logo_t13, R.drawable.ic_logo_t14, R.drawable.ic_logo_t15, R.drawable.ic_logo_t16, R.drawable.ic_logo_t17, R.drawable.ic_logo_t18, R.drawable.ic_logo_t19, R.drawable.ic_logo_t20, R.drawable.ic_logo_t21, R.drawable.ic_logo_t22, R.drawable.ic_logo_t23, R.drawable.ic_logo_t24};
 
     private static int now;
+    static boolean night;
+
+    static boolean night(Context c) { return c.getSharedPreferences("settings", 0).getBoolean("night", false); }
+
+    /** For the dark theme: pale surfaces turn deep and dark ink turns pale; middle colours stay. */
+    static int shade(int color) {
+        if (!night) return color;
+        float[] h = new float[3];
+        ColorUtils.hsl(color, h);
+        if (h[2] > .7f) return ColorUtils.color(color >>> 24, h[0], h[1] * .3f, .09f + (1 - h[2]) * .8f);
+        if (h[2] < .42f) return ColorUtils.color(color >>> 24, h[0], h[1] * .45f, .93f - h[2] * .55f);
+        return color;
+    }
+
+    /** A panel that stays deep in both themes, for white writing on it. */
+    static int deep(int color) {
+        boolean was = night;
+        night = false;
+        int c = tint(color);
+        night = was;
+        return c;
+    }
 
     /** A leaf-green interface colour, moved to the chosen colour. Lightness stays, so contrast stays. */
     static int tint(int color) {
-        if (now == 0) return color;
+        if (now == 0) return shade(color);
         float[] from = new float[3], main = new float[3], leaf = new float[3];
         ColorUtils.hsl(color, from);
-        if (from[0] < 55 || from[0] > 170) return color;
+        if (from[0] < 55 || from[0] > 170) return shade(color);
         ColorUtils.hsl(SETS[now][2], main);
         ColorUtils.hsl(SETS[0][2], leaf);
-        return ColorUtils.color(color >>> 24, main[0], Math.min(1, from[1] * main[1] / leaf[1]), from[2]);
+        return shade(ColorUtils.color(color >>> 24, main[0], Math.min(1, from[1] * main[1] / leaf[1]), from[2]));
     }
 
     /** The background of a new canvas. */
@@ -80,7 +102,18 @@ final class Theme {
 
     static void apply(Context c) {
         now = chosen(c);
-        int[] s = SETS[now];
+        night = night(c);
+        int[] s = SETS[now].clone();
+        Ui.CARD = 0xFFFFFFFF;
+        if (night) {
+            float[] h = new float[3];
+            ColorUtils.hsl(s[2], h);
+            float hue = h[0], sat = h[1];
+            // BG, BAR, main, LIGHT, CHIP, LINE, EDGE, INK, ACCENT
+            float[][] set = {{.12f, .07f}, {.15f, .11f}, {.75f, .46f}, {.4f, .25f}, {.18f, .21f}, {.14f, .32f}, {.1f, .52f}, {.1f, .91f}, {.5f, .3f}};
+            for (int i = 0; i < set.length; i++) s[i] = ColorUtils.color(255, hue, sat * set[i][0] + (i == 2 ? .0f : 0), set[i][1]);
+            Ui.CARD = ColorUtils.color(255, hue, sat * .12f, .17f);
+        }
         Ui.BG = MainActivity.BG = s[0];
         Ui.BAR = MainActivity.BAR = s[1];
         Ui.GREEN = MainActivity.GREEN = s[2];
@@ -90,7 +123,7 @@ final class Theme {
         Ui.EDGE = s[6];
         Ui.INK = MainActivity.INK = s[7];
         Ui.ACCENT = s[8];
-        TextUi.DEEP = tint(0xFF2F5D3A);
+        TextUi.DEEP = night ? Ui.GREEN : tint(0xFF2F5D3A);
         TextUi.INK = tint(0xFF18241B);
         TextUi.GREY = tint(0xFF56645A);
         TextUi.PAPER = tint(0xFFFBFCF8);

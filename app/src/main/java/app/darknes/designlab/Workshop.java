@@ -46,7 +46,7 @@ final class Workshop {
         Render.layer(c, flat, scale);
         shown = base;
 
-        d = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar);
+        d = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
         LinearLayout root = Ui.column(a);
         root.setBackgroundColor(Ui.BG);
         LinearLayout head = Ui.row(a);
@@ -104,7 +104,7 @@ final class Workshop {
     }
 
     private void show() {
-        d.show();
+        Press.show(d);
         Window w = d.getWindow();
         w.setStatusBarColor(Ui.BG);
         w.setLayout(-1, -1);

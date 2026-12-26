@@ -27,7 +27,7 @@ final class AiScreen {
         int pad = Ui.dp(a, 20);
         box.setPadding(pad, pad / 2, pad, 0);
         EditText ask = field(a, box, "Ne tasarlayayım? (ör. yaz indirimi afişi)", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        new AlertDialog.Builder(a).setTitle("AI ile tasarla").setView(Ui.form(box))
+        new Ask(a).setTitle("AI ile tasarla").setView(Ui.form(box))
                 .setPositiveButton("Oluştur", (d, w) -> {
                     String prompt = ask.getText().toString().trim();
                     if (Keys.key(a, Keys.active(a)).isEmpty()) Settings.keys(a);
@@ -143,7 +143,7 @@ final class AiScreen {
         v.setAdjustViewBounds(true);
         int pad = Ui.dp(a, 16);
         v.setPadding(pad, pad, pad, 0);
-        new AlertDialog.Builder(a).setTitle("Önizleme").setView(v)
+        new Ask(a).setTitle("Önizleme").setView(v)
                 .setPositiveButton("Uygula", (d, w) -> a.applyLook(made))
                 .setNegativeButton("Vazgeç", null).show();
     }

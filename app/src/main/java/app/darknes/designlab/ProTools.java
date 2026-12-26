@@ -24,7 +24,7 @@ final class ProTools {
 
     static void open(MainActivity a) {
         String[] names = {"Geçmiş", "Marka kiti", "Tek tasarımdan çok boyut", "Listeden toplu üretim"};
-        new AlertDialog.Builder(a).setTitle("Araçlar").setItems(names, (d, k) -> {
+        new Ask(a).setTitle("Araçlar").setItems(names, (d, k) -> {
             if (k == 0) history(a);
             else if (k == 1) brand(a);
             else if (k == 2) sizes(a);
@@ -41,7 +41,7 @@ final class ProTools {
         list.setPadding(Ui.dp(a, 14), Ui.dp(a, 6), Ui.dp(a, 14), Ui.dp(a, 6));
         ScrollView scroll = new ScrollView(a);
         scroll.addView(list);
-        AlertDialog box = new AlertDialog.Builder(a).setTitle("Geçmiş").setView(scroll).setNegativeButton("Kapat", null).create();
+        AlertDialog box = new Ask(a).setTitle("Geçmiş").setView(scroll).setNegativeButton("Kapat", null).create();
         for (int i = Math.min(after.size(), 40) - 1; i >= 0; i--) {      // steps that were taken back, furthest first
             int steps = i + 1;
             row(a, list, after.get(i), steps + " adım ileri", false, () -> { box.dismiss(); a.travel(steps); });
@@ -51,7 +51,7 @@ final class ProTools {
             int steps = i + 1;
             row(a, list, before.get(i), steps + " adım geri", false, () -> { box.dismiss(); a.travel(-steps); });
         }
-        box.show();
+        Press.show(box);
     }
 
     private static void row(Context a, LinearLayout list, Page page, String name, boolean now, Runnable run) {
@@ -84,7 +84,7 @@ final class ProTools {
         box.setPadding(Ui.dp(a, 18), Ui.dp(a, 8), Ui.dp(a, 18), Ui.dp(a, 8));
         ScrollView scroll = new ScrollView(a);
         scroll.addView(box);
-        AlertDialog dialog = new AlertDialog.Builder(a).setTitle("Marka kiti").setView(scroll).setPositiveButton("Kapat", null).create();
+        AlertDialog dialog = new Ask(a).setTitle("Marka kiti").setView(scroll).setPositiveButton("Kapat", null).create();
         Runnable[] fill = new Runnable[1];
         fill[0] = () -> {
             box.removeAllViews();
@@ -146,7 +146,7 @@ final class ProTools {
             button(a, box, "Tasarıma marka renkleri ve yazı tipini uygula", () -> { dialog.dismiss(); apply(a); });
         };
         fill[0].run();
-        dialog.show();
+        Press.show(dialog);
     }
 
     private static void button(Context a, LinearLayout box, String s, Runnable run) {
@@ -189,7 +189,7 @@ final class ProTools {
     private static void sizes(MainActivity a) {
         Page from = a.current();
         boolean[] on = new boolean[SIZES.length];
-        new AlertDialog.Builder(a).setTitle("Hangi boyutlar?")
+        new Ask(a).setTitle("Hangi boyutlar?")
                 .setMultiChoiceItems(SIZE_NAMES, on, (d, k, v) -> on[k] = v)
                 .setNegativeButton("Vazgeç", null)
                 .setPositiveButton("Oluştur", (d, w) -> {
@@ -238,7 +238,7 @@ final class ProTools {
         String[] names = new String[texts.size()];
         boolean[] on = new boolean[texts.size()];
         for (int i = 0; i < names.length; i++) names[i] = from.layers.get(texts.get(i)).text.replace('\n', ' ');
-        new AlertDialog.Builder(a).setTitle("Hangi yazılar değişsin?")
+        new Ask(a).setTitle("Hangi yazılar değişsin?")
                 .setMultiChoiceItems(names, on, (d, k, v) -> on[k] = v)
                 .setNegativeButton("Vazgeç", null)
                 .setPositiveButton("Devam", (d, w) -> {
@@ -255,7 +255,7 @@ final class ProTools {
         f.setGravity(android.view.Gravity.TOP);
         f.setHint(chosen.size() == 1 ? "Her satıra bir değer:\nAyşe Yılmaz\nMehmet Kaya"
                 : "Her satıra bir tasarım; " + chosen.size() + " değeri ; ile ayır:\nElma ; 25 TL\nArmut ; 30 TL");
-        new AlertDialog.Builder(a).setTitle("Liste").setView(f).setNegativeButton("Vazgeç", null)
+        new Ask(a).setTitle("Liste").setView(f).setNegativeButton("Vazgeç", null)
                 .setNeutralButton("Tuval olarak ekle", (d, w) -> make(a, from, chosen, f.getText().toString(), false))
                 .setPositiveButton("Galeriye kaydet", (d, w) -> make(a, from, chosen, f.getText().toString(), true)).show();
     }

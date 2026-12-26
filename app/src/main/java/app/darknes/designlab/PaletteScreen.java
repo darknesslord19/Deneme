@@ -94,7 +94,7 @@ final class PaletteScreen {
     private static void copy(Context c, String text) {
         ((ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE))
                 .setPrimaryClip(ClipData.newPlainText("colours", text));
-        Toast.makeText(c, "Kopyalandı: " + text, Toast.LENGTH_SHORT).show();
+        Toast.makeText(c, T.t("Kopyalandı: " + text), Toast.LENGTH_SHORT).show();
     }
 
     /** k-means over a small copy of the picture, largest share first. */

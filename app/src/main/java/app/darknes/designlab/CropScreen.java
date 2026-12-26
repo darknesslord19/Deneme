@@ -52,7 +52,7 @@ final class CropScreen {
         this.done = done;
         bitmap = b.getConfig() == Bitmap.Config.ARGB_8888 ? b : b.copy(Bitmap.Config.ARGB_8888, false);
         first = bitmap;
-        dialog = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar);
+        dialog = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
         LinearLayout root = Ui.column(a);
         root.setBackgroundColor(TextUi.GROUND);
 
@@ -152,7 +152,7 @@ final class CropScreen {
         fill();
         dialog.setContentView(root);
         Press.watch(dialog.getWindow());
-        dialog.show();
+        Press.show(dialog);
         Window w = dialog.getWindow();
         w.setStatusBarColor(TextUi.GROUND);
         w.setLayout(-1, -1);

@@ -58,6 +58,8 @@ final class Ui {
 
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
+    static int CARD = 0xFFFFFFFF;
+
     static GradientDrawable round(Context c, int color, float radius) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(color);
@@ -93,6 +95,7 @@ final class Ui {
     static ImageView icon(Context c, String name) {
         ImageView i = new ImageView(c);
         i.setImageResource(c.getResources().getIdentifier("ic_" + name, "drawable", c.getPackageName()));
+        if (Theme.night) i.setColorFilter(INK);
         return i;
     }
 
@@ -460,7 +463,7 @@ final class Ui {
                 preview.setBackground(round(c, Color.HSVToColor(hsv), 16));
             }));
         }
-        AlertDialog.Builder ask = new AlertDialog.Builder(c).setView(v)
+        AlertDialog.Builder ask = new Ask(c).setView(v)
                 .setPositiveButton("Tamam", (d, w) -> done.accept(Color.HSVToColor(hsv)))
                 .setNegativeButton("İptal", null);
         if (fromPicture != null) ask.setNeutralButton("Resimden al", (d, w) -> fromPicture.run());

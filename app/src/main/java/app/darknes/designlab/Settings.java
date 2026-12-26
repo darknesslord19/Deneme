@@ -56,10 +56,10 @@ final class Settings {
             r.setOnClickListener(v -> { popup.dismiss(); run.run(); });
             list.addView(r, -1, dp(a, 48));
         }
-        popup.setBackgroundDrawable(Ui.round(a, Color.WHITE, 22));
+        popup.setBackgroundDrawable(Ui.round(a, Ui.CARD, 22));
         popup.setElevation(dp(a, 10));
         sv.setClipToOutline(true);
-        sv.setBackground(Ui.round(a, Color.WHITE, 22));
+        sv.setBackground(Ui.round(a, Ui.CARD, 22));
         popup.showAsDropDown(anchor, 0, dp(a, 6), Gravity.END);
     }
 
@@ -73,17 +73,17 @@ final class Settings {
             in.removeAllViews();
             LinearLayout head = row(a);
             head.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
-            head.setBackground(Ui.round(a, dark(), 22));
+            head.setBackground(Ui.round(a, Theme.deep(0xFF2F4A2A), 22));
             head.addView(Icons.view(a, "creation", Ui.ACCENT), dp(a, 32), dp(a, 32));
             LinearLayout names = column(a);
             names.setPadding(dp(a, 14), 0, 0, 0);
-            names.addView(bold(a, "DesignLab v2.5", 17, Color.WHITE));
-            names.addView(text(a, "DarknesLord", 13, Theme.tint(0xFFD5E3CF)));
+            names.addView(bold(a, "DesignLab v2.6", 17, Color.WHITE));
+            names.addView(text(a, "DarknesLord", 13, Theme.deep(0xFFD5E3CF)));
             head.addView(names);
             in.addView(head);
 
             LinearLayout look = group(a, in, "Görünüm");
-            item(a, look, "palette-outline", "Tema ve renk", "Açık · " + Theme.NAMES[Theme.chosen(a)], v -> appearance(a, s));
+            item(a, look, "palette-outline", "Tema ve renk", (Theme.night ? "Koyu · " : "Açık · ") + Theme.NAMES[Theme.chosen(a)], v -> appearance(a, s));
             item(a, look, "translate", "Dil", languageName(a), v -> appearance(a, s));
 
             LinearLayout ai = group(a, in, "AI");
@@ -97,7 +97,7 @@ final class Settings {
                     box(a).getBoolean("autosave", true));
             auto.setOnCheckedChangeListener((v, on) -> {
                 if (on) { box(a).edit().putBoolean("autosave", true).apply(); return; }
-                new AlertDialog.Builder(a).setTitle("Otomatik kayıt kapatılsın mı?")
+                new Ask(a).setTitle("Otomatik kayıt kapatılsın mı?")
                         .setMessage("Kapalıyken uygulamadan çıkınca yaptığın son değişiklikler saklanmaz. Kaydetmek istediğini \"Kaydet / Paylaş\" ile kaydetmelisin.")
                         .setPositiveButton("Kapat", (d, w) -> {
                             Store.save(a, a.pages());
@@ -107,7 +107,7 @@ final class Settings {
                         .setOnCancelListener(d -> fill[0].run()).show();
             });
             item(a, files, "file-image-outline", "Varsayılan kayıt biçimi", Export.NAMES[format(a)], v ->
-                    new AlertDialog.Builder(a).setTitle("Varsayılan kayıt biçimi")
+                    new Ask(a).setTitle("Varsayılan kayıt biçimi")
                             .setSingleChoiceItems(Export.NAMES, format(a), (d, k) -> {
                                 box(a).edit().putInt("format", k).apply();
                                 d.dismiss();
@@ -147,7 +147,7 @@ final class Settings {
 
             LinearLayout about = group(a, in, "Hakkında");
             item(a, about, "information-outline", "Lisanslar", "İkonlar, kütüphaneler ve modeller", v ->
-                    new AlertDialog.Builder(a).setTitle("Lisanslar").setMessage(
+                    new Ask(a).setTitle("Lisanslar").setMessage(
                             "Material Design Icons (Pictogrammers) — Apache 2.0\n\n"
                             + "ONNX Runtime (Microsoft) — MIT\n\n"
                             + "BiRefNet — MIT\n\nMODNet — Apache 2.0\n\nU²-Net — Apache 2.0\n\n"
@@ -181,12 +181,19 @@ final class Settings {
         in.addView(bold(a, "Görünüm ve dil", 18, Ui.INK));
         in.addView(label(a, "Tema"));
         LinearLayout themes = row(a);
-        themes.addView(chip(a, "Açık", true), new LinearLayout.LayoutParams(0, dp(a, 40), 1));
-        TextView dark = chip(a, "Koyu (yakında)", false);
-        dark.setAlpha(.45f);
-        LinearLayout.LayoutParams dp2 = new LinearLayout.LayoutParams(0, dp(a, 40), 1);
-        dp2.leftMargin = dp(a, 8);
-        themes.addView(dark, dp2);
+        for (int k = 0; k < 2; k++) {
+            boolean night = k == 1;
+            TextView one = chip(a, night ? "Koyu" : "Açık", Theme.night == night);
+            one.setOnClickListener(v -> {
+                if (Theme.night == night) return;
+                box(a).edit().putBoolean("night", night).apply();
+                d.dismiss();
+                restart(a, behind);
+            });
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, dp(a, 40), 1);
+            if (night) size.leftMargin = dp(a, 8);
+            themes.addView(one, size);
+        }
         in.addView(themes);
         in.addView(label(a, "Uygulama rengi"));
         LinearLayout colors = null;
@@ -234,7 +241,7 @@ final class Settings {
         sv.addView(in);
         d.setContentView(sv);
         Press.watch(d.getWindow());
-        d.show();
+        Press.show(d);
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);
         w.setLayout(-1, -2);
@@ -267,16 +274,16 @@ final class Settings {
             for (Models.Model m : Models.TOOLS) if (Models.has(a, m)) { count++; used += m.size; }
             LinearLayout head = column(a);
             head.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
-            head.setBackground(Ui.round(a, dark(), 22));
+            head.setBackground(Ui.round(a, Theme.deep(0xFF2F4A2A), 22));
             head.addView(bold(a, "Cihaz üzerinde AI", 17, Color.WHITE));
-            head.addView(text(a, "Fotoğrafların telefondan çıkmadan işlenir", 12, Theme.tint(0xFFD5E3CF)));
+            head.addView(text(a, "Fotoğrafların telefondan çıkmadan işlenir", 12, Theme.deep(0xFFD5E3CF)));
             LinearLayout counts = row(a);
             counts.setPadding(0, dp(a, 12), 0, 0);
             String[][] stats = {{"2", "Yerleşik"}, {String.valueOf(count), "İndirilen"}, {size(used), "Kullanılan alan"}};
             for (String[] st : stats) {
                 LinearLayout c = column(a);
                 c.addView(bold(a, st[0], 19, Ui.ACCENT));
-                c.addView(text(a, st[1], 11, Theme.tint(0xFFD5E3CF)));
+                c.addView(text(a, st[1], 11, Theme.deep(0xFFD5E3CF)));
                 counts.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
             }
             head.addView(counts);
@@ -310,7 +317,7 @@ final class Settings {
                 } else if (!have) {
                     buttons(a, c, null, null, "İndir", () -> Models.download(a, m));
                 } else {
-                    buttons(a, c, on ? "✓ Seçili" : null, () -> new AlertDialog.Builder(a)
+                    buttons(a, c, on ? "✓ Seçili" : null, () -> new Ask(a)
                                     .setMessage(m.name + " silinsin mi?")
                                     .setPositiveButton("Sil", (d, w) -> { Models.remove(a, m); fill[0].run(); })
                                     .setNegativeButton("Vazgeç", null).show(),
@@ -337,7 +344,7 @@ final class Settings {
                 } else if (!have) {
                     buttons(a, c, null, null, "İndir", () -> Models.download(a, m));
                 } else {
-                    buttons(a, c, "✓ Hazır", () -> new AlertDialog.Builder(a)
+                    buttons(a, c, "✓ Hazır", () -> new Ask(a)
                             .setMessage(m.name + " silinsin mi?")
                             .setPositiveButton("Sil", (d, w) -> { Models.remove(a, m); fill[0].run(); })
                             .setNegativeButton("Vazgeç", null).show(), null, null);
@@ -427,7 +434,7 @@ final class Settings {
     private static LinearLayout card(Context a, LinearLayout in, boolean on) {
         LinearLayout c = column(a);
         c.setPadding(dp(a, 14), dp(a, 14), dp(a, 14), dp(a, 12));
-        GradientDrawable g = Ui.round(a, Color.WHITE, 20);
+        GradientDrawable g = Ui.round(a, Ui.CARD, 20);
         if (on) g.setStroke(dp(a, 2), Ui.GREEN);
         c.setBackground(g);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
@@ -449,12 +456,12 @@ final class Settings {
             boolean set = !key.isEmpty();
             LinearLayout head = column(a);
             head.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
-            head.setBackground(Ui.round(a, dark(), 22));
+            head.setBackground(Ui.round(a, Theme.deep(0xFF2F4A2A), 22));
             head.addView(text(a, set ? "Etkin" : "Henüz anahtar eklenmedi", 12, Ui.ACCENT));
             head.addView(bold(a, set ? active.name : "Aşağıdan bir sağlayıcı seç", 18, Color.WHITE));
             if (set) {
                 LinearLayout r = row(a);
-                r.addView(text(a, mask(key) + " · " + Keys.model(a, active), 12, Theme.tint(0xFFD5E3CF)), new LinearLayout.LayoutParams(0, -2, 1));
+                r.addView(text(a, mask(key) + " · " + Keys.model(a, active), 12, Theme.deep(0xFFD5E3CF)), new LinearLayout.LayoutParams(0, -2, 1));
                 TextView edit = chip(a, "Düzenle", false);
                 edit.setOnClickListener(v -> edit(a, active, fill[0]));
                 r.addView(edit, dp(a, 96), dp(a, 38));
@@ -463,7 +470,7 @@ final class Settings {
             in.addView(head);
             in.addView(label(a, set ? "Diğer sağlayıcılar" : "Sağlayıcılar"));
             LinearLayout list = column(a);
-            list.setBackground(Ui.round(a, Color.WHITE, 20));
+            list.setBackground(Ui.round(a, Ui.CARD, 20));
             for (Keys.Provider v : Keys.ALL) {
                 if (set && v == active) continue;
                 boolean has = !Keys.key(a, v).isEmpty();
@@ -507,7 +514,7 @@ final class Settings {
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText model = field(a, in, "Model adı", Keys.model(a, v));
         EditText url = v.id.equals("custom") ? field(a, in, "https://… adresi (OpenAI uyumlu)", Keys.url(a, v)) : null;
-        AlertDialog.Builder b = new AlertDialog.Builder(a).setTitle(v.name).setView(Ui.form(in))
+        AlertDialog.Builder b = new Ask(a).setTitle(v.name).setView(Ui.form(in))
                 .setPositiveButton("Kaydet", (d, w) -> {
                     String typed = key.getText().toString().trim(), name = model.getText().toString().trim();
                     String address = url == null ? "" : url.getText().toString().trim();
@@ -550,7 +557,7 @@ final class Settings {
         if (cover != null && cover.isShowing()) return;
         if (open && SystemClock.elapsedRealtime() - left < 60_000) return;
         open = false;
-        cover = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen);
+        cover = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar)_Fullscreen);
         cover.setCancelable(false);
         LinearLayout v = column(a);
         v.setGravity(Gravity.CENTER);
@@ -631,7 +638,7 @@ final class Settings {
         Runnable refresh;
 
         Sheet(MainActivity a, String name) {
-            dialog = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar);
+            dialog = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
             LinearLayout root = column(a);
             root.setBackgroundColor(Ui.BG);
             LinearLayout head = row(a);
@@ -657,14 +664,14 @@ final class Settings {
             Window w = dialog.getWindow();
             w.setStatusBarColor(Ui.BAR);
             w.setNavigationBarColor(Ui.BG);
-            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            w.getDecorView().setSystemUiVisibility(Theme.night ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
     }
 
     private static LinearLayout group(Context a, LinearLayout in, String name) {
         in.addView(label(a, name));
         LinearLayout g = column(a);
-        g.setBackground(Ui.round(a, Color.WHITE, 20));
+        g.setBackground(Ui.round(a, Ui.CARD, 20));
         in.addView(g);
         return g;
     }

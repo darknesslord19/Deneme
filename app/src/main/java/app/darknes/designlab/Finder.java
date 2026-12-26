@@ -61,7 +61,7 @@ final class Finder {
         ScrollView scroll = new ScrollView(a);
         scroll.addView(in);
         root.addView(scroll, -1, Ui.dp(a, 360));
-        AlertDialog dialog = new AlertDialog.Builder(a).setView(root).setNegativeButton("Kapat", null).create();
+        AlertDialog dialog = new Ask(a).setView(root).setNegativeButton("Kapat", null).create();
         Runnable[] fill = new Runnable[1];
         fill[0] = () -> {
             in.removeAllViews();
@@ -84,7 +84,7 @@ final class Finder {
             public void afterTextChanged(Editable e) { fill[0].run(); }
         });
         fill[0].run();
-        dialog.show();
+        Press.show(dialog);
     }
 
     private static void section(MainActivity a, LinearLayout in, String name, List<String> labels, Map<String, TextUi.Tool> all,

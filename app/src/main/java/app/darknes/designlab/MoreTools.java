@@ -161,7 +161,7 @@ final class MoreTools {
     static void watermark(MainActivity a, Layer l) {
         EditText input = new EditText(a);
         input.setText("DesignLab");
-        new AlertDialog.Builder(a).setTitle("Filigran").setView(Ui.form(input))
+        new Ask(a).setTitle("Filigran").setView(Ui.form(input))
                 .setPositiveButton("Ekle", (d, i) -> {
                     Bitmap out = l.image.copy(Bitmap.Config.ARGB_8888, true);
                     Canvas c = new Canvas(out);
@@ -311,7 +311,7 @@ final class MoreTools {
         cells.setHint(T.t("One row per line, cells separated by ;"));
         cells.setText("Ürün;Fiyat\nKahve;40\nÇay;25");
         v.addView(cells);
-        new AlertDialog.Builder(a).setTitle("Tablo").setView(Ui.form(v))
+        new Ask(a).setTitle("Tablo").setView(Ui.form(v))
                 .setPositiveButton("Ekle", (d, i) -> {
                     String[] rows = cells.getText().toString().split("\n");
                     int cols = 1;

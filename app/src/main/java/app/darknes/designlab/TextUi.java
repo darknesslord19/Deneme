@@ -184,7 +184,7 @@ final class TextUi {
     // ---------- the text editor ----------
 
     static void editor(MainActivity a, Layer old, Consumer<String> done, java.util.function.IntConsumer align, Runnable fonts) {
-        Dialog d = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar);
+        Dialog d = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
         LinearLayout root = Ui.column(a);
         root.setBackgroundColor(GROUND);
         String start = old == null ? "" : old.text;
@@ -280,7 +280,7 @@ final class TextUi {
         input.setTextSize(17);
         input.setGravity(Gravity.TOP | Gravity.START);
         input.setPadding(dp(a, 14), dp(a, 12), dp(a, 14), dp(a, 12));
-        GradientDrawable box = Ui.round(a, Color.WHITE, 18);
+        GradientDrawable box = Ui.round(a, Ui.CARD, 18);
         box.setStroke(dp(a, 2), DEEP);
         input.setBackground(box);
         sheet.addView(input, at(a, -1, 112, 0, 0, 10));
@@ -309,13 +309,13 @@ final class TextUi {
         if (old != null) {
             int[] sides = {1, 0, 2};
             int picked = old.justify ? 3 : old.align == 1 ? 0 : old.align == 0 ? 1 : 2;
-            sheet.addView(segments(a, new String[]{"Sola", "Orta", "Sağa", "Yasla"}, picked, Color.WHITE, INK,
+            sheet.addView(segments(a, new String[]{"Sola", "Orta", "Sağa", "Yasla"}, picked, Ui.CARD, INK,
                     i -> align.accept(i == 3 ? -1 : sides[i])), at(a, -1, -2, 0, 0, 10));
         }
         root.addView(sheet);
         d.setContentView(root);
         Press.watch(d.getWindow());
-        d.show();
+        Press.show(d);
         Window w = d.getWindow();
         w.setStatusBarColor(GROUND);
         w.setLayout(-1, -1);
@@ -347,7 +347,7 @@ final class TextUi {
 
     /** @param done the chosen font and the letter size */
     static void fontScreen(MainActivity a, Layer l, java.util.function.BiConsumer<String, Float> done) {
-        Dialog d = new Dialog(a, android.R.style.Theme_Material_Light_NoActionBar);
+        Dialog d = new Dialog(a, (Theme.night ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar));
         SharedPreferences prefs = a.getSharedPreferences("fontpicks", Context.MODE_PRIVATE);
         LinearLayout root = Ui.column(a);
         root.setBackgroundColor(PAPER);
@@ -359,7 +359,7 @@ final class TextUi {
         LinearLayout head = Ui.row(a);
         head.addView(image(a, "close", SOFT, INK, d::dismiss), at(a, 44, 44, 0, 0, 0));
         head.addView(label(a, "Yazı tipleri", 20, INK, true), at(a, 0, -2, 1, 12, 0));
-        head.addView(button(a, "+ Font ekle", 13, SOFT, INK, 14, () -> new android.app.AlertDialog.Builder(a).setTitle("Font ekle")
+        head.addView(button(a, "+ Font ekle", 13, SOFT, INK, 14, () -> new Ask(a).setTitle("Font ekle")
                 .setItems(new String[]{"Dosya seç (.ttf / .otf)", "Klasör seç"}, (x, i) -> {
                     d.dismiss();
                     if (i == 0) a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
@@ -421,7 +421,7 @@ final class TextUi {
                 }
                 String key = rows.get(i), name = fontName(key);
                 LinearLayout row = (LinearLayout) box.getChildAt(0);
-                GradientDrawable back = Ui.round(a, key.equals(sel[0]) ? 0xFFE4F0DE : TILE, 16);
+                GradientDrawable back = Ui.round(a, key.equals(sel[0]) ? PICK : TILE, 16);
                 if (key.equals(sel[0])) back.setStroke(dp(a, 2), DEEP);
                 row.setBackground(back);
                 LinearLayout words = (LinearLayout) row.getChildAt(0);
@@ -469,7 +469,7 @@ final class TextUi {
             adapter.notifyDataSetChanged();
         };
 
-        root.addView(segments(a, new String[]{"Tümü", "Favoriler", "Son", "Benim"}, 0, Color.WHITE, DEEP,
+        root.addView(segments(a, new String[]{"Tümü", "Favoriler", "Son", "Benim"}, 0, Ui.CARD, DEEP,
                 i -> { view[0] = i; fill[0].run(); }), at(a, -1, -2, 0, 0, 10));
         EditText search = new EditText(a);
         search.setHint("Yazı tipi ara…");
@@ -523,7 +523,7 @@ final class TextUi {
         root.addView(foot, at(a, -1, -2, 0, 0, 6));
         d.setContentView(root);
         Press.watch(d.getWindow());
-        d.show();
+        Press.show(d);
         Window w = d.getWindow();
         w.setStatusBarColor(PAPER);
         w.setLayout(-1, -1);
@@ -573,7 +573,7 @@ final class TextUi {
                 grid.addView(dot, p);
             }
         };
-        into.addView(segments(a, new String[]{"Düz renk", "Gradyan", "Metalik"}, tab[0], Color.WHITE, INK, i -> { tab[0] = i; fill[0].run(); }));
+        into.addView(segments(a, new String[]{"Düz renk", "Gradyan", "Metalik"}, tab[0], Ui.CARD, INK, i -> { tab[0] = i; fill[0].run(); }));
         LinearLayout actions = Ui.row(a);
         Runnable[] run = {
                 () -> { if (Ui.eyedropper != null) Ui.eyedropper.accept(c -> pick.accept(new int[]{c})); },

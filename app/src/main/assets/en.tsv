@@ -1,0 +1,1556 @@
+Fırça dosyası eksik	Brush file is incomplete
+Bu .abr sürümü okunamıyor	This .abr version can't be read
+Dosya çok büyük	File is too large
+ fırça eklendi (Çizim › Benim)	 brushes added (Draw › Mine)
+Şekiller eklendi (Şekiller › Benim)	Shapes added (Shapes › Mine)
+ desen eklendi (Doku › Dokularım)	 patterns added (Texture › My textures)
+Dosyada renk bulunamadı	No colours found in the file
+Bu dosya türü desteklenmiyor	This file type isn't supported
+Bu bir CSH dosyası değil	This is not a CSH file
+Bu CSH içinde şekil bulunamadı	No shapes found in this CSH
+Bu bir PAT dosyası değil	This is not a PAT file
+Bu PAT içinde okunabilen desen yok	No readable pattern in this PAT
+Dosya okunamadı	Couldn't read the file
+Bu bir GRD dosyası değil	This is not a GRD file
+Eski GRD sürümü desteklenmiyor	Old GRD version isn't supported
+Bu GRD içinde gradyan bulunamadı	No gradient found in this GRD
+Bu bir ASL dosyası değil	This is not an ASL file
+Bu ASL içinde stil bulunamadı	No style found in this ASL
+Bu bir ACO dosyası değil	This is not an ACO file
+Bu bir ASE dosyası değil	This is not an ASE file
+Bu bir ACV dosyası değil	This is not an ACV file
+ACV okunamadı	Couldn't read ACV
+Konu bulunamadı.	Subject not found.
+AI çalışmadı.	AI didn't run.
+Konu aranıyor…	Finding the subject…
+Google Play hizmetleri kullanılamıyor.	Google Play services unavailable.
+Yazı okunamadı	Couldn't read the text
+Ne tasarlayayım? (ör. yaz indirimi afişi)	What should I design? (e.g. summer sale poster)
+Oluştur	Create
+İptal	Cancel
+Adres https:// ile başlamalı	Address must start with https://
+ tasarlıyor…	 is designing…
+Olmadı: 	Failed: 
+boş yanıt	empty reply
+yanıtta tasarım yok	no design in the reply
+Önizleme	Preview
+Vazgeç	Cancel
+Çalışıyor… %	Working… %
+Bu araç için 	For this tool 
+ MB'lık modeli bir kez indirmen gerekiyor (	 MB model has to be downloaded once (
+İndir	Download
+ için boş bellek yetmiyor. Diğer uygulamaları kapat.	 not enough free memory. Close other apps.
+Çalışıyor…	Working…
+ çalışmadı.	 didn't run.
+2 kat büyüt	Upscale 2×
+4 kat büyüt (yavaş)	Upscale 4× (slow)
+AI Büyüt	AI Upscale
+Büyük fotoğraf önce 	Large photo first 
+İptal edildi	Cancelled
+Yüz onarma	Face restore
+Fotoğrafta yüz bulunamadı.	No face found in the photo.
+Yüzleri onar	Restore faces
+Çizik ve yırtıkları boyayıp sil	Paint over scratches and tears to remove
+Netleştir ve büyüt	Sharpen and upscale
+Fotoğraf Onar	Photo Repair
+Karikatür	Cartoon
+Mürekkep çizgi	Ink lines
+Çizim efekti	Drawing effect
+Uygulanamadı.	Couldn't apply.
+Derinlik çıkarma	Depth extraction
+Derinlik bulunamadı.	Depth not found.
+3D Fotoğraf	3D Photo
+Hareket gücü	Motion strength
+Arka plan bulanıklığı	Background blur
+Arka planı bulanıklaştır ve katmana uygula	Blur the background and apply to layer
+Derinlik bulanıklığı	Depth blur
+Hazırlanıyor…	Preparing…
+Nabız	Pulse
+Zıpla	Bounce
+Dön	Spin
+Süzül	Float
+Jöle	Jelly
+Çevir	Flip
+Yanıp sön	Blink
+Büyüyerek gel	Grow in
+Sağdan gel	From right
+Aşağıdan gel	From bottom
+Yukarıdan gel	From top
+Soldan açıl	Wipe from left
+Çıkartma	Sticker
+Animasyonlu çıkartma ve video	Animated sticker and video
+Görseli dışa aktar	Export image
+GIF stüdyosunda aç	Open in GIF studio
+WhatsApp ve Telegram için 512×512 animasyonlu WebP, 500 KB altında.	512×512 animated WebP for WhatsApp and Telegram, under 500 KB.
+Animasyonlu WebP: saydamlık korunur.	Animated WebP: transparency is kept.
+GIF: 256 renk, her yerde açılır.	GIF: 256 colours, opens everywhere.
+\nHenüz hareketli katman yok: bir katman seçip "Canlandır"a dokun.	\nNo moving layer yet: select a layer and tap "Animate".
+Hazırlanıyor… ekranı kapatma.	Preparing… keep the screen on.
+ (500 KB üstünde: süreyi kısalt)	 (over 500 KB: shorten the duration)
+Gün batımı	Sunset
+Gece yıldızları	Night stars
+Stüdyo	Studio
+Ahşap	Wood
+Kağıt	Paper
+Neon ızgara	Neon grid
+Güneş ışınları	Sun rays
+Konu ayrılıyor…	Separating subject…
+Basit ayırma kullanıldı	Basic separation used
+Arka Plan Değiştir	Change Background
+Hazır arka planlar	Ready backgrounds
+Şeffaf	Transparent
+Eskiyi bulanık	Blur the old one
+Arka planı bulanıklaştır	Blur background
+Altın	Gold
+Çift çizgi	Double line
+Film şeridi	Film strip
+Yuvarlak köşe	Rounded corner
+Gölgeli kart	Shadow card
+Gökkuşağı	Rainbow
+Çerçeve	Frame
+Kalınlık	Thickness
+Mavi noktaları sürükle; yazı noktaları takip eder.	Drag the blue points; the text follows them.
+Sıfırla	Reset
+Tutma uzaklığı (0: tutma yok, parmakla boya)	Handle distance (0: no handle, paint with finger)
+Fırça dosyası çok büyük	Brush file is too large
+Resim okunamadı	Couldn't read the picture
+Resmi sürükle, iki parmakla büyüt. Yer değiştirmek için iki resme sırayla dokun.	Drag the picture, pinch to zoom. Tap two pictures to swap them.
+Sonuncuyu çıkar	Remove last
+Boşluk	Spacing
+Köşe yuvarlaklığı	Corner roundness
+Önce ana resmi, sonra karo olacak resimleri (ne kadar çoksa o kadar iyi) seç.	Pick the main picture first, then the tile pictures (the more the better).
+Başla	Start
+Mozaik hazırlanıyor…	Building mosaic…
+Soldan sağa sırayla çekilmiş, birbirine biraz taşan fotoğrafları seç.	Pick overlapping photos taken in order from left to right.
+Seç	Select
+Birleştiriliyor…	Stitching…
+Uygulama beklenmedik şekilde kapandı	The app closed unexpectedly
+Kimlik kartı	ID card
+Temiz kağıt	Clean paper
+Kırp	Crop
+Sonuç   ✕	Result   ✕
+4 köşeyi kâğıdın köşelerine sürükle. Bükük kenar için kenara veya +'ya dokun, noktayı sürükle.	Drag the 4 corners to the paper corners. For a bent edge tap the edge or +, then drag the point.
+Şekil	Shape
+Görünüm	Appearance
+Kenarlar ayırt edilemedi, köşeleri elle sürükle	Edges not detected, drag the corners by hand
+Köşeler geçerli bir alan oluşturmuyor	Corners don't form a valid area
+Fırça sil	Erase brush
+Sihirli değnek	Magic wand
+Kenar ayarları  ›	Edge settings  ›
+Kenar ayarlarını kapat	Close edge settings
+Kenar daralt / genişlet	Shrink / grow edge
+Kenar yumuşatma	Feather edge
+Fırça boyutu	Brush size
+Dairenin ortasını silmek istediğin renge koy ve gezdir. Yalnız o renk silinir.	Put the circle centre on the colour to erase and move it. Only that colour is erased.
+✓ Aynı rengi sil	✓ Erase same colour
+Aynı rengi sil	Erase same colour
+Silmek istediğin renge dokun; bağlı alan silinir.	Tap the colour to erase; the connected area is erased.
+Silmek istediğin parçaya dokun. Her dokunuş bir parçayı siler.	Tap the piece to erase. Each tap erases one piece.
+Kırıntıları temizle	Clean up bits
+Konu otomatik bulunur. Kalan yerleri diğer araçlarla düzelt.	The subject is found automatically. Fix the rest with the other tools.
+Arka planı yeniden bul	Find background again
+ Basit yöntem uygulandı.	 Simple method applied.
+boş	empty
+Proje dosyası değil	Not a project file
+Dosya güvenli değil	File is not safe
+Başlık	Heading
+Alt başlık	Subheading
+Yazı	Text
+Küçük	Small
+Düz	Plain
+El yazısı	Handwriting
+Önizle	Preview
+Yazdır / PDF	Print / PDF
+＋ Satır	＋ Line
+Yazı stili	Text style
+Kalın	Bold
+Yazı tipi	Font
+Önce bir resme dokun	Tap a picture first
+Resim genişliği	Picture width
+Önce bir satıra dokun	Tap a line first
+Kağıt: 	Paper: 
+Yön: Dikey	Orientation: Portrait
+Yön: Yatay	Orientation: Landscape
+Çizgili	Lined
+Kenar boşluğu: 	Margin: 
+Sayfa numarası: Var	Page number: On
+Sayfa numarası: Yok	Page number: Off
+Adını değiştir	Rename
+Belge adı	Document name
+Yazıcıya gönder	Send to printer
+Belge okunamadı	Couldn't read the document
+Figürler	Figures
+Yıldız	Star
+Çiçek	Flower
+Işıltı	Sparkle
++ Fırça ekle (.abr)	+ Add brush (.abr)
+" fırçası silinsin mi?	" brush — delete it?
+İnsanlar	People
+Doğa	Nature
+Katman olarak eklemek için birine dokunun	Tap one to add it as a layer
+EPS okunamadı	Couldn't read EPS
+Bu bir EPS dosyası değil	This is not an EPS file
+EPS çok karmaşık	EPS is too complex
+Bu EPS içinde çizim bulunamadı	No drawing found in this EPS
+Fotoğraf	Photo
+Küçük boyut	Small size
+Vektör	Vector
+Baskı	Print
+Katmanlı	Layered
+Katmanlar sırayla	Layers in order
+Kaydet ve Paylaş	Save and Share
+Büyük	Large
+En büyük	Largest
+Biçim	Format
+Şeffaf arka plan	Transparent background
+Katmanlarıyla saklanır; sonra açıp devam edersin.	Saved with its layers; open it later and continue.
+ · 256 renk, en çok 720 px	 · 256 colours, up to 720 px
+ · fotoğraflar ve efektli katmanlar resim olarak gömülür	 · photos and effect layers are embedded as images
+ · katmanlar ayrı kalır	 · layers stay separate
+Paylaş	Share
+Kaydedilemedi: daha küçük bir boyut dene	Couldn't save: try a smaller size
+ klasörüne kaydedildi	 saved to folder
+Şekil 	Shape 
+Renk Seç	Pick Colour
+Rengini almak istediğin yere dokun veya parmağını gezdir.	Tap or slide your finger where you want to pick the colour.
+#%06X  ·  Tamam'a basınca renk kutusuna eklenir	#%06X  ·  Press OK to add it to the colour box
+Çiçekli	Floral
+Araç ara	Search tools
+Favoriye eklemek için basılı tut	Long-press to add to favourites
+Son kullanılanlar	Recently used
+Tüm araçlar	All tools
+Sonuç yok	No results
+Sonuçlar	Results
+Favorilerden çıkarıldı	Removed from favourites
+Gümüş	Silver
+Bakır	Copper
+Ateş	Fire
+Karıştırma	Blend
+Taşımak için önizlemedeki noktaları sürükleyin	Drag the points in the preview to move
+Hazır renkler	Ready colours
+Kullanmak için dokunun, stil korunur	Tap to use, the style is kept
+Gradyanlarım	My gradients
+Photoshop .grd dosyası içe aktar	Import Photoshop .grd file
+Eşit	Even
+Yumuşat	Soft
+Canlı	Vivid
+Adımlar	Steps
+Kılavuzlar	Guides
+Akıllı ızgara	Smart grid
+Kılavuzlar, yapışma ve mesafeler	Guides, snapping and distances
+Canlı önizleme: ortadaki katman tasarımınızda olacağı gibi kayar ve yapışır	Live preview: the middle layer moves and snaps as it will in your design
+Akıllı kılavuzlar	Smart guides
+Sürüklerken katmanları hizalar	Aligns layers while dragging
+Tuvale yapış	Snap to canvas
+Tasarımın kenarları ve merkezi	Edges and centre of the design
+Katmanlara yapış	Snap to layers
+Diğer katmanların kenarları ve merkezleri	Edges and centres of other layers
+Eşit aralık	Equal spacing
+Komşuların tam ortası veya onların bıraktığı aynı boşluk	Exact middle of neighbours, or the same gap they leave
+Çapraz yapışma	Diagonal snap
+Diğer katmanlardan ve tuval köşelerinden çıkan 45 derecelik çizgilere ortalama	Centring on 45 degree lines from other layers and canvas corners
+Mesafeleri göster	Show distances
+Sürüklerken tasarım pikseli cinsinden boşluklar	Gaps in design pixels while dragging
+Mıknatıs gücü	Magnet strength
+Kapalı	Off
+Güçlü	Strong
+Çok güçlü	Very strong
+Katmanlara ve tuvale akıllı hizalamalı kare, noktalı veya izometrik ızgara	Square, dot or isometric grid with smart alignment to layers and canvas
+Çizgiler	Lines
+İzometrik	Isometric
+Hücre boyutu	Cell size
+Kompozisyon katmanı	Composition overlay
+Tüm tuval üzerinde klasik kadraj kılavuzu: üçte bir kuralı, fi ızgarası, köşegenler, altın üçgenler ya da altın sarmal; konuyu güçlü çizgilere yerleştirmek için.	Classic framing guide over the canvas: rule of thirds, phi grid, diagonals, golden triangles or golden spiral, to place the subject on strong lines.
+Taban çizgisi ızgarası	Baseline grid
+Kılavuz düzeni	Guide layout
+Sütunlar ve satırlar	Columns and rows
+Photoshop'un Yeni Kılavuz Düzeni gibi sütun düzeni için kılavuzlar: her kenarda kenar boşluğu ve sütun ile satırlar arasında oluk.	Column guides like Photoshop's New Guide Layout: a margin on every side and a gutter between columns and rows.
+Sütunlar	Columns
+Satırlar	Rows
+Kenar boşluğu	Margin
+Kılavuz oluştur	Create guides
+Kılavuzları temizle	Clear guides
+Kılavuz rengi	Guide colour
+Kesik çizgili	Dashed
+Noktalı	Dotted
+Fırçalar	Brushes
+Şekiller	Shapes
+İkonlar	Icons
+ ikon içinde ara	 search in icons
+İkon yap	Make icon
+Köşeli	Square
+Altıgen	Hexagon
+İkon Oluştur	Create Icon
+Zemin şekli	Background shape
+Gölge	Shadow
+Dışa aktar	Export
+İkon tuvale eklendi: katmanları ayrı ayrı düzenlenebilir	Icon added to canvas: its layers can be edited separately
+PNG 512×512 (mağaza)	PNG 512×512 (store)
+SVG (vektör)	SVG (vector)
+Tümü	All
+Arayüz	Interface
+Ulaşım	Transport
+yıldız	star
+kişi	person
+kullanıcı	user
+müzik	music
+çiçek	flower
+ağaç	tree
+uçak	plane
+ateş	fire
+güneş	sun
+göz	eye
+çöp	trash
+köpek	dog
+kuş	bird
+taç	crown
+Döndür	Rotate
+Işık	Light
+Pahlı	Bevelled
+Düz blok	Flat block
+Ön	Front
+3/4 sağ	3/4 right
+Sağ	Right
+Üstten	From above
+Işık yönü	Light direction
+Parlaklık yansıması	Gloss reflection
+Gölgesiz	No shadow
+Yer gölgesi	Floor shadow
+Altın ve krom yazılarda ve logolarda en iyi sonucu verir.	Works best on gold and chrome text and logos.
+EPS dosyası çok büyük	EPS file is too large
+DesignLab'e hoş geldin	Welcome to DesignLab
+Sol üstteki + ile yazı, şekil, resim, belge, davetiye ve kartvizit eklersin.	Use + at the top left to add text, shapes, pictures, documents, invitations and business cards.
+Bir katmana dokun: alttaki şeritte o katmanın araçları çıkar. Sürükleyerek taşı, köşelerden boyutlandır.	Tap a layer: its tools appear in the bottom strip. Drag to move, resize from the corners.
+Araç bul	Find a tool
+Şeritteki Ara düğmesiyle her aracı adıyla bulursun. Bir araca basılı tutarak favorilerine ekle.	The Search button in the strip finds every tool by name. Long-press a tool to add it to favourites.
+İndirme simgesiyle PNG, JPG, PDF, PSD ve proje olarak kaydedersin.	The download icon saves as PNG, JPG, PDF, PSD and project.
+İleri	Next
+Tek anahtarla birçok model	Many models with one key
+Özel	Custom
+Mıknatıslı Kesim	Magnetic Lasso
+Mıknatıs	Magnet
+Düz çizgi	Straight line
+Çizgi sil	Erase line
+Dikdörtgen	Rectangle
+Parmağını kenar boyunca gezdir, çizgi kenara yapışır. Başlangıç noktasına gelince seçim kapanır.	Slide your finger along the edge, the line snaps to it. Reaching the start point closes the selection.
+Kesmek istediğin yerin çevresini serbestçe çiz.	Draw freely around the area to cut.
+Yanlış giden çizgiye dokun: ondan önceki odak noktasına kadar silinir. Sonra başka bir modla devam et.	Tap a wrong line: it is deleted back to the previous anchor. Then continue with another mode.
+Parmağını sürükleyerek çiz. Sonra sürgülerle boyutunu ayarla, içinden tutup taşı.	Drag to draw. Then adjust the size with the sliders, drag inside to move.
+Köşelere dokun. Başlangıç noktasına dokununca seçim kapanır.	Tap the corners. Tap the start point to close the selection.
+Yapışma genişliği	Snap width
+⌫  Son noktayı sil	⌫  Delete last point
+Seçimi kapat	Close selection
+✓ İmleç parmağın üstünde	✓ Cursor above finger
+İmleç parmağın üstünde	Cursor above finger
+Seçim hazır.	Selection ready.
+Genişlik	Width
+Yükseklik	Height
+Döndürme	Rotation
+Çizgiyi düzelt	Fix the line
+Seçilen yeri sil	Erase selected area
+Yalnız seçilen kalsın	Keep only the selection
+Silmek için çizginin üstüne dokun	Tap on a line to erase it
+Önce çevresini çiz	Draw around it first
+Seçim çok küçük	Selection too small
+Afiş	Poster
+Tasarımcı	Designer
+Süsleme	Decoration
+Çelenk	Wreath
+Çizgi	Line
+İt	Push
+Şişir	Bloat
+Üst	Top
+Büyük harf	Uppercase
+Küçük harf	Lowercase
+Harfleri Yeniden Çiz	Redraw Letters
+Noktayı sürükle veya kenarı bükmek için sürükle. Nokta eklemek için çizgiye dokun.	Drag a point or drag an edge to bend it. Tap the line to add a point.
+Sürükleyerek çizgiyi it.	Drag to push the line.
+Dokunup sürükledikçe harf şişer.	The letter swells as you touch and drag.
+Dokunup sürükledikçe harf daralır.	The letter shrinks as you touch and drag.
+Köşe / yumuşak	Corner / smooth
+Önce bir nokta seç	Select a point first
+Noktayı sil	Delete point
+Silinecek bir nokta seç	Select a point to delete
+Çizgilere yapış	Snap to lines
+Yalnız bu harf	This letter only
+Harf kopyalandı	Letter copied
+Yapıştır	Paste
+Önce bir harf kopyala	Copy a letter first
+Bu yazıda kullan	Use in this text
+" yazı tipini güncelle	" — update font
+Yeni yazı tipi olarak kaydet	Save as new font
+Yazı tipim 	My font 
+Yazı tipinin adı	Font name
+ yazı tiplerine eklendi	 added to fonts
+Şekil olarak ekle	Add as shape
+İçe aktar	Import
+Açık çalışmayı proje olarak kaydet	Save the open work as a project
+Proje adı	Project name
+Yeni boş tuval (boyut seç)	New blank canvas (pick size)
+Tarihe göre sırala	Sort by date
+Ada göre sırala	Sort by name
+Tümünü yedekle	Back up all
+Yedekten geri yükle	Restore from backup
+Sistem seçiciyle seçin	Choose with the system picker
+Başka yerlerdeki dosyalar için (İndirilenler, Drive, diğer uygulamalar)	For files elsewhere (Downloads, Drive, other apps)
+Bu klasör boş	This folder is empty
+Düzenle	Edit
+Ad değiştirilemedi	Couldn't rename
+" silinsin mi? Geri alınamaz.	" — delete? This can't be undone.
+Hayır	No
+Projeyi açmak istediğinize emin misiniz?	Are you sure you want to open the project?
+Tasarım açılıyor	Opening design
+Proje okunamadı	Couldn't read the project
+Paylaşılamadı	Couldn't share
+Araç Ara	Find Tool
+Yazı araçları	Text tools
+Hassas Taşı	Precise Move
+Çoğalt	Duplicate
+Canlandır	Animate
+Sihirli Seçim	Magic Select
+AI Araçları	AI Tools
+Rötuş	Retouch
+Dönüştür	Transform
+Çizim Efekti	Drawing Effect
+Arka plan değiştir	Change background
+Yatay çevir	Flip horizontal
+Dikey çevir	Flip vertical
+Perspektif düzelt	Fix perspective
+Yazı düzenleri	Text layouts
+Sosyal şablon	Social template
+Daha fazla seç	Select more
+Öne getir	Bring to front
+Arkaya gönder	Send to back
+Göreli konum	Relative position
+İç boşluk	Padding
+Opaklık	Opacity
+Açı	Angle
+Harfleri yeniden çiz	Redraw letters
+Ağ	Mesh
+Bükme fırçası	Bend brush
+Sıvı birleştirme	Liquid merge
+Kalın / İtalik	Bold / Italic
+Eğri	Curve
+Çarpıt	Distort
+Üst yay	Upper arc
+Şişkin	Bulge
+Yükselen	Rising
+Köprü	Bridge
+Yatay eğim	Horizontal skew
+Dikey eğim	Vertical skew
+Yol üzerinde	On path
+Satır genişliği (0 = sınırsız)	Line width (0 = unlimited)
+Aralık	Gap
+Harf aralığı	Letter spacing
+Satır aralığı	Line spacing
+Noktalı kenar	Dotted edge
+Dolgu / kontur değiştir	Swap fill / stroke
+İç gölge	Inner shadow
+Işık açısı	Light angle
+Eğim ve kabartma	Bevel and emboss
+Bulanıklık	Blur
+Diğer bulanıklık türleri	Other blur types
+3D Tüy	3D Feather
+3D döndürme	3D rotate
+3D gölge	3D shadow
+Yansıma	Reflection
+Katman karışım modu	Layer blend mode
+Dış hat	Outline
+Kopyalandı	Copied
+Yeni yazı	New text
+Bu aracın içi henüz hazır değil. Videosunu gönderince aynısı eklenecek.	This tool isn't ready yet.
+İki yana yasla	Justify
+Gövde	Body
+Alıntı	Quote
+Eğik	Italic
+Altı çizili	Underline
+BÜYÜK HARF	UPPERCASE
+küçük harf	lowercase
+BÜYÜK	UPPER
+küçük	lower
+Başlık Biçimi	Title Case
+Cümle biçimi	Sentence case
+Yatay ölçek %	Horizontal scale %
+Dikey ölçek %	Vertical scale %
+Dik harfler (üst üste)	Upright letters (stacked)
+Taşıma miktarı (px)	Move amount (px)
+Opaklık %	Opacity %
+Katman resme dönüştü; yazıya dönmek için geri al.	Layer became a picture; undo to get the text back.
+Bükme	Bend
+S eğrisi	S curve
+Yukarı yay	Arc up
+Aşağı yay	Arc down
+Büyüt	Enlarge
+Küçült	Shrink
+Şişkinlik	Swelling
+Gülümseme	Smile
+Daire içine	Into circle
+Ağ ile elle düzenle	Edit by hand with mesh
+Öne eğ	Tilt forward
+Sola dön	Turn left
+Sağa dön	Turn right
+Hazır dokular	Ready textures
+Doku opaklığı %	Texture opacity %
+Dokularım	My textures
+Görsel seç	Pick picture
+Doku okunamadı	Couldn't read texture
+Arka planı kaldır	Remove background
+Sol iç boşluk	Left padding
+Üst iç boşluk	Top padding
+Sağ iç boşluk	Right padding
+Alt iç boşluk	Bottom padding
+Eşkenar	Rhombus
+Üçgen	Triangle
+Şekil 1	Shape 1
+Şekil 2	Shape 2
+Tüm şekillerden seç  ›	Pick from all shapes  ›
+İçini göster	Show inside
+Dışını göster	Show outside
+Katları kaydır %	Shift folds %
+Gölge %	Shadow %
+Eklemek için tuvaldeki diğer katmanlara dokun	Tap other layers on the canvas to add them
+ seçili · Bitti	 selected · Done
+Sağa	To right
+Üste	To top
+Gruplandı	Grouped
+Grubu çöz	Ungroup
+Tuvalde yerleştir	Place on canvas
+Sağa yasla	Align right
+Satırların hizası	Line alignment
+Satır genişliği	Line width
+Çizgi kalınlığı	Stroke thickness
+Göz / çizgi sayısı	Number of eyes / lines
+Nokta şekli (Noktalar ve Noktalı için)	Dot shape (for Dots and Dotted)
+Açık	Open
+Yumuşak	Soft
+Kalkık	Raised
+Parıltı	Glow
+Yankı	Echo
+Şeffaflık	Transparency
+Bulanıklık yarıçapı	Blur radius
+X kayması	X offset
+Y kayması	Y offset
+Kenar parlaklığı	Edge glow
+Parlaklık gücü	Glow strength
+Parlaklık rengi	Glow colour
+Bir tuvalde katmanları kopyala veya kes, burada başka birini aç, sonra yapıştır.	Copy or cut layers on one canvas, open another here, then paste.
+Şimdi açık	Open now
+Tuval adı	Canvas name
+ silinsin mi? Geri alınamaz.	 — delete? This can't be undone.
+Bugünün tarihi	Today's date
+Yazdır	Print
+Araçlar	Tools
+Kaydet / Paylaş	Save / Share
+Dosya aç (.design, .psd)	Open file (.design, .psd)
+Adobe dosyası ekle	Add Adobe file
+DesignLab klasörü	DesignLab folder
+Katmanları grupla	Group layers
+Yazı tipleri ekleniyor…	Adding fonts…
+ yazı tipi eklendi	 fonts added
+Yeni .ttf / .otf bulunamadı	No new .ttf / .otf found
+fırça	brush
+Bir .abr veya resim dosyası seç	Pick an .abr or picture file
+Fırçalar ekleniyor…	Adding brushes…
+Bu dosyada fırça bulunamadı	No brush found in this file
+ fırça eklendi	 brushes added
+ABR, CSH, EPS, AI, PAT, GRD, ASL, ACO veya ASE seç	Pick ABR, CSH, EPS, AI, PAT, GRD, ASL, ACO or ASE
+Bu AI dosyası açılamadı (PDF uyumlu kaydedilmemiş olabilir)	Couldn't open this AI file (maybe not saved PDF compatible)
+şekil.eps	shape.eps
+Bir .csh veya .eps dosyası seç	Pick a .csh or .eps file
+Şekil okunuyor…	Reading shape…
+Şekil eklendi	Shape added
+Açılan ekranda "DesignLab" adında bir klasör oluşturup "Bu klasörü kullan" de. İçine Fontlar, Fırçalar, Dokular, Şekiller, Adobe, Resimler ve Projeler klasörleri açılır.	On the next screen create a folder named "DesignLab" and tap "Use this folder". Fontlar, Fırçalar, Dokular, Şekiller, Adobe, Resimler and Projeler folders are created inside.
+ yeni dosya DesignLab klasöründen alındı	 new files taken from the DesignLab folder
+Ekrana yerleştirildi. "Ekranı Ayarla" ile büyütüp kaydırabilirsin	Placed on the screen. Use "Adjust Screen" to zoom and move it
+ ekranına	 to the screen
+ (boş)	 (empty)
+Ayrı bir resim olarak ekle	Add as separate picture
+Telefona dokunup "Ekran Resmi" ile görüntünü ekrana yerleştir	Tap the phone, then "Screenshot" to place your image on the screen
+Bu tuvalde çalışman var. Tasarım nereye açılsın?	You have work on this canvas. Where should the design open?
+Yeni tuvalde aç	Open on new canvas
+Bu tuvalin üzerine	On this canvas
+Tasarım 	Design 
+Açık çalışman var. Proje nasıl açılsın?	You have open work. How should the project open?
+Yeni tuvalde aç (açık çalışma kalsın)	Open on new canvas (keep open work)
+Açık çalışmayı kapat ve aç	Close open work and open
+ olarak açıldı	 opened as
+Açık çalışma "Otomatik yedek" adıyla Projelerim'e kaydedildi	Open work saved to My Projects as "Otomatik yedek"
+Yedek Download/DesignLab klasörüne kaydedildi	Backup saved to Download/DesignLab
+ proje geri yüklendi: Projelerim'e bak	 projects restored: see My Projects
+Bu dosyada proje bulunamadı	No project found in this file
+Dosya açılamadı	Couldn't open file
+Gönderi 1080×1350	Post 1080×1350
+Özel boyut…	Custom size…
+Genişlik x yükseklik (ör. 1200x800)	Width x height (e.g. 1200x800)
+64 ile 4096 arasında olmalı	Must be between 64 and 4096
+Örnek: 1200x800	Example: 1200x800
+Gruplandı: birini sürükleyince hepsi gelir	Grouped: dragging one moves all
+Grup çözüldü	Ungrouped
+Dosya yöneticisi	File manager
+Diğer uygulamalar	Other apps
+Resim nereden seçilsin?	Pick picture from where?
+Resim seç	Pick picture
+DesignLab klasörü hazır	DesignLab folder ready
+Klasör kullanılamadı, başka bir yer dene	Folder couldn't be used, try another place
+Yazı katmanı	Text layer
+Yazıyı taşırsan çerçeve katmanını da aynı yere getir; istemezsen Katmanlar'dan sil	If you move the text, move the frame layer too; or delete it in Layers
+Hız	Speed
+Çıkartma / video olarak kaydet  ›	Save as sticker / video  ›
+Yazı stilleri galerisi  ›	Text style gallery  ›
+Eğme	Skew
+Yazı şekli	Text shape
+Yazı tipi seç	Pick font
+Sadelik tasarımın ruhudur	Simplicity is the soul of design
+Hayalini gerçeğe dönüştür	Turn your dream into reality
+Büyük düşün, küçük başla	Think big, start small
+Sözler	Quotes
+Adım (px)	Step (px)
+Oranı koru	Keep ratio
+Genişlik %	Width %
+Yükseklik %	Height %
+Karışım Modu	Blend Mode
+Katlanır	Folding
+Monitör 27"	27" Monitor
+Diğer	Other
+Poster çerçeve	Poster frame
+Saç, tüy ve ince kenarlarda en iyisi	Best for hair, fur and fine edges
+Önerilen	Recommended
+İnsan ve portre fotoğrafları	People and portrait photos
+Çok küçük ve hızlı, kenarlar kaba	Very small and fast, rough edges
+AI piksel artırma	AI pixel upscaling
+Büyütme	Upscaling
+3D fotoğraf ve derinlik	3D photo and depth
+Siyah beyazı renklendirme	Colourise black and white
+Onarım	Restoration
+Akıllı nesne silme	Smart object removal
+Önce süren indirme bitsin	Wait for the current download to finish
+Telefonda yeterli boş alan yok	Not enough free space on the phone
+dosya beklenenden büyük	file is larger than expected
+dosya doğrulanamadı	file couldn't be verified
+İndirilemedi: 	Download failed: 
+İndirme iptal edildi	Download cancelled
+ için boş bellek yetmiyor.	 not enough free memory.
+ çalışıyor…	 is working…
+İki ucu sivri	Both ends pointed
+Başı sivri	Pointed start
+Dalgalı	Wavy
+Ortası ince	Thin middle
+Nokta eklemek için dokun, taşımak için sürükle.	Tap to add a point, drag to move.
+Son noktayı sil	Delete last point
+Açık / kapalı	Open / closed
+İçini doldur	Fill inside
+Ürün;Fiyat\nKahve;40\nÇay;25	Product;Price\nCoffee;40\nTea;25
+GIF Stüdyosu	GIF Studio
+Sağa al	Move right
+Ters çevir	Reverse
+Süreyi hepsine	Duration to all
+Kare süresi (ms)	Frame time (ms)
+Yakınlaş	Zoom in
+Uzaklaş	Zoom out
+Sağa kaydır	Slide right
+Yukarı kaydır	Slide up
+Tuvaldeki tasarıma hareket	Animate the canvas design
+Dış hat bulunamadı	Outline not found
+Dış Hattı Takip Et	Follow Outline
+Yazıyı değiştir	Change text
+Dış hatta yazılacak yazı	Text to write on the outline
+Dışta / içte	Outside / inside
+Hattan uzaklık	Distance from line
+Başlangıç yeri	Start position
+Kopyalandı: 	Copied: 
+Kumaş	Fabric
+Dokunarak seç	Tap to select
+Fırçayla ekle	Add with brush
+Fırçayla sil	Erase with brush
+Kumaşa dokun. Eksik kalan kıvrımlara bir daha dokun.	Tap the fabric. Tap again on folds that were missed.
+Dairenin ortasını istediğin renge koy ve gezdir: daire içinde yalnız o renk 	Put the circle centre on the colour you want: inside the circle only that colour 
+Parmağınla boya. İki parmakla yakınlaştır.	Paint with your finger. Zoom with two fingers.
+Seçimi temizle	Clear selection
+Deseni kaydırmak için resmin üzerinde sürükle.	Drag on the picture to move the pattern.
+Desen açısı	Pattern angle
+Kıvrımlara uyum	Follow folds
+Desen opaklığı	Pattern opacity
+Eğriler	Curves
+RGB kanalları	RGB channels
+Seçici renk	Selective colour
+Beyaz ayarı	White balance
+Renk eşleme	Colour match
+Otomatik düzelt	Auto fix
+Yoğunluk	Intensity
+Güç	Strength
+Işığın yerini resme dokunup sürükleyerek seç.	Tap and drag on the picture to set the light position.
+İkinci resmi seç	Pick second picture
+Kırmızı	Red
+Yeşil	Green
+Noktayı sürükle; boş yere dokunursan nokta eklenir, kutunun dışına atarsan silinir.	Drag a point; tap empty space to add one, drag it out of the box to delete.
+ACV eğrisi yükle	Load ACV curve
+Bu dosya okunamadı (.acv seç)	Couldn't read this file (pick .acv)
+Açıklık	Lightness
+Sarı	Yellow
+Kırmızı kanalı	Red channel
+Yeşil kanalı	Green channel
+Mavi kanalı	Blue channel
+Gölgeler	Shadows
+Aydınlıklar	Highlights
+Cyan  ↔  Kırmızı	Cyan  ↔  Red
+Magenta  ↔  Yeşil	Magenta  ↔  Green
+Sarı  ↔  Mavi	Yellow  ↔  Blue
+Resimde beyaz veya gri olması gereken yere dokun	Tap a spot that should be white or grey
+Renklerini beğendiğin bir resim seç; bu resim ona benzetilir.	Pick a picture whose colours you like; this one is matched to it.
+Örnek resim seç	Pick sample picture
+Kaldır	Remove
+Bir .cube LUT dosyası yükle.	Load a .cube LUT file.
+LUT yüklü.	LUT loaded.
+.cube dosyası seç	Pick .cube file
+Bu dosya 3D .cube LUT değil	This file isn't a 3D .cube LUT
+Uygulanıyor…	Applying…
+Resim çok büyük, uygulanamadı	Picture too large to apply
+Play Store Beşli	Play Store Five
+Tüm özellikler bir bakışta	All features at a glance
+Play Store Adımlar	Play Store Steps
+Adım adım	Step by step
+Başlangıçtan sonuca	From start to result
+Sade tasarım	Simple design
+Yalnızca ihtiyacın olan	Only what you need
+Daha çok yap	Do more
+Instagram Beşli	Instagram Five
+Yeni görünüm	New look
+Kaydır ve keşfet	Swipe and discover
+Hikâye Üçlü	Story Trio
+Üç yeni ekran	Three new screens
+Beş taze ekran	Five fresh screens
+Yayındayız	We're live
+Hikâyenin tamamını oku	Read the whole story
+İki dakikada gör	See it in two minutes
+Dizüstü Vitrin	Laptop Showcase
+Masaüstünde de hazır	Ready on desktop too
+Tarayıcı Vitrin	Browser Showcase
+Yazılamadı	Couldn't write
+Bu telefonda yazdırma açılamadı. PDF olarak kaydet.	Printing couldn't open on this phone. Save as PDF.
+PDF kaydedildi: İndirilenler/DesignLab	PDF saved: Downloads/DesignLab
+Basılacak gerçek boyut	Real print size
+Sayfa düzeni	Page layout
+Tek parça	Single
+Bu boyut A4'e en fazla bir kez sığar	This size fits on A4 only once
+Taşma payı yok	No bleed
+Taşma payı 3 mm	3 mm bleed
+Kesim çizgisi yok	No crop marks
+Kesim çizgili	With crop marks
+🖨  Yazıcıya gönder	🖨  Send to printer
+Geçmiş	History
+Tek tasarımdan çok boyut	One design, many sizes
+Listeden toplu üretim	Bulk from a list
+ adım ileri	 steps forward
+Şu an	Now
+ adım geri	 steps back
+Marka adı	Brand name
+Renkler: yazı, şekil, zemin (değiştirmek için dokun)	Colours: text, shape, background (tap to change)
+Logo seç	Pick logo
+Seçili yazının yazı tipini markaya kaydet	Save selected text's font to brand
+Önce tuvalde bir yazı seç	Select a text on the canvas first
+Yazı tipi kaydedildi	Font saved
+Önce logo seç	Pick a logo first
+Tasarıma marka renkleri ve yazı tipini uygula	Apply brand colours and font to design
+Gönderi 1080×1080	Post 1080×1080
+Dikey gönderi 1080×1350	Portrait post 1080×1350
+Küçük resim 1280×720	Thumbnail 1280×720
+Boyut seçilmedi	No size selected
+Tuvale önce değişecek yazıyı ekle	First add the text that will change to the canvas
+Hangi yazılar değişsin?	Which texts should change?
+Yazı seçilmedi	No text selected
+Her satıra bir değer:\nAyşe Yılmaz\nMehmet Kaya	One value per line:\nJane Smith\nJohn Doe
+Her satıra bir tasarım; 	One design per line; separate the 
+ değeri ; ile ayır:\nElma ; 25 TL\nArmut ; 30 TL	 values with ; :\nApple ; $2\nPear ; $3
+Liste boş	List is empty
+İlk 	First 
+ satır kullanılacak	 lines will be used
+ görsel galeriye kaydedildi	 images saved to gallery
+PSD değil	Not a PSD
+Büyük (PSB) dosyalar desteklenmiyor	Large (PSB) files aren't supported
+Yalnız 8 bit RGB veya gri PSD açılabiliyor	Only 8-bit RGB or grey PSD can be opened
+Resim çok büyük	Picture too large
+Bu sıkıştırma desteklenmiyor	This compression isn't supported
+Çok fazla katman	Too many layers
+Bağlantı	Link
+Kişi	Contact
+Ağ adı	Network name
+Şifre	Password
+İçerik	Content
+Gözler	Eyes
+QR Oluşturucu	QR Creator
+Kayıtlılar	Saved
+Henüz kaydedilmiş kod yok.	No saved codes yet.
+✓ Okunabilir · saydam zemin, açık bir yere koy	✓ Readable · transparent background, place on a light spot
+⚠ Okunamayabilir: rengi koyulaştır ya da sade bir şekil seç	⚠ May not scan: darken the colour or pick a simpler shape
+Göz çerçevesi	Eye frame
+Göz içi	Eye centre
+İçerik türü	Content type
+Göz rengi	Eye colour
+✓ Kodla aynı renkte	✓ Same colour as code
+Kodla aynı renge döndür	Back to code colour
+Kodun altındaki beyaz zemin	White base under the code
+Resmi bulanıklaştır	Blur picture
+Müzik	Music
+Alışveriş	Shopping
+Kodun altındaki yazı	Text under the code
+Örnek: Beni tara	Example: Scan me
+Yazı rengi	Text colour
+Akışkan	Fluid
+Artı	Plus
+Çarpı	Cross
+Güneş	Sun
+Sivri uç	Spike
+Çapraz pah	Chamfer
+İçbükey	Concave
+Kabarık	Puffy
+Tırtık	Notched
+Parçalı	Segmented
+Klon Damgası	Clone Stamp
+Kaynak seçildi, şimdi kopyalanacak yeri boya	Source picked, now paint where to copy
+Önce kopyalanacak kaynağa dokun, sonra hedefi boya.	First tap the source to copy, then paint the target.
+Yeni kaynak seç	Pick new source
+Kaynağa dokun	Tap the source
+Kenar yumuşaklığı	Edge softness
+Allık	Blush
+Diş beyazlatma	Teeth whitening
+Göz farı	Eyeshadow
+Doğal	Natural
+İnce	Thin
+Gülüş	Smile
+Kanatlı	Winged
+Fırça	Brush
+Kalıp: 	Stencil: 
+Kalıbı sürükleyerek yerine oturt, sonra Kalıbı bas	Drag the stencil into place, then stamp it
+✓ Kalıbı bas	✓ Stamp
+Eklendi. Diğer taraf için sürükle, gerekiyorsa Aynala	Added. Drag for the other side, mirror if needed
+✓ Taşma koruması	✓ Spill protection
+Taşma koruması	Spill protection
+Önce / sonra	Before / after
+Gökyüzü Değiştir	Replace Sky
+Açık mavi	Light blue
+Gökyüzü ekle	Add sky
+Gökyüzü çıkar	Remove sky
+Algılama genişliği	Detection width
+Ekranı Ayarla	Adjust Screen
+Resmi parmağınla sürükle, iki parmakla büyütüp küçült.	Drag the picture with a finger, pinch to zoom.
+Yakınlık (%)	Zoom (%)
+Ekranı doldur	Fill screen
+Tamamını sığdır	Fit whole
+Üste hizala	Align to top
+Fırça ekle	Add to brush
+Fırça çıkar	Remove with brush
+Seçmek istediğin nesneye dokun.	Tap the object you want to select.
+Seçimle yap	With selection
+Seçimi sil	Delete selection
+Kes, ayrı katman yap	Cut to new layer
+Yalnız seçim kalsın	Keep only selection
+Renklendir (doku kalsın)	Recolour (keep texture)
+Seçimi düzenle	Edit selection
+Genişlet	Expand
+Kenarı yumuşat	Soften edge
+Tümünü seç	Select all
+Seçimi kaldır	Deselect
+Genişletme / yumuşatma miktarı	Expand / soften amount
+Nesne aranıyor…	Finding object…
+Nesne modeli yok; dokunduğun renk alanı seçildi	No object model; the colour area you tapped was selected
+Burada ayrı bir nesne bulunamadı; renk alanı seçildi	No separate object found here; colour area selected
+Önce bir alan seç	Select an area first
+Perspektif Düzelt	Fix Perspective
+Köşeleri düzelmesini istediğin alanın köşelerine götür, sonra Uygula.	Move the corners onto the area to straighten, then Apply.
+Açık · 	Light · 
+Arka plan silme modelini indir, sil, seç	Download, delete, choose background removal models
+AI anahtarları	AI keys
+"AI ile tasarla" için kendi anahtarın	Your own key for "Design with AI"
+Kayıt ve dosyalar	Saving and files
+Seçili · değiştirmek için dokun	Selected · tap to change
+Henüz seçilmedi	Not chosen yet
+Otomatik kayıt	Auto save
+Uygulamadan çıkınca çalışman saklanır	Your work is kept when you leave the app
+Otomatik kayıt kapatılsın mı?	Turn off auto save?
+Kapalıyken uygulamadan çıkınca yaptığın son değişiklikler saklanmaz. Kaydetmek istediğini "Kaydet / Paylaş" ile kaydetmelisin.	When off, your latest changes aren't kept when you leave the app. Save what you want with "Save / Share".
+Varsayılan kayıt biçimi	Default save format
+Güvenlik	Security
+Parmak izi, yüz veya PIN ile aç	Unlock with fingerprint, face or PIN
+Önce telefonda ekran kilidi kurmalısın	Set up a screen lock on the phone first
+Güvenli	Safe
+Çizim yüzünden çökme olursa Otomatik seçiliyken uygulama Güvenli moda geçer.	If drawing causes a crash, Automatic switches the app to Safe mode.
+ Şu an Güvenli mod kullanılıyor.	 Safe mode is in use now.
+Hakkında	About
+İkonlar, kütüphaneler ve modeller	Icons, libraries and models
+ZXing — Apache 2.0\n\nGoogle ML Kit — Google ML Kit koşulları	ZXing — Apache 2.0\n\nGoogle ML Kit — Google ML Kit terms
+Türkçe	Turkish
+Görünüm ve dil	Appearance and language
+English seçeneğinde bazı yazılar henüz Türkçe kalır.	Some texts may still appear in Turkish.
+Cihaz üzerinde AI	On-device AI
+Fotoğrafların telefondan çıkmadan işlenir	Photos are processed without leaving your phone
+Yerleşik	Built-in
+İndirilen	Downloaded
+Kullanılan alan	Space used
+Google konu ayırma	Google subject separation
+Hızlı, günlük kullanım	Fast, for everyday use
+İlk kullanımda Google Play kurar	Installed by Google Play on first use
+✓ Seçili	✓ Selected
+ · güçlü telefon gerekir	 · needs a powerful phone
+Fotoğraf araçları	Photo tools
+✓ Hazır	✓ Ready
+Resimdeki yazıyı okur	Reads text in pictures
+Henüz anahtar eklenmedi	No key added yet
+Aşağıdan bir sağlayıcı seç	Pick a provider below
+Diğer sağlayıcılar	Other providers
+Sağlayıcılar	Providers
+Anahtar kayıtlı	Key saved
+Anahtar yalnızca bu telefonda saklanır ve sadece ait olduğu şirkete gönderilir.	The key is stored only on this phone and sent only to its company.
+Kayıtlı 	Saved 
+ · değiştirmek için yaz	 · type to change
+Model adı	Model name
+Anahtar boş	Key is empty
+Adres https:// ile başlamalı ve model adı yazılmalı	Address must start with https:// and a model name is needed
+Kilidi aç	Unlock
+Kimliğini doğrula	Verify it's you
+\nUygulama belleği 	\nApp memory 
+Yıldızlar	Stars
+Defne çelenkleri	Laurel wreaths
+" kaldırılsın mı?	" — remove?
+Kıvrım	Fold
+Mavi kağıt	Blue paper
+Kutup ışığı	Aurora
+Pamuk şeker	Cotton candy
+İpek Zemin	Silk Background
+Yeni kıvrımlar	New folds
+Şaşırt beni	Surprise me
+İkinci ışık	Second light
+Kıvrım sıklığı	Fold frequency
+Üçte birler	Rule of thirds
+Phi ızgarası	Phi grid
+Çaprazlar	Diagonals
+Altın üçgenler	Golden triangles
+Altın sarmal	Golden spiral
+Çeyrekler	Quarters
+Altın oran	Golden ratio
+Kenar boşlukları	Margins
+Beşte birler	Fifths
+Altıda birler	Sixths
+Güvenli alan	Safe area
+Instagram gönderi (1080×1080)	Instagram post (1080×1080)
+YouTube küçük resim (1280×720)	YouTube thumbnail (1280×720)
+X / Twitter başlık (1500×500)	X / Twitter header (1500×500)
+İndirim	Sale
+Boş	Empty
+Sosyal medya şablonu	Social media template
+Tasarım	Design
+YENİ	NEW
+BÜYÜK\nDUYURU	BIG\nNEWS
+İNDİRİM	SALE
+Güzel şeyler\nzaman alır.	Good things\ntake time.
+— adın	— your name
+Altın 3D	Gold 3D
+Dış çizgili	Outlined
+Çizgi roman	Comic
+Büyük başlık + alt yazı	Big title + subtitle
+Üç satır poster	Three-line poster
+Hazır yazı düzeni	Ready text layout
+BAŞLIK	TITLE
+alt yazını buraya yaz	type your subtitle here
+AÇIK	OPEN
+Ayşe & Mehmet	Jane & John
+12 HAZİRAN · 19.00	12 JUNE · 7 PM
+BAŞLA	START
+Yılbaşı	New Year
+Fırsatlar	Deals
+Yazılar	Texts
+Konuşma	Speech
+İNDİRİM\nSINIRLI SÜRE	SALE\nLIMITED TIME
+%50\nİNDİRİM	50%\nOFF
+%70\nİNDİRİM	70%\nOFF
+YENİ\nGELDİ	NEW\nIN
+EN ÇOK\nSATAN	BEST\nSELLER
+ÜCRETSİZ\nKARGO	FREE\nSHIPPING
+HARİKA!	AWESOME!
+SÜPER	SUPER
+TEBRİKLER	CONGRATS
+ÖZEL TEKLİF	SPECIAL OFFER
+BUGÜNE ÖZEL	TODAY ONLY
+AÇILIŞ	GRAND OPENING
+Kaçırma!	Don't miss!
+MAŞALLAH	WONDERFUL
+BAYRAMINIZ\nMÜBAREK	HAPPY\nHOLIDAYS
+HAYIRLI\nKANDİLLER	BLESSED\nNIGHT
+Çıkartmalar+	Stickers+
+Çıkartmalar	Stickers
+Görseller	Images
+Konuşma balonları	Speech bubbles
+İslami	Islamic
+Yüzler	Faces
+Şeritli	Striped
+Pürüzlü	Rough
+Dış	Outer
+İç	Inner
+Netleştir	Sharpen
+Başka bir yere bakmak için resmi sürükleyip bırak.	Drag the picture to look elsewhere.
+Önce	Before
+Aynı boyut	Same size
+Netleştiriliyor…	Sharpening…
+Hazır	Ready
+Resim bu boyut için çok büyük	Picture too large for this size
+Cilt Güzelleştir	Smooth Skin
+Cilt çıkar	Remove skin
+Parmağınla boya	Paint with finger
+Cilt alanını göster	Show skin area
+Pürüzsüzlük	Smoothness
+Aydınlatma	Brightening
+Ton eşitleme	Tone evening
+Göz Rengi	Eye Colour
+Resmi iki parmakla yaklaştır, sonra göz bebeğinin ortasına dokun. Halkayı sürükleyebilirsin.	Zoom with two fingers, then tap the middle of the pupil. You can drag the ring.
+Göz seç	Pick eye
+Taşanı sil	Erase spill
+Son gözü kaldır	Remove last eye
+İki gözü de boya	Colour both eyes
+Göz bebeği dairesi	Iris circle
+Renk gücü	Colour strength
+Parlaklaştır	Brighten
+Silmek istediğin şeyin (çatlak, yazı, kişi) üstünü boya, sonra Sil'e bas. Çevresindeki dokuyla doldurulur.	Paint over what to remove (scratch, text, person), then tap Erase. It is filled from the surroundings.
+Boyamayı temizle	Clear paint
+Önce silinecek yeri boya	Paint the area to erase first
+LaMa çalışmadı, basit yöntem kullanıldı	LaMa didn't run, simple method used
+Önce arka planı sil: gölge nesnenin şeklinden çıkar	Remove the background first: the shadow comes from the object's shape
+Nesne Gölgesi	Object Shadow
+Dört köşeyi sürükleyerek gölgeyi yatır.	Drag the four corners to lay the shadow.
+Yumuşaklık	Softness
+Kişinin arkasına yazılacak yazı	Text to put behind the person
+Resimde öne alınacak bir konu bulunamadı	No subject found to bring forward
++ Seçili yazının stilini kaydet	+ Save selected text's style
+Henüz kayıtlı stilin yok.	No saved styles yet.
+Silmek için stile basılı tut.	Long-press a style to delete it.
+Varsayılan	Default
+Poppins Kalın.ttf	Poppins Bold.ttf
+Adventor Kalın.otf	Adventor Bold.otf
+Chorus El Yazısı.otf	Chorus Handwriting.otf
+DejaVu Serif Kalın.ttf	DejaVu Serif Bold.ttf
+Lora İtalik.ttf	Lora Italic.ttf
+Heros Dar Kalın.otf	Heros Condensed Bold.otf
+Hazır tasarımlar	Ready designs
+Şablon Yöneticisi	Template Manager
+Şablon ara	Search templates
++  Şu anki görünümü hazır tasarım olarak kaydet	+  Save current look as a ready design
+Kendi tasarımın	Your own design
+Burada henüz bir şey yok. Favori için karttaki yıldıza dokun.	Nothing here yet. Tap the star on a card to favourite it.
+Ekran görüntüsü seç	Pick screenshot
+Boş çerçeve ekle	Add empty frame
+Yazım	Writing
+Metni düzenle	Edit text
+Yazı tipini değiştir	Change font
+Bir şeyler yaz	Type something
+ sözcük   	 words   
+ satır	 lines
+düz	plain
+Yazı tipleri	Fonts
+Dosya seç (.ttf / .otf)	Pick file (.ttf / .otf)
+Klasör seç	Pick folder
+Henüz font eklemedin. Üstteki “+ Font ekle” ile .ttf / .otf seç.	No font added yet. Use “+ Add font” above to pick .ttf / .otf.
+Burada yazı tipi yok.	No fonts here.
+Yazı tipi ara…	Search fonts…
+Düz renk	Solid colour
+Damlalık	Eyedropper
+Renk çarkı	Colour wheel
+Altın folyo	Gold foil
+Fırçalanmış çelik	Brushed steel
+Kömür	Charcoal
+Çağla	Lime green
+Adaçayı	Sage
+Zümrüt	Emerald
+İndigo	Indigo
+Mürdüm	Plum
+Fuşya	Fuchsia
+Gül	Rose
+Çelik	Steel
+Parlaklık	Brightness
+Aydınlık alanlar	Light areas
+Sıcaklık	Temperature
+Tint (yeşil / mor)	Tint (green / purple)
+Camgöbeği	Aqua
+Sıcak	Warm
+Soğuk	Cool
+Lüks	Luxury
+Hareket bulanıklığı	Motion blur
+Renk sapması	Chromatic aberration
+Işık sızıntısı	Light leak
+Doğrusal	Linear
+Çapraz	Diagonal
+Üstte radyal	Radial top
+Yansıtılmış	Mirrored
+Işınlar	Rays
+Şeritler	Stripes
+Büzme	Pucker
+Buruşturma	Crumple
+Harfleri çekmek için üzerlerinden sürükle.	Drag across letters to pull them.
+Fırça boyutu %	Brush size %
+Güç %	Strength %
+Raptiye koymak için dokunun, sonra birini sürükleyin. Diğerleri yerinde kalır.	Tap to place pins, then drag one. Others stay put.
+Raptiyeyi kaldır	Remove pin
+Akış arttıkça yakın parçalar birbirine köprü kurar.	Higher flow bridges nearby parts.
+Akış %	Flow %
+İz	Trail
+Sık	Dense
+Kâğıt yığını	Paper stack
+İlki üstte	First on top
+Sonu üstte	Last on top
+Baştaki güç %	Start strength %
+Sondaki güç %	End strength %
+Yukarı / aşağı %	Up / down %
+Sondaki genişlik %	End width %
+En iyisi düz büyük harfler: ayaklarından tutunurlar.	Works best with plain capitals: they hold by their feet.
+Kıvrım %	Fold %
+Dışarı çıkar %	Extrude %
+Yandan görünüş %	Side view %
+Duvar kalınlığı %	Wall thickness %
+Gümüş varak	Silver leaf
+Gömme kabartma	Deboss
+Geriye yatık	Tilted back
+Kâğıt dokusu	Paper texture
+Kürk	Fur
+Ayıcık	Teddy
+Pelüş	Plush
+Çimen	Grass
+Kırmızı kadife	Red velvet
+Şampanya	Champagne
+Şeker	Candy
+Yeşil cam	Green glass
+Pembe parıltı	Pink glitter
+Tüy uzunluğu	Hair length
+Tüy kalınlığı	Hair thickness
+Pikselleştir	Pixelate
+Şekil oluşturucu	Shape builder
+Birleştir	Merge
+Bıçak	Knife
+Birleştir: parçaların arasından sürükle. Kaldır ve Dolgu: parçaya dokun. Bıçak: kesmek için çiz.	Merge: drag across pieces. Remove and Fill: tap a piece. Knife: draw to cut.
+Anahtarlar	Keys
+Uygula	Apply
+Bellek yetmedi.	Out of memory.
+Renklendirme	Colourisation
+Renklendirilemedi.	Couldn't colourise.
+Renklendir	Colourise
+Karakalem	Pencil sketch
+Video kaydet	Save video
+Galeriye kaydedildi	Saved to gallery
+Kaydedilemedi	Couldn't save
+Yok	None
+Salla	Shake
+Titre	Vibrate
+Belir	Appear
+Soldan gel	From left
+Uzunluk (saniye)	Length (seconds)
+Saydam arka plan	Transparent background
+Okyanus	Ocean
+Mermer	Marble
+Tepeler	Hills
+Galeriden resim	Picture from gallery
+Eski arka plan	Old background
+Beyaz	White
+Siyah	Black
+Pul	Stamp
+Kolaj	Collage
+Zemin rengi	Background colour
+Mozaik	Mosaic
+En az iki resim gerekir	At least two pictures needed
+Kopyala	Copy
+Kapat	Close
+Otomatik	Automatic
+Mektup	Letter
+Kare	Square
+Orijinal	Original
+Gri	Grey
+Siyah beyaz	Black and white
+Perspektif	Perspective
+Bitti	Done
+Geri getir	Restore
+Tek tek sil	Erase pieces
+Renk sil	Erase colour
+Arka Plan Silici	Background Eraser
+Arka plan silici	Background eraser
+Sertlik	Hardness
+Daire boyutu	Circle size
+Renk hassasiyeti	Colour sensitivity
+Tolerans	Tolerance
+Arka plan silindi	Background removed
+Daktilo	Typewriter
+Belgeler	Documents
+Belge	Document
+Stil	Style
+Hizala	Align
+Resim boyu	Picture size
+Sil	Delete
+Sayfa	Page
+Resim eklenemedi	Couldn't add picture
+Kareli	Grid paper
+Bu belgeyi sil	Delete this document
+Belge silinsin mi?	Delete document?
+Tamam	OK
+Belge kaydedilemedi	Couldn't save document
+Kelebek	Butterfly
+Yaprak	Leaf
+Kalp	Heart
+Kar tanesi	Snowflake
+Damla	Drop
+Benim	Mine
+Suratlar	Smileys
+Kalpler	Hearts
+Yiyecek	Food
+Etkinlikler	Activities
+Seyahat	Travel
+Nesneler	Objects
+Semboller	Symbols
+Silgi	Eraser
+Geri al	Undo
+Hepsini geri getir	Restore all
+Proje	Project
+Hareketli	Animated
+Tek kare	Single frame
+Tuvaller kare kare	Canvases as frames
+Tuval	Canvas
+Kalite	Quality
+Boyut	Size
+Kaydet	Save
+Arka plan	Background
+Puantiye	Polka dots
+Ekose	Plaid
+Baklava	Argyle
+Geri	Back
+Favorilere eklendi	Added to favourites
+Krom	Chrome
+Orman	Forest
+Solma	Fade
+Gradyan	Gradient
+Renkler	Colours
+Rastgele	Random
+Bir kez	Once
+Tekrarla	Repeat
+Ayna	Mirror
+Hafif	Light
+Izgara	Grid
+Izgara modu	Grid mode
+Noktalar	Dots
+Oluk	Gutter
+Mesafe rengi	Distance colour
+Izgara rengi	Grid colour
+Mesafe metin boyutu	Distance text size
+Fontlar	Fonts
+Dokular	Textures
+Resimler	Pictures
+Projeler	Projects
+Boyut (px)	Size (px)
+Daire	Circle
+Zeminsiz	No background
+Simge rengi	Icon colour
+Simge boyutu (%)	Icon size (%)
+Sosyal	Social
+Spor	Sport
+Medya	Media
+Malzeme	Material
+Kendi rengi	Own colour
+Parlak plastik	Glossy plastic
+Kil	Clay
+Yuvarlak	Round
+Sol	Left
+Katmanlar	Layers
+Atla	Skip
+Serbest	Free
+Kopyala (yeni katman)	Copy (new layer)
+Bu alana desen giydir	Fill this area with pattern
+Temel	Basic
+Oklar	Arrows
+Simgeler	Icons
+Leke	Blob
+Dalga	Wave
+Desen	Pattern
+Daralt	Narrow
+Taban	Base
+Alt	Bottom
+Yeni harfleri sakla	Keep new letters
+Projelerim	My Projects
+Evet	Yes
+Onay	Confirm
+Renk	Colour
+Kontur	Stroke
+Ayarla	Adjust
+Filtreler	Filters
+Efektler	Effects
+Kesme	Cut
+Arka Plan	Background
+Katman	Layer
+Animasyon	Animation
+Stil galerisi	Style gallery
+Konum	Position
+Doku	Texture
+Maske	Mask
+Zarf	Envelope
+Kes ve doldur	Cut and fill
+Kukla	Puppet
+Kes ve katla	Cut and fold
+Harfleri dokuma	Weave letters
+Maket	Mockup
+Karakter stilleri	Character styles
+Yay	Arc
+Alt yay	Lower arc
+Kemer	Arch
+Bayrak	Flag
+Dikey	Vertical
+Metin kutusu	Text box
+Paragraf	Paragraph
+Paragraf stilleri	Paragraph styles
+Derinlik	Depth
+Uzunluk	Length
+Hizalama	Alignment
+Parlama	Flare
+Not	Note
+Harf durumu	Letter case
+Dikey metin	Vertical text
+Etkin	Active
+Dikey kayma	Vertical offset
+Uzunluk %	Length %
+Zikzak	Zigzag
+Tepe	Peak
+Yatay bozulma	Horizontal distortion
+Dikey bozulma	Vertical distortion
+Sarmal	Spiral
+Elips	Ellipse
+Papyon	Bow tie
+Geriye yasla	Lean back
+Zemin	Background
+Tavan	Ceiling
+Kalkan	Shield
+Damla leke	Drop blob
+Maske boyutu %	Mask size %
+Katlama efekti	Fold effect
+Katlar	Folds
+Sola	Left
+Ortaya	To middle
+Dikey orta	Middle
+Alta	To bottom
+Grupla	Group
+Sola yasla	Align left
+Yatay ortala	Centre horizontally
+Dikey ortala	Centre vertically
+Orta	Centre
+Sert	Hard
+Uzun	Long
+Soldurma	Fade out
+Zemine oturan	On the floor
+Metin	Text
+Galeriden	From gallery
+Belge (A4)	Document (A4)
+Davetiye	Invitation
+Kartvizit	Business card
+Tuval boyutu	Canvas size
+Ayarlar	Settings
+Dosya okunuyor…	Reading file…
+Sonra	After
+Resim nereye?	Where should the picture go?
+Otomatik yedek	Auto backup
+Yedeklenemedi	Backup failed
+Yeni tuval	New canvas
+En az iki katman gerekli	At least two layers needed
+Resim	Picture
+Birlikte hareket edecek katmanlar	Layers that move together
+Galeri	Gallery
+Katman kilitli	Layer locked
+Telefon	Phone
+Bilgisayar	Computer
+Pencere	Window
+Saat	Watch
+Portre	Portrait
+Silme	Erasing
+Filigran	Watermark
+Ekle	Add
+Kalem	Pen
+Sonu sivri	Pointed end
+Temizle	Clear
+Tablo	Table
+Hareket ekle	Add motion
+Oynat / Durdur	Play / Stop
+Sola al	Move left
+Video (MP4) kaydet	Save video (MP4)
+En fazla 60 kare	60 frames at most
+Tekrar et / bir kez	Loop / once
+Alan	Area
+Desen Giydir	Pattern Fill
+Hassas giydir	Precise fill
+Hassas sil	Precise erase
+Desen boyutu	Pattern size
+Parlak yerleri koru	Keep highlights
+Galeriden desen	Pattern from gallery
+Profesyonel Renk	Pro Colour
+Renk dengesi	Colour balance
+Gradient harita	Gradient map
+Mavi	Blue
+Ton	Hue
+Doygunluk	Saturation
+Orta tonlar	Midtones
+Gri noktaya dokun	Tap a grey point
+Gece	Night
+Vitrin	Showcase
+Daha az dokun	Fewer taps
+Bu hafta	This week
+Yenilikler	What's new
+Neler yeni	What's new
+Lansman	Launch
+Uygulama Turu	App Tour
+Her ekranda	On every screen
+Web sitemiz	Our website
+Hemen ziyaret et	Visit now
+Tek uygulama	One app
+Marka kiti	Brand kit
+Logo kaydedilemedi	Couldn't save logo
+Logoyu tuvale ekle	Add logo to canvas
+Hangi boyutlar?	Which sizes?
+Devam	Continue
+Liste	List
+Tuval olarak ekle	Add as canvases
+Galeriye kaydet	Save to gallery
+Adres	Address
+Konu	Subject
+Mesaj	Message
+Ad	Name
+Enlem	Latitude
+Boylam	Longitude
+Kod deseni	Code pattern
+Kod rengi	Code colour
+Saydam	Transparent
+Renk / gradyan	Colour / gradient
+Ortadaki simge	Centre icon
+Sohbet	Chat
+Oynat	Play
+Kamera	Camera
+Uygulama	App
+Simge boyutu	Icon size
+Nokta	Dot
+Yatay	Horizontal
+Minik kare	Tiny square
+Halka	Ring
+Sekizgen	Octagon
+Yonca	Clover
+Petek	Honeycomb
+Boncuk	Bead
+Dokuz nokta	Nine dots
+Makyaj	Makeup
+Ruj	Lipstick
+Dolgun	Full
+Klasik	Classic
+Aynala	Mirror
+Pembe	Pink
+Bulutlu	Cloudy
+Kendi resmim	My picture
+Ortala	Centre
+Nesne	Object
+Yeni katmana kopyala	Copy to new layer
+Renkle doldur	Fill with colour
+Tema ve renk	Theme and colour
+Dil	Language
+Ekran kilidi	Screen lock
+Grafik	Graphics
+Lisanslar	Licences
+Sistem dili	System language
+Tema	Theme
+Koyu	Dark
+Uygulama rengi	App colour
+Arka plan silme	Background removal
+Kullan	Use
+Metin okuma	Text recognition
+Anahtar	Key
+Lekeler	Blobs
+Dalgalar	Waves
+Desenler	Patterns
+Saten	Satin
+Tavus	Peacock
+Derin deniz	Deep sea
+Duyuru	Announcement
+Buz	Ice
+Sade	Plain
+Neon tabela	Neon sign
+Etiket fiyat	Price tag
+Davetlisiniz	You're invited
+Sevimli	Cute
+Kutlama	Celebration
+Kurdeleler	Ribbons
+Emojiler	Emojis
+Kampanyalar	Campaigns
+Karalamalar	Doodles
+Hayvanlar	Animals
+Galeriden resim ekle	Add picture from gallery
+Kesik	Cut
+Elmas	Diamond
+Netlik	Sharpness
+Gren temizleme	Noise reduction
+Ayar	Setting
+Cilt ekle	Add skin
+Leke ve sivilce azaltma	Blemish reduction
+Ela	Hazel
+Bal	Honey
+Kahve	Brown
+Mor	Purple
+Turkuaz	Turquoise
+Nesne Sil / Onar	Remove Object / Heal
+Siliniyor…	Erasing…
+Koyuluk	Darkness
+Uzakta solma	Distance fade
+Bu stil silinsin mi?	Delete this style?
+Stillerim	My styles
+Favoriler	Favourites
+Efekt	Effect
+Yasla	Justify
+Son	Recent
+Metalik	Metallic
+Deri	Leather
+Kot	Denim
+Pas	Rust
+Galaksi	Galaxy
+Holografik	Holographic
+Lav	Lava
+Kiremit	Brick
+Zeytin	Olive
+Lavanta	Lavender
+Nar	Pomegranate
+Mercan	Coral
+Turuncu	Orange
+Pozlama	Exposure
+Kontrast	Contrast
+Renk tonu	Hue
+Netlik (Clarity)	Clarity
+Keskinlik	Sharpness
+Solukluk	Faded
+Vinyet	Vignette
+Gren	Grain
+Sinematik	Cinematic
+Manzara	Landscape
+Siyah Beyaz	Black & White
+Sepya	Sepia
+Radyal	Radial
+Yanda radyal	Radial side
+Koni	Cone
+Halkalar	Rings
+Resimden al	From picture
+Girdap	Swirl
+Sola girdap	Swirl left
+Dikenler	Spikes
+Delikleri koru	Keep holes
+Delikleri doldur	Fill holes
+Kaynak rengi	Source colour
+Hedef rengi	Target colour
+Yana %	Sideways %
+Delik	Hole
+Kenar	Edge
+Kabartma	Emboss
+Kadife	Velvet
+Plastik	Plastic
+Cam	Glass
+Kar	Snow
+Tiftik	Mohair
+Kraliyet	Royal
+Oyuncak	Toy
+Duman	Smoke
+Hareket	Motion
+Miktar	Amount
+Dolgu	Fill
+Dolgu rengi	Fill colour
+Sistem serif	System serif
+Koyu (yakında)	Dark (soon)
+Ara	Search
