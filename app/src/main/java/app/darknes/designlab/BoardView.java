@@ -17,6 +17,8 @@ class BoardView extends View {
     float margin = .84f;
     final Matrix toScreen = new Matrix();
     boolean zoomable;                // two fingers zoom and move the picture
+    Runnable zoomed = () -> {};
+    int percent() { return Math.round(zoom * 100); }
     int fill;                        // a plain colour instead of the checker board
     android.graphics.ColorFilter filter;   // live preview on the picture only
     private float zoom = 1, panX, panY, span, midX, midY;
@@ -202,6 +204,7 @@ class BoardView extends View {
             panY = y - getHeight() / 2f - (midY - getHeight() / 2f - panY) * k;
             zoom = next;
             if (zoom == 1) panX = panY = 0;
+            zoomed.run();
         }
         span = action == MotionEvent.ACTION_POINTER_UP ? 0 : d;
         midX = x;

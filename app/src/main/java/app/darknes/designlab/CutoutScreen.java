@@ -1,10 +1,12 @@
 package app.darknes.designlab;
 
 import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
+import android.widget.FrameLayout;
+import android.widget.ScrollView;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -15,7 +17,7 @@ final class CutoutScreen {
     static final int AUTO = 0, ERASE = 1, RESTORE = 2, MAGIC = 3, PIECE = 4, COLOR = 5;
     private static final int[] ORDER = {AUTO, COLOR, ERASE, RESTORE, MAGIC, PIECE};
     private static final String[] NAMES = {"Otomatik", "Fırça sil", "Geri getir", "Sihirli değnek", "Tek tek sil", "Renk sil"};
-    private static final String[] ICONS = {"bg_ai", "erase", "draw", "enhance", "select", "drop"};
+    private static final String[] ICONS = {"bg_ai", "erase", "draw", "wand", "select", "drop"};
     private static final int[] BACKS = {0, 0xFF000000, 0xFFFFFFFF, 0xFF00B140};
 
     private final MainActivity a;
@@ -37,6 +39,8 @@ final class CutoutScreen {
     private byte[] before;
     private float lx, ly, fx = -1, fy, downX, downY;
     private LinearLayout options;
+    private TextView edgeButton;
+    private boolean edgeOpen;
 
     static void open(MainActivity a, Layer l, int mode) { new CutoutScreen(a, l, mode); }
 
@@ -57,84 +61,177 @@ final class CutoutScreen {
         paint(0, 0, w, h);
         view = new BoardView(a, preview);
         view.zoomable = true;
-        view.margin = .94f;
+        view.margin = .9f;
         view.touch = this::touch;
         view.overlay = this::overlay;
         view.brush = () -> mode == ERASE || mode == RESTORE || mode == COLOR ? Ui.dp(a, size) / 2f : 0f;
         s.work.addView(view);
+        floating();
+        mode = start;
 
-        LinearLayout bar = s.row();
-        bar.addView(Ui.round(a, "undo", 38, Ui.CHIP, v -> history(undo, redo)));
-        bar.addView(Ui.round(a, "redo", 38, Ui.CHIP, v -> history(redo, undo)));
-        TextView hint = Ui.text(a, "İki parmakla yakınlaştır", 11);
-        hint.setGravity(Gravity.CENTER);
-        bar.addView(hint, new LinearLayout.LayoutParams(0, -2, 1));
-        bar.addView(Ui.round(a, "opacity", 38, Ui.CHIP, v -> {
-            back = (back + 1) % BACKS.length;
-            view.fill = BACKS[back];
-            view.invalidate();
-        }));
-        bar.addView(Ui.round(a, "reset", 38, Ui.CHIP, v -> {
+        LinearLayout sheet = s.column();
+        GradientDrawable ground = Ui.round(a, TextUi.PAPER, 0);
+        float r = s.dp(24);
+        ground.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        sheet.setBackground(ground);
+        sheet.setPadding(s.dp(12), s.dp(10), s.dp(12), s.dp(10));
+        sheet.addView(tiles(), -1, s.dp(72));
+        options = s.column();
+        options.setPadding(s.dp(14), s.dp(10), s.dp(14), s.dp(10));
+        ScrollView card = new ScrollView(a);
+        card.setBackground(Ui.round(a, TextUi.TILE, 18));
+        card.setClipToOutline(true);
+        card.addView(options);
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, 0, 1);
+        cp.setMargins(0, s.dp(10), 0, s.dp(10));
+        sheet.addView(card, cp);
+        LinearLayout foot = s.row();
+        edgeButton = wide("Kenar ayarları  ›", () -> {
+            edgeOpen = !edgeOpen;
+            fill();
+        });
+        foot.addView(edgeButton, new LinearLayout.LayoutParams(0, s.dp(46), 1));
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, s.dp(46));
+        rp.leftMargin = s.dp(8);
+        foot.addView(wide("Sıfırla", () -> {
+            if (busy) return;
             remember();
             mask = original.clone();
             color = src.clone();
             refresh();
-        }));
-        s.controls.addView(bar);
-        options = s.column();
-        mode = start;
-        s.controls.addView(tiles());
-        s.controls.addView(options);
+        }), rp);
+        sheet.addView(foot);
         fill();
+        s.studio("Arka plan silici", w + " × " + h, () -> history(undo, redo), () -> history(redo, undo), sheet, 318);
 
         s.done = () -> {
             if (busy) return;
             a.replaceKeepingSize(layer, preview);
         };
         s.show();
+        s.dialog.getWindow().setStatusBarColor(TextUi.GROUND);
         if (start == AUTO) auto();
     }
 
-    private View tiles() {
-        HorizontalScrollView hs = new HorizontalScrollView(a);
-        hs.setHorizontalScrollBarEnabled(false);
-        LinearLayout r = s.row();
-        ImageView[] icons = new ImageView[NAMES.length];
+    private TextView wide(String label, Runnable run) {
+        TextView t = Ui.text(a, label, 13);
+        t.setTextColor(TextUi.INK);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(s.dp(14), 0, s.dp(14), 0);
+        t.setBackground(Ui.round(a, TextUi.TILE, 16));
+        t.setOnClickListener(v -> run.run());
+        return t;
+    }
+
+    /** Over the canvas: how far it is zoomed, what lies behind the picture, and the untouched original. */
+    private void floating() {
+        TextView zoom = Ui.text(a, "%100", 12);
+        zoom.setTextColor(Color.WHITE);
+        zoom.setGravity(Gravity.CENTER);
+        zoom.setPadding(s.dp(10), 0, s.dp(10), 0);
+        zoom.setBackground(Ui.round(a, 0xD018241B, 15));
+        view.zoomed = () -> zoom.setText("%" + view.percent());
+        FrameLayout.LayoutParams zp = new FrameLayout.LayoutParams(-2, s.dp(30), Gravity.TOP | Gravity.START);
+        zp.setMargins(s.dp(10), s.dp(15), 0, 0);
+        s.work.addView(zoom, zp);
+
+        LinearLayout grounds = s.row();
+        grounds.setBackground(Ui.round(a, TextUi.PAPER, 22));
+        grounds.setElevation(s.dp(3));
+        View[] dots = new View[BACKS.length];
         Runnable mark = () -> {
-            for (int i = 0; i < icons.length; i++) {
-                icons[i].setBackground(Ui.round(a, mode == i ? Ui.GREEN : Ui.CHIP, 16));
-                if (mode == i) icons[i].setColorFilter(Color.WHITE);
-                else icons[i].clearColorFilter();
+            for (int i = 0; i < dots.length; i++) {
+                GradientDrawable g = Ui.round(a, i == 0 ? 0xFFDDDDDD : BACKS[i], 12);
+                g.setStroke(s.dp(i == back ? 3 : 1), i == back ? TextUi.DEEP : 0xFFC3C9BC);
+                dots[i].setBackground(g);
+            }
+        };
+        for (int i = 0; i < BACKS.length; i++) {
+            final int k = i;
+            FrameLayout cell = new FrameLayout(a);
+            dots[i] = new View(a);
+            cell.addView(dots[i], new FrameLayout.LayoutParams(s.dp(24), s.dp(24), Gravity.CENTER));
+            cell.setOnClickListener(v -> {
+                back = k;
+                mark.run();
+                view.fill = BACKS[k];
+                view.invalidate();
+            });
+            grounds.addView(cell, s.dp(36), s.dp(40));
+        }
+        mark.run();
+        FrameLayout.LayoutParams gp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        gp.topMargin = s.dp(10);
+        s.work.addView(grounds, gp);
+
+        TextView first = wide("Orijinal", () -> {});
+        first.setBackground(Ui.round(a, TextUi.PAPER, 14));
+        first.setElevation(s.dp(3));
+        first.setOnTouchListener((v, e) -> {        // shown while held
+            int what = e.getActionMasked();
+            if (what == MotionEvent.ACTION_DOWN) view.bitmap = picture;
+            else if (what == MotionEvent.ACTION_UP || what == MotionEvent.ACTION_CANCEL) view.bitmap = preview;
+            view.invalidate();
+            return true;
+        });
+        FrameLayout.LayoutParams op = new FrameLayout.LayoutParams(-2, s.dp(40), Gravity.TOP | Gravity.END);
+        op.setMargins(0, s.dp(10), s.dp(10), 0);
+        s.work.addView(first, op);
+    }
+
+    /** The six tools side by side, all in sight. */
+    private View tiles() {
+        LinearLayout r = s.row();
+        LinearLayout[] cells = new LinearLayout[NAMES.length];
+        ImageView[] icons = new ImageView[NAMES.length];
+        TextView[] names = new TextView[NAMES.length];
+        Runnable mark = () -> {
+            for (int i = 0; i < cells.length; i++) {
+                cells[i].setBackground(Ui.round(a, mode == i ? TextUi.DEEP : TextUi.TILE, 16));
+                icons[i].setColorFilter(mode == i ? Color.WHITE : TextUi.INK);
+                names[i].setTextColor(mode == i ? Color.WHITE : TextUi.INK);
             }
         };
         for (int i : ORDER) {
             final int k = i;
-            LinearLayout cell = s.column();
-            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            cells[i] = s.column();
+            cells[i].setGravity(Gravity.CENTER);
             icons[i] = Ui.icon(a, ICONS[i]);
-            icons[i].setPadding(s.dp(11), s.dp(11), s.dp(11), s.dp(11));
-            cell.addView(icons[i], s.dp(44), s.dp(44));
-            TextView t = Ui.text(a, NAMES[i], 11);
-            t.setGravity(Gravity.CENTER);
-            cell.addView(t);
-            cell.setOnClickListener(v -> {
+            cells[i].addView(icons[i], s.dp(24), s.dp(24));
+            names[i] = Ui.text(a, NAMES[i], 10);
+            names[i].setTypeface(Typeface.DEFAULT_BOLD);
+            names[i].setGravity(Gravity.CENTER);
+            names[i].setMaxLines(2);
+            LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
+            np.topMargin = s.dp(4);
+            cells[i].addView(names[i], np);
+            cells[i].setOnClickListener(v -> {
                 mode = k;
+                edgeOpen = false;
                 mark.run();
                 fill();
                 if (k == AUTO) auto();
             });
-            r.addView(cell, s.dp(74), -2);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1);
+            if (r.getChildCount() > 0) lp.leftMargin = s.dp(4);
+            r.addView(cells[i], lp);
         }
         mark.run();
-        hs.addView(r);
-        hs.setPadding(0, s.dp(8), 0, s.dp(4));
-        return hs;
+        return r;
     }
 
     private void fill() {
         options.removeAllViews();
         s.into = options;
         view.ring = mode == RESTORE ? Ui.GREEN : 0xFFE0533F;
+        edgeButton.setText(edgeOpen ? "Kenar ayarlarını kapat" : "Kenar ayarları  ›");
+        if (edgeOpen) {
+            s.slider("Kenar daralt / genişlet", -8, 8, shift, v -> { shift = v; refresh(); });
+            s.slider("Kenar yumuşatma", 0, 12, feather, v -> { feather = v; refresh(); });
+            view.invalidate();
+            return;
+        }
         if (mode == ERASE || mode == RESTORE || mode == COLOR) options.addView(view.liftSlider());
         view.invalidate();
         if (mode == ERASE || mode == RESTORE) {
@@ -157,9 +254,15 @@ final class CutoutScreen {
                 remember();
                 run(() -> Matte.despeckle(mask, w, h, .02f), this::refresh);
             });
-        } else options.addView(s.text("Konu otomatik bulunur. Sonucu diğer araçlarla düzeltebilirsin.", 12));
-        s.slider("Kenar daralt / genişlet", -8, 8, shift, v -> { shift = v; refresh(); });
-        s.slider("Kenar yumuşatma", 0, 12, feather, v -> { feather = v; refresh(); });
+        } else {
+            options.addView(s.text("Konu otomatik bulunur. Kalan yerleri diğer araçlarla düzelt.", 12));
+            TextView again = wide("Arka planı yeniden bul", this::auto);
+            again.setBackground(Ui.round(a, TextUi.DEEP, 14));
+            again.setTextColor(Color.WHITE);
+            LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, s.dp(44));
+            ap.topMargin = s.dp(10);
+            options.addView(again, ap);
+        }
     }
 
     /** Heavy work off the main thread; touches are ignored until it ends. */

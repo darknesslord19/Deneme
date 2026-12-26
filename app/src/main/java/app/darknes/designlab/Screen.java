@@ -20,6 +20,50 @@ final class Screen {
     private LinearLayout head;
     private View bottom;
 
+    /** The calmer layout: a two-line title with undo and redo, a larger canvas and the given sheet below. */
+    void studio(String title, String subtitle, Runnable undo, Runnable redo, View sheet, int height) {
+        LinearLayout root = (LinearLayout) work.getParent();
+        root.setBackgroundColor(TextUi.GROUND);
+        head.removeAllViews();
+        head.setBackground(null);
+        head.setPadding(dp(12), dp(8), dp(12), dp(8));
+        head.addView(square("left", dialog::dismiss), dp(44), dp(44));
+        LinearLayout names = column();
+        TextView t = text(title, 15);
+        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setSingleLine();
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        names.addView(t);
+        TextView under = text(subtitle, 12);
+        under.setTextColor(TextUi.GREY);
+        names.addView(under);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(0, -2, 1);
+        np.leftMargin = dp(10);
+        head.addView(names, np);
+        for (int i = 0; i < 2; i++) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(44), dp(44));
+            p.rightMargin = dp(8);
+            head.addView(square(i == 0 ? "undo" : "redo", i == 0 ? undo : redo), p);
+        }
+        TextView ok = button("Uygula", true, () -> { done.run(); dialog.dismiss(); });
+        ok.setBackground(round(TextUi.DEEP, 14));
+        head.addView(ok, -2, dp(44));
+        work.setBackground(round(TextUi.PAPER, 22));
+        ((LinearLayout.LayoutParams) work.getLayoutParams()).setMargins(dp(12), 0, dp(12), dp(10));
+        root.removeView(bottom);
+        root.addView(sheet, -1, dp(height));
+        bottom = sheet;
+    }
+
+    private ImageView square(String icon, Runnable action) {
+        ImageView i = a.icon(icon);
+        i.setColorFilter(TextUi.INK);
+        i.setPadding(dp(11), dp(11), dp(11), dp(11));
+        i.setBackground(round(TextUi.PAPER, 14));
+        i.setOnClickListener(v -> action.run());
+        return i;
+    }
+
     /** The whole page is the work area, without controls below. */
     void fullList() {
         bottom.setVisibility(View.GONE);
