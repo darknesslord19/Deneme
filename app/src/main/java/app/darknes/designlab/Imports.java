@@ -41,7 +41,12 @@ final class Imports {
         return d;
     }
 
-    static boolean is(String name) { return name != null && name.toLowerCase().endsWith(".eps"); }
+    static boolean is(String name) {
+        String n = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
+        return n.endsWith(".eps") || n.endsWith(".csh");
+    }
+
+    private static boolean csh(String name) { return name.toLowerCase(java.util.Locale.ROOT).endsWith(".csh"); }
 
     static List<String> files(Context c) {
         String[] all = dir(c).list();
@@ -60,7 +65,8 @@ final class Imports {
     /** Checks that the file can be drawn and keeps a copy of it. */
     static void add(Context c, InputStream in, String name) throws IOException {
         byte[] data = all(in);
-        Eps.read(data);
+        if (csh(name)) AdobeRead.shapes(data);
+        else Eps.read(data);
         try (OutputStream out = new FileOutputStream(new File(dir(c), name.replace('/', '_')))) {
             out.write(data);
         }
@@ -85,6 +91,28 @@ final class Imports {
         }
         ArrayList<Item> out = new ArrayList<>();
         try (InputStream in = new FileInputStream(new File(dir(c), name))) {
+            if (csh(name)) {
+                for (AdobeRead.Shape s : AdobeRead.shapes(all(in))) {
+                    Path p = new Path();
+                    segments(p, s.path);
+                    p.setFillType(Path.FillType.EVEN_ODD);
+                    Matrix big = new Matrix();
+                    big.setScale(1000, 1000 * s.aspect);
+                    p.transform(big);
+                    Path sum = new Path();
+                    sum.op(p, Path.Op.UNION);
+                    RectF r = new RectF();
+                    sum.computeBounds(r, true);
+                    if (r.width() < 1 || r.height() < 1) continue;
+                    Item it = new Item();
+                    it.file = name;
+                    it.color = 0xFF222222;
+                    it.aspect = r.height() / r.width();
+                    it.outline = write(sum, r);
+                    out.add(it);
+                }
+                return cached(name, out);
+            }
             List<Eps.Part> parts = Eps.read(all(in));
             ArrayList<Path> paths = new ArrayList<>();
             RectF bounds = new RectF(), one = new RectF();
@@ -135,6 +163,10 @@ final class Imports {
         } catch (Exception | OutOfMemoryError e) {
             return out;
         }
+        return cached(name, out);
+    }
+
+    private static List<Item> cached(String name, List<Item> out) {
         synchronized (CACHE) {
             CACHE.put(name, out);
             while (CACHE.size() > 6) CACHE.remove(CACHE.keySet().iterator().next());
@@ -144,10 +176,9 @@ final class Imports {
 
     private static boolean white(int c) { return ((c >> 16) & 255) > 244 && ((c >> 8) & 255) > 244 && (c & 255) > 244; }
 
-    private static Path path(Eps.Part p) {
-        Path path = new Path();
+    private static void segments(Path path, List<float[]> list) {
         boolean open = false;
-        for (float[] g : p.path) {
+        for (float[] g : list) {
             if (g[0] == 0) { path.moveTo(g[1], g[2]); open = true; }
             else if (g[0] == 3) path.close();
             else {
@@ -156,6 +187,11 @@ final class Imports {
                 else path.cubicTo(g[1], g[2], g[3], g[4], g[5], g[6]);
             }
         }
+    }
+
+    private static Path path(Eps.Part p) {
+        Path path = new Path();
+        segments(path, p.path);
         if (p.evenOdd) path.setFillType(Path.FillType.EVEN_ODD);
         if (p.width <= 0) return path;
         Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);

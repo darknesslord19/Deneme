@@ -254,6 +254,8 @@ final class Render {
         int kind = c.length > 2 ? c[2] : 1;
         float x = r.centerX(), y = r.centerY(), far = Math.max(1, Math.max(r.width(), r.height()));
         switch (kind) {
+            case 10: return new LinearGradient(r.left, y, r.right, y, Ui.stops(c), null, Shader.TileMode.CLAMP);
+            case 11: return new LinearGradient(x, r.top, x, r.bottom, Ui.stops(c), null, Shader.TileMode.CLAMP);
             case 0: return new LinearGradient(r.left, y, r.right, y, c[0], c[1], Shader.TileMode.CLAMP);
             case 2: return new LinearGradient(r.left, r.top, r.right, r.bottom, c[0], c[1], Shader.TileMode.CLAMP);
             case 3: return new RadialGradient(x, y, far * .7f, c[0], c[1], Shader.TileMode.CLAMP);

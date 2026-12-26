@@ -551,11 +551,14 @@ final class TextUi {
             if (tab[0] == 0) {
                 for (int c : Ui.kept(a)) values.add(new int[]{c});
                 for (int c : SOLID) values.add(new int[]{c});
-            } else for (int[] v : tab[0] == 1 ? BLEND : METAL) values.add(v);
+            } else {
+                if (tab[0] == 1) values.addAll(Ui.keptGradients(a));
+                for (int[] v : tab[0] == 1 ? BLEND : METAL) values.add(v);
+            }
             for (int[] v : values) {
                 View dot = new View(a);
                 GradientDrawable g = v.length == 1 ? Ui.round(a, v[0], 23)
-                        : new GradientDrawable(GradientDrawable.Orientation.TL_BR, v[2] == 7 ? new int[]{v[0], v[1], v[0], v[1]} : new int[]{v[0], v[1]});
+                        : new GradientDrawable(GradientDrawable.Orientation.TL_BR, v[2] == 7 ? new int[]{v[0], v[1], v[0], v[1]} : Ui.stops(v));
                 g.setCornerRadius(dp(a, 23));
                 boolean on = java.util.Arrays.equals(v, now[0]);
                 g.setStroke(dp(a, on ? 3 : 1), on ? INK : EDGE);

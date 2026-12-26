@@ -211,12 +211,54 @@ final class Ui {
         return out;
     }
 
+    /** The colours of a gradient value; kinds 10 and 11 keep more than two, the kind sitting third. */
+    static int[] stops(int[] v) {
+        if (v.length < 4 || (v[2] != 10 && v[2] != 11)) return new int[]{v[0], v[1]};
+        int[] out = new int[v.length - 1];
+        out[0] = v[0];
+        out[1] = v[1];
+        System.arraycopy(v, 3, out, 2, v.length - 3);
+        return out;
+    }
+
+    /** Imported swatches go after the colours already there. */
+    static void keepAll(Context c, java.util.List<Integer> more) {
+        java.util.List<Integer> all = kept(c);
+        for (Integer colour : more) if (!all.contains(colour)) all.add(colour);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < Math.min(400, all.size()); i++) b.append(Integer.toHexString(all.get(i))).append(',');
+        c.getSharedPreferences("colours", Context.MODE_PRIVATE).edit().putString("kept", b.toString()).apply();
+    }
+
+    static java.util.List<int[]> keptGradients(Context c) {
+        java.util.ArrayList<int[]> out = new java.util.ArrayList<>();
+        for (String one : c.getSharedPreferences("colours", Context.MODE_PRIVATE).getString("gradients", "").split(";")) {
+            if (one.isEmpty()) continue;
+            String[] part = one.split(",");
+            int[] v = new int[part.length];
+            for (int i = 0; i < v.length; i++) v[i] = (int) Long.parseLong(part[i], 16);
+            out.add(v);
+        }
+        return out;
+    }
+
+    static void keepGradients(Context c, java.util.List<int[]> more) {
+        java.util.List<int[]> all = keptGradients(c);
+        all.addAll(0, more);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < Math.min(300, all.size()); i++) {
+            for (int v : all.get(i)) b.append(Integer.toHexString(v)).append(',');
+            b.append(';');
+        }
+        c.getSharedPreferences("colours", Context.MODE_PRIVATE).edit().putString("gradients", b.toString()).apply();
+    }
+
     static void keep(Context c, int colour, boolean add) {
         java.util.List<Integer> all = kept(c);
         all.remove((Integer) colour);
         if (add) all.add(0, colour);
         StringBuilder b = new StringBuilder();
-        for (int i = 0; i < Math.min(18, all.size()); i++) b.append(Integer.toHexString(all.get(i))).append(',');
+        for (int i = 0; i < Math.min(400, all.size()); i++) b.append(Integer.toHexString(all.get(i))).append(',');
         c.getSharedPreferences("colours", Context.MODE_PRIVATE).edit().putString("kept", b.toString()).apply();
     }
 
@@ -249,6 +291,8 @@ final class Ui {
                 r.addView(mine);
             }
             if (!grad && !kept(c).isEmpty()) r.addView(divider(c));
+            if (grad) for (int[] value : keptGradients(c))
+                r.addView(dot(c, value, java.util.Arrays.equals(value, now[0]), v -> { now[0] = value.clone(); set.accept(value.clone()); fill[0].run(); }));
             int n = grad ? GRADIENTS.length : COLORS.length;
             for (int i = 0; i < n; i++) {
                 int[] value = grad ? GRADIENTS[i] : new int[]{COLORS[i]};

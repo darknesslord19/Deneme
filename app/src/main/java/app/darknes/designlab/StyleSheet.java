@@ -141,6 +141,25 @@ final class StyleSheet {
         box(a).edit().putString("mine", new JSONArray(all).toString()).apply();
     }
 
+    /** Styles read from an .asl file, put into "Stillerim". */
+    static void addImported(android.content.Context c, java.util.List<java.util.Map<String, Object>> list) {
+        SharedPreferences box = c.getSharedPreferences("styles", 0);
+        try {
+            JSONArray all = new JSONArray(box.getString("mine", "[]"));
+            for (java.util.Map<String, Object> s : list) {
+                JSONObject o = new JSONObject();
+                for (java.util.Map.Entry<String, Object> e : s.entrySet()) {
+                    Object v = e.getValue();
+                    o.put(e.getKey(), v instanceof int[] ? array((int[]) v) : v);
+                }
+                if (s.containsKey("grad")) o.put("fill", array(Adobe.fill((int[]) s.get("grad"), Boolean.TRUE.equals(s.get("down")))));
+                o.put("font", "sans-serif-black");
+                all.put(o);
+            }
+            box.edit().putString("mine", all.toString()).apply();
+        } catch (org.json.JSONException ignored) {}
+    }
+
     private static JSONArray array(int[] v) {
         JSONArray a = new JSONArray();
         for (int x : v) a.put(x);

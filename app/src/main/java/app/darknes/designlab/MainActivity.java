@@ -1764,6 +1764,7 @@ public class MainActivity extends Activity {
         m.getMenu().add("İkonlar").setOnMenuItemClickListener(i -> { IconScreen.open(this); return true; });
         m.getMenu().add("Projelerim").setOnMenuItemClickListener(i -> { Library.open(this); return true; });
         m.getMenu().add("Dosya aç (.design, .psd)").setOnMenuItemClickListener(i -> { openFile(); return true; });
+        m.getMenu().add("Adobe dosyası ekle").setOnMenuItemClickListener(i -> { pickFile(this::addAdobe); return true; });
         m.getMenu().add("DesignLab klasörü").setOnMenuItemClickListener(i -> { chooseHome(); return true; });
         m.getMenu().add("Tuval boyutu").setOnMenuItemClickListener(i -> { chooseSize(false); return true; });
         m.getMenu().add("Katmanları grupla").setOnMenuItemClickListener(i -> { groupDialog(); return true; });
@@ -1843,13 +1844,57 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Any Adobe preset file; an .ai drawing comes in as a picture layer. */
+    void addAdobe(Uri uri) {
+        String found = null;
+        try (android.database.Cursor q = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (q != null && q.moveToFirst()) found = q.getString(0);
+        } catch (Exception ignored) {}
+        String name = found == null ? "" : found;
+        if (name.toLowerCase(java.util.Locale.ROOT).endsWith(".ai")) { openAi(uri); return; }
+        if (!Adobe.handles(name)) { toast("ABR, CSH, EPS, AI, PAT, GRD, ASL, ACO veya ASE seç"); return; }
+        toast("Dosya okunuyor…");
+        new Thread(() -> {
+            String said;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                said = Adobe.add(this, in, name);
+            } catch (java.io.IOException e) {
+                said = e.getMessage();
+            } catch (Exception | OutOfMemoryError e) {
+                said = "Dosya okunamadı";
+            }
+            String text = said;
+            runOnUiThread(() -> { if (!isDestroyed()) toast(text); });
+        }).start();
+    }
+
+    /** Illustrator files saved "PDF compatible" (the usual way) have a PDF inside. */
+    private void openAi(Uri uri) {
+        try (android.os.ParcelFileDescriptor fd = getContentResolver().openFileDescriptor(uri, "r");
+             android.graphics.pdf.PdfRenderer pdf = new android.graphics.pdf.PdfRenderer(fd)) {
+            android.graphics.pdf.PdfRenderer.Page first = pdf.openPage(0);
+            float k = 2000f / Math.max(first.getWidth(), first.getHeight());
+            Bitmap b = Bitmap.createBitmap(Math.max(1, Math.round(first.getWidth() * k)), Math.max(1, Math.round(first.getHeight() * k)), Bitmap.Config.ARGB_8888);
+            first.render(b, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            first.close();
+            Layer l = new Layer();
+            float max = Math.min(page.w, page.h) * .8f, aspect = b.getHeight() / (float) b.getWidth();
+            l.w = aspect > 1 ? max / aspect : max;
+            l.h = l.w * aspect;
+            l.image = b;
+            insert(l);
+        } catch (Exception | OutOfMemoryError e) {
+            toast("Bu AI dosyası açılamadı (PDF uyumlu kaydedilmemiş olabilir)");
+        }
+    }
+
     void addShapeFile(Uri uri, Runnable after) {
         String found = null;
         try (android.database.Cursor q = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
             if (q != null && q.moveToFirst()) found = q.getString(0);
         } catch (Exception ignored) {}
         String name = found == null ? "şekil.eps" : found;
-        if (!Imports.is(name)) { toast("Bir .eps dosyası seç"); return; }
+        if (!Imports.is(name)) { toast("Bir .csh veya .eps dosyası seç"); return; }
         toast("Şekil okunuyor…");
         new Thread(() -> {
             String why = null;
@@ -1858,7 +1903,7 @@ public class MainActivity extends Activity {
             } catch (java.io.IOException e) {
                 why = e.getMessage();
             } catch (Exception | OutOfMemoryError e) {
-                why = "EPS okunamadı";
+                why = "Dosya okunamadı";
             }
             String problem = why;
             runOnUiThread(() -> {
@@ -1889,7 +1934,7 @@ public class MainActivity extends Activity {
 
     void chooseHome() {
         new AlertDialog.Builder(this).setTitle("DesignLab klasörü")
-                .setMessage("Açılan ekranda \"DesignLab\" adında bir klasör oluşturup \"Bu klasörü kullan\" de. İçine Fontlar, Fırçalar, Dokular, Şekiller, Resimler ve Projeler klasörleri açılır.")
+                .setMessage("Açılan ekranda \"DesignLab\" adında bir klasör oluşturup \"Bu klasörü kullan\" de. İçine Fontlar, Fırçalar, Dokular, Şekiller, Adobe, Resimler ve Projeler klasörleri açılır.")
                 .setPositiveButton("Seç", (d, i) -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 32))
                 .setNegativeButton("Sonra", null).show();
     }

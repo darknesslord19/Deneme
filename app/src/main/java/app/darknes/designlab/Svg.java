@@ -84,7 +84,7 @@ final class Svg {
         float mx = x + w / 2, my = y + h / 2, far = Math.max(w, h);
         String stops = "<stop offset=\"0\" stop-color=\"" + String.format(Locale.US, "#%06X", c[0] & 0xFFFFFF)
                 + "\"/><stop offset=\"1\" stop-color=\"" + String.format(Locale.US, "#%06X", c[1] & 0xFFFFFF) + "\"/>";
-        if (kind == 6) return null;
+        if (kind == 6 || kind >= 10) return null;       // sweeps and many-colour gradients are drawn as pictures
         if (kind >= 3 && kind <= 5) {
             float cx = kind == 5 ? x : mx, cy = kind == 4 ? y : my, r = kind == 3 ? far * .7f : far;
             defs.append("<radialGradient id=\"").append(id).append("\" gradientUnits=\"userSpaceOnUse\" cx=\"").append(n(cx))

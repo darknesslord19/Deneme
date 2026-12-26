@@ -47,7 +47,7 @@ final class ShapeSheet {
 
     /** The user's imported shapes: a tile to bring in a file, then each file whole and colour by colour. */
     private static void mine(MainActivity a, Dialog d, GridLayout grid, int size, int tab) {
-        TextView plus = Ui.text(a, "+\nEPS", 13);
+        TextView plus = Ui.text(a, "+\nCSH/EPS", 13);
         plus.setGravity(Gravity.CENTER);
         plus.setOnClickListener(x -> a.pickFile(uri -> a.addShapeFile(uri, () -> { if (d.isShowing()) reload.run(); })));
         cell(a, grid, plus, size);
@@ -126,7 +126,7 @@ final class ShapeSheet {
         ArrayList<String> names = new ArrayList<>(Arrays.asList(ShapeLibrary.CATEGORIES));
         names.add("Klasik");
         names.add("Çerçeve");
-        if (own) names.add("Benim (EPS)");
+        if (own) names.add("Benim (CSH/EPS)");
         TextView[] chips = new TextView[names.size()];
         IntConsumer fill = which -> {
             last = which;

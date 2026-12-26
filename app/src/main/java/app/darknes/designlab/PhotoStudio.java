@@ -154,6 +154,15 @@ final class PhotoStudio {
             s.chips(channels, i -> { channel = i; fill(); });
             options.addView(new Curve(), -1, s.dp(200));
             options.addView(s.text("Noktayı sürükle; boş yere dokunursan nokta eklenir, kutunun dışına atarsan silinir.", 12));
+            s.chips(new String[]{"ACV eğrisi yükle"}, i -> a.pickFile(uri -> {
+                try (java.io.InputStream in = a.getContentResolver().openInputStream(uri)) {
+                    state.curves = AdobeRead.acv(Adobe.all(in));
+                    fill();
+                    redraw();
+                } catch (Exception e) {
+                    a.toast("Bu dosya okunamadı (.acv seç)");
+                }
+            }));
         } else if (tool == 1 || tool == 4) {
             options.addView(bands());
             int[] v = tool == 1 ? state.hsl[band] : state.selective[band];
