@@ -33,7 +33,7 @@ final class PrintScreen {
                 p.setColor(Color.WHITE);
                 p.setShadowLayer(10, 0, 3, 0x55000000);
                 c.drawRect(0, 0, paper[0], paper[1], p);
-                draw(c, flat, wide, size[0], sheet[0], bleed[0], marks[0] == 1);
+                lay(c, flat, wide, size[0], sheet[0], bleed[0], marks[0] == 1);
             }
         };
         preview.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
@@ -52,7 +52,7 @@ final class PrintScreen {
         s.chips(new String[]{"🖨  Yazıcıya gönder", "PDF kaydet"}, i -> {
             int[] paper = paper(wide, size[0], sheet[0]);
             List<Consumer<Canvas>> pages = new ArrayList<>();
-            pages.add(c -> draw(c, flat, wide, size[0], sheet[0], bleed[0], marks[0] == 1));
+            pages.add(c -> lay(c, flat, wide, size[0], sheet[0], bleed[0], marks[0] == 1));
             if (i == 0) Print.send(a, "DesignLab", pages, paper[0], paper[1]);
             else Print.save(a, "DesignLab", pages, paper[0], paper[1]);
         });
@@ -83,7 +83,7 @@ final class PrintScreen {
         return new int[]{Math.round(Print.mm(p[0] + 12)), Math.round(Print.mm(p[1] + 12))};
     }
 
-    private static void draw(Canvas c, Bitmap flat, boolean wide, int size, int sheet, int bleed, boolean marks) {
+    private static void lay(Canvas c, Bitmap flat, boolean wide, int size, int sheet, int bleed, boolean marks) {
         int[] paper = paper(wide, size, sheet);
         float[] p = piece(wide, size);
         int[] g = sheet == 1 ? grid(wide, size) : new int[]{1, 1};
