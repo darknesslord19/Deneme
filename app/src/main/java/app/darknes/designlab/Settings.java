@@ -31,7 +31,8 @@ import android.widget.TextView;
 
 /** The menu, "Ayarlar" and its pages: appearance, AI models, AI keys, saving, lock and drawing. */
 final class Settings {
-    private static final int DARK = 0xFF2F4A2A, GREY = 0xFF5B6356;
+    private static int dark() { return Theme.tint(0xFF2F4A2A); }
+    private static int grey() { return Theme.tint(0xFF5B6356); }
 
     static SharedPreferences box(Context c) { return c.getSharedPreferences("settings", Context.MODE_PRIVATE); }
 
@@ -44,14 +45,13 @@ final class Settings {
         sv.addView(list);
         PopupWindow popup = new PopupWindow(sv, dp(a, 268), -2, true);
         for (int i = 0; i < names.length; i++) {
-            boolean last = i == names.length - 1;
             LinearLayout r = row(a);
             r.setPadding(dp(a, 16), 0, dp(a, 12), 0);
-            r.addView(Icons.view(a, icons[i], last ? Ui.GREEN : Ui.INK), dp(a, 22), dp(a, 22));
+            r.addView(Icons.view(a, icons[i], Ui.INK), dp(a, 22), dp(a, 22));
             TextView t = text(a, names[i], 15, Ui.INK);
             t.setPadding(dp(a, 14), 0, 0, 0);
             r.addView(t);
-            if (last) r.setBackgroundColor(Ui.LIGHT);
+            Touch.press(r, 0);
             Runnable run = runs[i];
             r.setOnClickListener(v -> { popup.dismiss(); run.run(); });
             list.addView(r, -1, dp(a, 48));
@@ -73,12 +73,12 @@ final class Settings {
             in.removeAllViews();
             LinearLayout head = row(a);
             head.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
-            head.setBackground(Ui.round(a, DARK, 22));
+            head.setBackground(Ui.round(a, dark(), 22));
             head.addView(Icons.view(a, "creation", Ui.ACCENT), dp(a, 32), dp(a, 32));
             LinearLayout names = column(a);
             names.setPadding(dp(a, 14), 0, 0, 0);
             names.addView(bold(a, "DesignLab v2.0", 17, Color.WHITE));
-            names.addView(text(a, "DarknesLord", 13, 0xFFD5E3CF));
+            names.addView(text(a, "DarknesLord", 13, Theme.tint(0xFFD5E3CF)));
             head.addView(names);
             in.addView(head);
 
@@ -137,10 +137,10 @@ final class Settings {
                         a.applyGraphics();
                     }));
             TextView why = text(a, "Çizim yüzünden çökme olursa Otomatik seçiliyken uygulama Güvenli moda geçer."
-                    + (box(a).getBoolean("fell", false) ? " Şu an Güvenli mod kullanılıyor." : ""), 12, GREY);
+                    + (box(a).getBoolean("fell", false) ? " Şu an Güvenli mod kullanılıyor." : ""), 12, grey());
             why.setPadding(0, dp(a, 10), 0, 0);
             pad.addView(why);
-            TextView device = text(a, device(a), 12, GREY);
+            TextView device = text(a, device(a), 12, grey());
             device.setPadding(0, dp(a, 8), 0, 0);
             pad.addView(device);
             draw.addView(pad);
@@ -223,10 +223,11 @@ final class Settings {
             p.bottomMargin = dp(a, 6);
             in.addView(t, p);
         }
-        in.addView(text(a, "English seçeneğinde bazı yazılar henüz Türkçe kalır.", 12, GREY));
+        in.addView(text(a, "English seçeneğinde bazı yazılar henüz Türkçe kalır.", 12, grey()));
         ScrollView sv = new ScrollView(a);
         sv.addView(in);
         d.setContentView(sv);
+        Touch.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);
@@ -259,16 +260,16 @@ final class Settings {
             for (Models.Model m : Models.ALL) if (Models.has(a, m)) { count++; used += m.size; }
             LinearLayout head = column(a);
             head.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
-            head.setBackground(Ui.round(a, DARK, 22));
+            head.setBackground(Ui.round(a, dark(), 22));
             head.addView(bold(a, "Cihaz üzerinde AI", 17, Color.WHITE));
-            head.addView(text(a, "Fotoğrafların telefondan çıkmadan işlenir", 12, 0xFFD5E3CF));
+            head.addView(text(a, "Fotoğrafların telefondan çıkmadan işlenir", 12, Theme.tint(0xFFD5E3CF)));
             LinearLayout counts = row(a);
             counts.setPadding(0, dp(a, 12), 0, 0);
             String[][] stats = {{"2", "Yerleşik"}, {String.valueOf(count), "İndirilen"}, {size(used), "Kullanılan alan"}};
             for (String[] st : stats) {
                 LinearLayout c = column(a);
                 c.addView(bold(a, st[0], 19, Ui.ACCENT));
-                c.addView(text(a, st[1], 11, 0xFFD5E3CF));
+                c.addView(text(a, st[1], 11, Theme.tint(0xFFD5E3CF)));
                 counts.addView(c, new LinearLayout.LayoutParams(0, -2, 1));
             }
             head.addView(counts);
@@ -278,7 +279,7 @@ final class Settings {
             Models.Model active = Models.active(a);
             LinearLayout google = card(a, in, active == null);
             title(a, google, "auto-fix", "Google konu ayırma", "Hızlı, günlük kullanım", "Yerleşik");
-            google.addView(text(a, "İlk kullanımda Google Play kurar", 12, GREY));
+            google.addView(text(a, "İlk kullanımda Google Play kurar", 12, grey()));
             buttons(a, google, active == null ? "✓ Seçili" : null, null, active == null ? null : "Kullan",
                     () -> { Models.use(a, null); fill[0].run(); });
             for (Models.Model m : Models.ALL) {
@@ -288,7 +289,7 @@ final class Settings {
                         m.name, m.about, m.tag);
                 meter(a, c, "Kalite", m.quality);
                 meter(a, c, "Hız", m.speed);
-                c.addView(text(a, size(m.size) + " · " + m.license + (m.side > 512 ? " · güçlü telefon gerekir" : ""), 12, GREY));
+                c.addView(text(a, size(m.size) + " · " + m.license + (m.side > 512 ? " · güçlü telefon gerekir" : ""), 12, grey()));
                 if (busy) {
                     ProgressBar p = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
                     p.setMax(1000);
@@ -342,7 +343,7 @@ final class Settings {
         LinearLayout names = column(a);
         names.setPadding(dp(a, 12), 0, dp(a, 8), 0);
         names.addView(bold(a, name, 15, Ui.INK));
-        names.addView(text(a, about, 12, GREY));
+        names.addView(text(a, about, 12, grey()));
         r.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
         TextView t = text(a, tag, 11, Ui.INK);
         t.setPadding(dp(a, 9), dp(a, 3), dp(a, 9), dp(a, 3));
@@ -354,7 +355,7 @@ final class Settings {
     private static void meter(Context a, LinearLayout card, String name, int value) {
         LinearLayout r = row(a);
         r.setPadding(0, dp(a, 6), 0, 0);
-        r.addView(text(a, name, 12, GREY), dp(a, 56), -2);
+        r.addView(text(a, name, 12, grey()), dp(a, 56), -2);
         FrameLayout track = new FrameLayout(a);
         track.setBackground(Ui.round(a, Ui.CHIP, 4));
         LinearLayout split = row(a);
@@ -415,12 +416,12 @@ final class Settings {
             boolean set = !key.isEmpty();
             LinearLayout head = column(a);
             head.setPadding(dp(a, 16), dp(a, 14), dp(a, 16), dp(a, 14));
-            head.setBackground(Ui.round(a, DARK, 22));
+            head.setBackground(Ui.round(a, dark(), 22));
             head.addView(text(a, set ? "Etkin" : "Henüz anahtar eklenmedi", 12, Ui.ACCENT));
             head.addView(bold(a, set ? active.name : "Aşağıdan bir sağlayıcı seç", 18, Color.WHITE));
             if (set) {
                 LinearLayout r = row(a);
-                r.addView(text(a, mask(key) + " · " + Keys.model(a, active), 12, 0xFFD5E3CF), new LinearLayout.LayoutParams(0, -2, 1));
+                r.addView(text(a, mask(key) + " · " + Keys.model(a, active), 12, Theme.tint(0xFFD5E3CF)), new LinearLayout.LayoutParams(0, -2, 1));
                 TextView edit = chip(a, "Düzenle", false);
                 edit.setOnClickListener(v -> edit(a, active, fill[0]));
                 r.addView(edit, dp(a, 96), dp(a, 38));
@@ -442,7 +443,7 @@ final class Settings {
                 LinearLayout names = column(a);
                 names.setPadding(dp(a, 12), 0, 0, 0);
                 names.addView(text(a, v.name, 15, Ui.INK));
-                names.addView(text(a, has ? "Anahtar kayıtlı" : v.company, 12, GREY));
+                names.addView(text(a, has ? "Anahtar kayıtlı" : v.company, 12, grey()));
                 r.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
                 TextView go = chip(a, has ? "Kullan" : "Ekle", false);
                 go.setOnClickListener(x -> {
@@ -454,7 +455,7 @@ final class Settings {
                 list.addView(r);
             }
             in.addView(list);
-            TextView note = text(a, "Anahtar yalnızca bu telefonda saklanır ve sadece ait olduğu şirkete gönderilir.", 12, GREY);
+            TextView note = text(a, "Anahtar yalnızca bu telefonda saklanır ve sadece ait olduğu şirkete gönderilir.", 12, grey());
             note.setPadding(dp(a, 4), dp(a, 12), dp(a, 4), 0);
             in.addView(note);
         };
@@ -532,6 +533,7 @@ final class Settings {
         b.setOnClickListener(x -> unlock.run());
         v.addView(b, dp(a, 160), dp(a, 48));
         cover.setContentView(v);
+        Touch.watch(cover.getWindow());
         cover.setOnKeyListener((d, code, event) -> {
             if (code == android.view.KeyEvent.KEYCODE_BACK) { a.moveTaskToBack(true); return true; }
             return false;
@@ -618,6 +620,7 @@ final class Settings {
             sv.addView(in);
             root.addView(sv, -1, -1);
             dialog.setContentView(root);
+            Touch.watch(dialog.getWindow());
             Window w = dialog.getWindow();
             w.setStatusBarColor(Ui.BAR);
             w.setNavigationBarColor(Ui.BG);
@@ -640,7 +643,7 @@ final class Settings {
         LinearLayout names = column(a);
         names.setPadding(dp(a, 14), 0, dp(a, 8), 0);
         names.addView(text(a, name, 15, Ui.INK));
-        names.addView(text(a, about, 12, GREY));
+        names.addView(text(a, about, 12, grey()));
         r.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
         group.addView(r);
         return r;
@@ -648,7 +651,7 @@ final class Settings {
 
     private static void item(Context a, LinearLayout group, String icon, String name, String about, View.OnClickListener l) {
         LinearLayout r = line(a, group, icon, name, about);
-        r.addView(Icons.view(a, "chevron-right", GREY), dp(a, 22), dp(a, 22));
+        r.addView(Icons.view(a, "chevron-right", grey()), dp(a, 22), dp(a, 22));
         r.setOnClickListener(l);
     }
 
@@ -657,6 +660,7 @@ final class Settings {
         Switch s = new Switch(a);
         s.setChecked(on);
         r.addView(s);
+        r.setOnClickListener(v -> s.toggle());
         return s;
     }
 

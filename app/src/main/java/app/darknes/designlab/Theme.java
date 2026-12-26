@@ -13,12 +13,26 @@ final class Theme {
             {0xFFFFF8F5, 0xFFF3ECE8, 0xFF9C4A32, 0xFFFFDBD0, 0xFFEDE0DB, 0xFFD3C3BD, 0xFF85736D, 0xFF231A17, 0xFFFFD0C0},
             {0xFFF9F9F9, 0xFFEEEEEE, 0xFF55585A, 0xFFE0E2E3, 0xFFE6E7E8, 0xFFC5C7C8, 0xFF75777A, 0xFF1C1D1E, 0xFFE1E3E4}};
 
+    private static int now;
+
+    /** A leaf-green interface colour, moved to the chosen colour. Lightness stays, so contrast stays. */
+    static int tint(int color) {
+        if (now == 0) return color;
+        float[] from = new float[3], main = new float[3], leaf = new float[3];
+        ColorUtils.hsl(color, from);
+        if (from[0] < 55 || from[0] > 170) return color;
+        ColorUtils.hsl(SETS[now][2], main);
+        ColorUtils.hsl(SETS[0][2], leaf);
+        return ColorUtils.color(color >>> 24, main[0], Math.min(1, from[1] * main[1] / leaf[1]), from[2]);
+    }
+
     static int chosen(Context c) {
         return Math.max(0, Math.min(SETS.length - 1, c.getSharedPreferences("settings", 0).getInt("theme", 0)));
     }
 
     static void apply(Context c) {
-        int[] s = SETS[chosen(c)];
+        now = chosen(c);
+        int[] s = SETS[now];
         Ui.BG = MainActivity.BG = s[0];
         Ui.BAR = MainActivity.BAR = s[1];
         Ui.GREEN = MainActivity.GREEN = s[2];
@@ -28,20 +42,16 @@ final class Theme {
         Ui.EDGE = s[6];
         Ui.INK = MainActivity.INK = s[7];
         Ui.ACCENT = s[8];
-        if (chosen(c) != 0) {
-            TextUi.DEEP = s[2];
-            TextUi.PICK = s[3];
-            TextUi.SOFT = s[1];
-            TextUi.TILE = s[1];
-            TitlePill.LIGHT = s[8];
-            TitlePill.TINT = s[3];
-        } else {
-            TextUi.DEEP = 0xFF2F5D3A;
-            TextUi.PICK = 0xFFDCEBD6;
-            TextUi.SOFT = 0xFFEDF1E7;
-            TextUi.TILE = 0xFFF0F3EB;
-            TitlePill.LIGHT = 0xFFC8F0BB;
-            TitlePill.TINT = 0xFF96EB78;
-        }
+        TextUi.DEEP = tint(0xFF2F5D3A);
+        TextUi.INK = tint(0xFF18241B);
+        TextUi.GREY = tint(0xFF56645A);
+        TextUi.PAPER = tint(0xFFFBFCF8);
+        TextUi.SOFT = tint(0xFFEDF1E7);
+        TextUi.TILE = tint(0xFFF0F3EB);
+        TextUi.PICK = tint(0xFFDCEBD6);
+        TextUi.EDGE = tint(0xFFD5DCD0);
+        TextUi.GROUND = tint(0xFFE9EDE4);
+        TitlePill.LIGHT = tint(0xFFC8F0BB);
+        TitlePill.TINT = tint(0xFF96EB78);
     }
 }

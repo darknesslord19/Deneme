@@ -17,8 +17,20 @@
         <item name="android:colorControlHighlight">#33467A3F</item>
     </style>
     <style name="Green"><item name="android:colorAccent">#FF46693F</item><item name="android:colorPrimary">#FF46693F</item></style>
-    <style name="Blue"><item name="android:colorAccent">#FF17657F</item><item name="android:colorPrimary">#FF17657F</item></style>
-    <style name="Purple"><item name="android:colorAccent">#FF6750A4</item><item name="android:colorPrimary">#FF6750A4</item></style>
-    <style name="Brick"><item name="android:colorAccent">#FF9C4A32</item><item name="android:colorPrimary">#FF9C4A32</item></style>
-    <style name="Grey"><item name="android:colorAccent">#FF55585A</item><item name="android:colorPrimary">#FF55585A</item></style>
+    <style name="Blue"><item name="android:colorAccent">#FF17657F</item><item name="android:colorPrimary">#FF17657F</item><item name="android:colorControlHighlight">#3317657F</item>
+        <item name="android:popupMenuStyle">@style/Menu.Blue</item><item name="android:alertDialogTheme">@style/Alert.Blue</item></style>
+    <style name="Menu.Blue"><item name="android:popupBackground">@drawable/menu_bg_blue</item></style>
+    <style name="Alert.Blue"><item name="android:windowBackground">@drawable/dialog_bg_blue</item><item name="android:colorAccent">#FF17657F</item><item name="android:colorControlHighlight">#3317657F</item></style>
+    <style name="Purple"><item name="android:colorAccent">#FF6750A4</item><item name="android:colorPrimary">#FF6750A4</item><item name="android:colorControlHighlight">#336750A4</item>
+        <item name="android:popupMenuStyle">@style/Menu.Purple</item><item name="android:alertDialogTheme">@style/Alert.Purple</item></style>
+    <style name="Menu.Purple"><item name="android:popupBackground">@drawable/menu_bg_purple</item></style>
+    <style name="Alert.Purple"><item name="android:windowBackground">@drawable/dialog_bg_purple</item><item name="android:colorAccent">#FF6750A4</item><item name="android:colorControlHighlight">#336750A4</item></style>
+    <style name="Brick"><item name="android:colorAccent">#FF9C4A32</item><item name="android:colorPrimary">#FF9C4A32</item><item name="android:colorControlHighlight">#339C4A32</item>
+        <item name="android:popupMenuStyle">@style/Menu.Brick</item><item name="android:alertDialogTheme">@style/Alert.Brick</item></style>
+    <style name="Menu.Brick"><item name="android:popupBackground">@drawable/menu_bg_brick</item></style>
+    <style name="Alert.Brick"><item name="android:windowBackground">@drawable/dialog_bg_brick</item><item name="android:colorAccent">#FF9C4A32</item><item name="android:colorControlHighlight">#339C4A32</item></style>
+    <style name="Grey"><item name="android:colorAccent">#FF55585A</item><item name="android:colorPrimary">#FF55585A</item><item name="android:colorControlHighlight">#3355585A</item>
+        <item name="android:popupMenuStyle">@style/Menu.Grey</item><item name="android:alertDialogTheme">@style/Alert.Grey</item></style>
+    <style name="Menu.Grey"><item name="android:popupBackground">@drawable/menu_bg_grey</item></style>
+    <style name="Alert.Grey"><item name="android:windowBackground">@drawable/dialog_bg_grey</item><item name="android:colorAccent">#FF55585A</item><item name="android:colorControlHighlight">#3355585A</item></style>
 </resources>

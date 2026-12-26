@@ -147,7 +147,7 @@ final class IconScreen {
             c.drawRoundRect(1, 1, w - 1, w - 1, r, r, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(Ui.dp(getContext(), on ? 2 : 1));
-            p.setColor(on ? Ui.GREEN : 0xFFE2E6DC);
+            p.setColor(on ? Ui.GREEN : Theme.tint(0xFFE2E6DC));
             c.drawRoundRect(1, 1, w - 1, w - 1, r, r, p);
             p.setStyle(Paint.Style.FILL);
             p.setColor(on ? Ui.GREEN : Ui.INK);

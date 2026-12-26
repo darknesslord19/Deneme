@@ -55,7 +55,7 @@ final class Outline {
         Runnable draw = () -> {
             Bitmap preview = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(preview);
-            c.drawColor(0xFFF1F3EE);
+            c.drawColor(Theme.tint(0xFFF1F3EE));
             c.save();
             c.translate(w / 2f, h / 2f);
             Layer flat = l.copy();

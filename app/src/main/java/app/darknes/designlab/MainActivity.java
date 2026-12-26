@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
     private void splash() {
         LinearLayout v = column();
         v.setGravity(Gravity.CENTER);
-        v.setBackgroundColor(0xFFF0FBEA);
+        v.setBackgroundColor(Theme.tint(0xFFF0FBEA));
         ImageView logo = new ImageView(this);
         logo.setImageResource(R.drawable.ic_launcher);
         v.addView(logo, dp(96), dp(96));
@@ -187,6 +187,7 @@ public class MainActivity extends Activity {
         foot.addView(tabs);
         root.addView(foot);
         setContentView(root);
+        Touch.watch(getWindow());
         refresh();
     }
 
@@ -1031,7 +1032,7 @@ public class MainActivity extends Activity {
         v.setGravity(Gravity.CENTER_HORIZONTAL);
         ImageView i = icon(icon);
         i.setPadding(dp(13), dp(13), dp(13), dp(13));
-        i.setBackground(round(0xFFE6E9DF, 18));
+        i.setBackground(round(Theme.tint(0xFFE6E9DF), 18));
         v.addView(i, dp(50), dp(50));
         TextView t = text(label, 11);
         t.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.TOP);
@@ -2470,7 +2471,7 @@ public class MainActivity extends Activity {
 
     private GradientDrawable outline(int color, int radius) {
         GradientDrawable g = round(color, radius);
-        g.setStroke(dp(1), 0xFFC3C9BC);
+        g.setStroke(dp(1), Theme.tint(0xFFC3C9BC));
         return g;
     }
 
@@ -2491,7 +2492,7 @@ public class MainActivity extends Activity {
     private ImageView circle(String name, View.OnClickListener l) {
         ImageView i = icon(name);
         i.setPadding(dp(10), dp(10), dp(10), dp(10));
-        i.setBackground(outline(0xFFE4E8DE, 24));
+        i.setBackground(outline(Theme.tint(0xFFE4E8DE), 24));
         i.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
         lp.setMargins(dp(3), 0, dp(3), 0);

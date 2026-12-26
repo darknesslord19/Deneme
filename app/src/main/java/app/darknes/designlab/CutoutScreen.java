@@ -146,7 +146,7 @@ final class CutoutScreen {
         Runnable mark = () -> {
             for (int i = 0; i < dots.length; i++) {
                 GradientDrawable g = Ui.round(a, i == 0 ? 0xFFDDDDDD : BACKS[i], 12);
-                g.setStroke(s.dp(i == back ? 3 : 1), i == back ? TextUi.DEEP : 0xFFC3C9BC);
+                g.setStroke(s.dp(i == back ? 3 : 1), i == back ? TextUi.DEEP : Theme.tint(0xFFC3C9BC));
                 dots[i].setBackground(g);
             }
         };

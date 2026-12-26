@@ -151,6 +151,7 @@ final class CropScreen {
         whole();
         fill();
         dialog.setContentView(root);
+        Touch.watch(dialog.getWindow());
         dialog.show();
         Window w = dialog.getWindow();
         w.setStatusBarColor(TextUi.GROUND);
@@ -210,7 +211,7 @@ final class CropScreen {
                 FrameLayout frame = new FrameLayout(a);
                 View drawing = new View(a);
                 GradientDrawable box = Ui.round(a, 0, 1);
-                box.setStroke(dp(1.5f), 0xFF3B423D);
+                box.setStroke(dp(1.5f), Theme.tint(0xFF3B423D));
                 drawing.setBackground(box);
                 float of = RATIOS[i];
                 frame.addView(drawing, new FrameLayout.LayoutParams(dp(of >= 1 ? 27 : 27 * of), dp(of >= 1 ? 27 / of : 27), Gravity.CENTER));

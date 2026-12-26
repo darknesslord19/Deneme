@@ -103,7 +103,7 @@ final class CollageScreen {
             View tile = new View(a) {
                 @Override protected void onDraw(Canvas c) {
                     Paint p = new Paint();
-                    p.setColor(layout == k ? Ui.GREEN : 0xFF40473B);
+                    p.setColor(layout == k ? Ui.GREEN : Theme.tint(0xFF40473B));
                     for (float[] r : layouts.get(k))
                         c.drawRect(r[0] * getWidth() + 2, r[1] * getHeight() + 2, r[2] * getWidth() - 2, r[3] * getHeight() - 2, p);
                 }

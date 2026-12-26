@@ -120,6 +120,7 @@ final class Screen {
         root.addView(sv, -1, dp(250));
         bottom = sv;
         dialog.setContentView(root);
+        Touch.watch(dialog.getWindow());
     }
 
     void show() {
@@ -152,7 +153,7 @@ final class Screen {
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(16), dp(10), dp(16), dp(10));
         GradientDrawable g = round(on ? MainActivity.GREEN : MainActivity.BG, 24);
-        if (!on) g.setStroke(dp(1), 0xFFC3C9BC);
+        if (!on) g.setStroke(dp(1), Theme.tint(0xFFC3C9BC));
         t.setBackground(g);
         if (on) t.setTextColor(Color.WHITE);
         t.setOnClickListener(v -> action.run());

@@ -24,7 +24,7 @@ final class ShapeSheet {
                 Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
                 float w = getWidth() * share / Math.max(1, aspect), h = getHeight() * share * Math.min(1, aspect);
                 c.translate(getWidth() / 2f, getHeight() / 2f);
-                p.setColor(0x333F6B3A);                       // soft shadow below
+                p.setColor(Theme.tint(0x333F6B3A));                       // soft shadow below
                 c.save();
                 c.translate(0, Ui.dp(a, 2));
                 c.drawPath(Render.path(kind, w, h, 0), p);
@@ -102,7 +102,7 @@ final class ShapeSheet {
         v.setBackground(Ui.sheet(a, false));
         v.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 14));
         View handle = new View(a);
-        handle.setBackground(Ui.round(a, 0xFF44483F, 3));
+        handle.setBackground(Ui.round(a, Theme.tint(0xFF44483F), 3));
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 4));
         hp.gravity = Gravity.CENTER_HORIZONTAL;
         hp.setMargins(0, 0, 0, Ui.dp(a, 16));
@@ -169,6 +169,7 @@ final class ShapeSheet {
         v.addView(sv, sp);
         fill.accept(Math.min(last, names.size() - 1));
         d.setContentView(v);
+        Touch.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);

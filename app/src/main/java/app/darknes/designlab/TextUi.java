@@ -314,6 +314,7 @@ final class TextUi {
         }
         root.addView(sheet);
         d.setContentView(root);
+        Touch.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setStatusBarColor(GROUND);
@@ -372,9 +373,9 @@ final class TextUi {
         card.setBackground(Ui.round(a, INK, 22));
         card.setPadding(dp(a, 14), dp(a, 8), dp(a, 14), dp(a, 8));
         String sample = l.text.split("\n", -1)[0];
-        TextView big = label(a, sample.length() > 40 ? sample.substring(0, 40) : sample, 34, 0xFFF4F7F0, false);
-        TextView glyphs = label(a, "ABCÇĞİÖŞÜ abcçğıöşü 0123", 14, 0xFFC9D6C4, false);
-        TextView which = label(a, "", 12, 0xFFA9B8A5, false);
+        TextView big = label(a, sample.length() > 40 ? sample.substring(0, 40) : sample, 34, Theme.tint(0xFFF4F7F0), false);
+        TextView glyphs = label(a, "ABCÇĞİÖŞÜ abcçğıöşü 0123", 14, Theme.tint(0xFFC9D6C4), false);
+        TextView which = label(a, "", 12, Theme.tint(0xFFA9B8A5), false);
         for (TextView t : new TextView[]{big, glyphs, which}) {
             t.setGravity(Gravity.CENTER);
             t.setSingleLine();
@@ -521,6 +522,7 @@ final class TextUi {
         }), at(a, -2, 46, 0, 10, 0));
         root.addView(foot, at(a, -1, -2, 0, 0, 6));
         d.setContentView(root);
+        Touch.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setStatusBarColor(PAPER);

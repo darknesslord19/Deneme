@@ -64,7 +64,7 @@ final class EmojiSheet {
         v.setBackground(Ui.sheet(a, false));
         v.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 8));
         View handle = new View(a);
-        handle.setBackground(Ui.round(a, 0xFF44483F, 3));
+        handle.setBackground(Ui.round(a, Theme.tint(0xFF44483F), 3));
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(Ui.dp(a, 34), Ui.dp(a, 4));
         hp.gravity = Gravity.CENTER_HORIZONTAL;
         hp.bottomMargin = Ui.dp(a, 14);
@@ -111,6 +111,7 @@ final class EmojiSheet {
         v.addView(hs);
         v.addView(sv, -1, (int) (a.getResources().getDisplayMetrics().heightPixels * .45f));
         d.setContentView(v);
+        Touch.watch(d.getWindow());
         d.show();
         Window w = d.getWindow();
         w.setBackgroundDrawableResource(android.R.color.transparent);

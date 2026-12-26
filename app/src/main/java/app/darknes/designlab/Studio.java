@@ -433,7 +433,7 @@ final class Studio {
                     0xFF000000, (255 - o[2] * 255 / 100) << 24, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, bw, bh, fade);
             Canvas out = new Canvas(shown);
-            out.drawColor(0xFFF1F3EE);
+            out.drawColor(Theme.tint(0xFFF1F3EE));
             Paint dark = new Paint(Paint.FILTER_BITMAP_FLAG);
             dark.setAlpha(o[0] * 255 / 100);
             out.drawBitmap(shade, 0, 0, dark);
