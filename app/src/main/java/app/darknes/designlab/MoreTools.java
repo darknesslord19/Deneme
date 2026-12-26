@@ -12,11 +12,17 @@ final class MoreTools {
 
     /** One screen for every brush: the mode decides what a stroke does. */
     static void brush(MainActivity a, Layer l, String icon, String title, String[] modes) {
+        brush(a, l, icon, title, modes, false);
+    }
+
+    /** With hidden set, the picture starts fully covered and is painted back. */
+    static void brush(MainActivity a, Layer l, String icon, String title, String[] modes, boolean hidden) {
         Screen s = new Screen(a, icon, title);
         Bitmap work = Fx.fitInside(l.image, 1400).copy(Bitmap.Config.ARGB_8888, true);
         work.setHasAlpha(true);
         Bitmap original = work.copy(Bitmap.Config.ARGB_8888, false);
         Bitmap soft = Fx.blur(original, 40);
+        if (hidden) work.eraseColor(0);
         int[] size = {50}, mode = {0};
         BoardView v = new BoardView(a, work);
         v.zoomable = true;

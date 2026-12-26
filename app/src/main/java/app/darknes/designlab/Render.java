@@ -460,13 +460,34 @@ final class Render {
     }
 
     /** size = the longer side of the result. */
+    /** All layers in order; those clipped to the one below are painted only over it. */
+    static void layers(Canvas c, java.util.List<Layer> all, float scale) {
+        for (int i = 0; i < all.size(); ) {
+            Layer base = all.get(i);
+            int end = i + 1;
+            while (end < all.size() && all.get(end).clip) end++;
+            if (end == i + 1) layer(c, base, scale);
+            else if (base.visible) {
+                c.saveLayer(null, null);
+                layer(c, base, scale);
+                Paint inside = new Paint();
+                inside.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP));
+                c.saveLayer(null, inside);
+                for (int j = i + 1; j < end; j++) layer(c, all.get(j), scale);
+                c.restore();
+                c.restore();
+            }
+            i = end;
+        }
+    }
+
     static Bitmap bitmap(Page page, int size) {
         float k = size / (float) Math.max(page.w, page.h);
         Bitmap b = Bitmap.createBitmap(Math.max(1, Math.round(page.w * k)), Math.max(1, Math.round(page.h * k)), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         c.scale(k, k);
         background(c, page.bg, page.w, page.h);
-        for (Layer l : page.layers) layer(c, l, k);
+        layers(c, page.layers, k);
         return b;
     }
 }

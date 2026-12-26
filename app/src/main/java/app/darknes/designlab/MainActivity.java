@@ -29,11 +29,11 @@ public class MainActivity extends Activity {
     static final int[][] GRADIENTS = {{0xFF222222, 0xFFEEEEEE}, {0xFFC2255C, 0xFF3B1E6E}, {0xFFFFA000, 0xFFFFD43B},
             {0xFF33E89E, 0xFF0F3443}, {0xFFD4FC50, 0xFF2BB673}, {0xFF98D847, 0xFF0E8C80}, {0xFF9E9E9E, 0xFF339AF0}};
 
-    private final ArrayList<Page> pages = new ArrayList<>();
-    private Page page;
-    private Layer clipboard;
-    private EditorView editor;
-    private LinearLayout panel, tools, tabs, side, layerButtons;
+    final ArrayList<Page> pages = new ArrayList<>();
+    Page page;
+    Layer clipboard;
+    EditorView editor;
+    LinearLayout panel, tools, tabs, side, layerButtons;
     private View titlePill;
     private View toolScroll;
     private FrameLayout stage;
@@ -1089,7 +1089,7 @@ public class MainActivity extends Activity {
         tools.addView(v, dp(68), -2);
     }
 
-    private void redraw() {
+    void redraw() {
         editor.invalidate();
         undo.setAlpha(page.canUndo() ? 1 : .3f);
         redo.setAlpha(page.canRedo() ? 1 : .3f);
@@ -1104,13 +1104,13 @@ public class MainActivity extends Activity {
         } else super.onBackPressed();
     }
 
-    private void drop() {
+    void drop() {
         editor.selected = null;
         panel.removeAllViews();
         refresh();
     }
 
-    private void insert(Layer l) {
+    void insert(Layer l) {
         page.snapshot();
         if (l.cx == 540 && l.cy == 540) { l.cx = page.w / 2f; l.cy = page.h / 2f; }
         page.layers.add(l);
@@ -1216,7 +1216,7 @@ public class MainActivity extends Activity {
         slider("Opaklık", 0, 100, l.opacity, v -> l.opacity = v);
     }
 
-    private void shapePanel() {
+    void shapePanel() {
         Layer l = editor.selected;
         LinearLayout body = open("Shapes");
         if (l.image == null && !l.shape.equals("text") && !l.shape.equals("letter") && !l.shape.equals("icon")) body.addView(shapePicker(l));
@@ -1382,14 +1382,14 @@ public class MainActivity extends Activity {
 
     // ---------- layers and canvases ----------
 
-    private void toggleSide(String mode) {
+    void toggleSide(String mode) {
         boolean close = side.getVisibility() == View.VISIBLE && mode.equals(sideMode);
         sideMode = mode;
         side.setVisibility(close ? View.GONE : View.VISIBLE);
         if (!close) fillSide();
     }
 
-    private void fillSide() {
+    void fillSide() {
         side.removeAllViews();
         boolean layers = sideMode.equals("layers");
         LinearLayout head = row();
@@ -1443,7 +1443,7 @@ public class MainActivity extends Activity {
                 r.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
                 r.addView(Ui.round(this, l.visible ? "eye" : "eyeoff", 26, Color.TRANSPARENT,
                         v -> { page.snapshot(); l.visible = !l.visible; redraw(); }));
-                r.addView(Ui.round(this, "more", 26, Color.TRANSPARENT, v -> layerMenu(v, l)));
+                r.addView(Ui.round(this, "more", 26, Color.TRANSPARENT, v -> LayerSheet.show(this, l)));
                 r.setOnClickListener(v -> { editor.selected = l; panel.removeAllViews(); refresh(); });
             }
             LinearLayout back = card(side, false);
@@ -1461,10 +1461,11 @@ public class MainActivity extends Activity {
             bottom.addView(Ui.round(this, "plus", 38, Ui.CHIP, v -> pick()));
             bottom.addView(Ui.round(this, "merge", 38, Ui.CHIP, v -> flatten()));
             bottom.addView(Ui.round(this, "trash", 38, Ui.CHIP, v -> remove()));
+            if (clipboard != null) bottom.addView(Ui.round(this, "paste", 38, Ui.ACCENT, v -> { insert(clipboard.copy()); redraw(); }));
             bottom.setPadding(0, dp(10), 0, dp(2));
             for (int i = 0; i < bottom.getChildCount(); i++) {
                 LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) bottom.getChildAt(i).getLayoutParams();
-                p.setMargins(dp(7), 0, dp(7), 0);
+                p.setMargins(dp(clipboard == null ? 7 : 3), 0, dp(clipboard == null ? 7 : 3), 0);
             }
             side.addView(bottom);
         } else {
@@ -1532,6 +1533,17 @@ public class MainActivity extends Activity {
             buttons.addView(slot, new LinearLayout.LayoutParams(0, -2, 1));
         }
         c.addView(buttons);
+        if (clipboard != null) {
+            TextView paste = text("Buraya yapıştır", 12);
+            paste.setGravity(Gravity.CENTER);
+            paste.setTextColor(Color.WHITE);
+            paste.setBackground(round(GREEN, 14));
+            paste.setPadding(0, dp(8), 0, dp(8));
+            paste.setOnClickListener(v -> { show(p); insert(clipboard.copy()); redraw(); });
+            LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(-1, -2);
+            under.topMargin = dp(6);
+            c.addView(paste, under);
+        }
         c.setOnClickListener(v -> show(p));
     }
 
@@ -1557,7 +1569,8 @@ public class MainActivity extends Activity {
     }
 
     /** What a layer is called in the list: its words, or its kind and number. */
-    private String layerName(Layer l) {
+    String layerName(Layer l) {
+        if (!l.name.isEmpty()) return l.name;
         if (l.image == null && l.shape.equals("text")) {
             String words = l.text.replace('\n', ' ').trim();
             return words.isEmpty() ? T.t("Text") : words;
@@ -1571,7 +1584,7 @@ public class MainActivity extends Activity {
     }
 
     /** The layer alone, filling a small checkered square; lettering shows as a T. */
-    private ImageView layerThumb(Layer l) {
+    ImageView layerThumb(Layer l) {
         ImageView v;
         if (l.image == null && l.shape.equals("text")) {
             v = icon("text");
@@ -1681,17 +1694,6 @@ public class MainActivity extends Activity {
         grip.setOnTouchListener(touch);
     }
 
-    private void layerMenu(View anchor, Layer l) {
-        Dress.Menu m = new Dress.Menu(this);
-        int at = page.layers.indexOf(l);
-        m.add("Duplicate", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
-        if (at < page.layers.size() - 1) m.add("Move up", () -> { page.snapshot(); java.util.Collections.swap(page.layers, at, at + 1); redraw(); });
-        if (at > 0) m.add("Move down", () -> { page.snapshot(); java.util.Collections.swap(page.layers, at, at - 1); redraw(); });
-        m.add(l.locked ? "Unlock" : "Lock", () -> { l.locked = !l.locked; redraw(); });
-        m.add("Delete", () -> { page.snapshot(); page.layers.remove(l); drop(); });
-        m.show(anchor);
-    }
-
     /** Paints the canvas in the theme's own paper; it then follows the theme when that changes. */
     private void themePaper() {
         page.snapshot();
@@ -1719,7 +1721,7 @@ public class MainActivity extends Activity {
         return r;
     }
 
-    private ImageView thumb(Page p) {
+    ImageView thumb(Page p) {
         ImageView v = new ImageView(this);
         v.setImageBitmap(Render.bitmap(p, 160));
         return v;
@@ -1815,7 +1817,7 @@ public class MainActivity extends Activity {
         toast("New canvas");
     }
 
-    private void show(Page p) {
+    void show(Page p) {
         page = p;
         editor.page = p;
         drop();
@@ -2650,7 +2652,7 @@ public class MainActivity extends Activity {
 
     // ---------- text, stickers, shared by the tool screens ----------
 
-    private void editText(Layer old) {
+    void editText(Layer old) {
         TextUi.editor(this, old, t -> {
             if (old == null) { addText(t); return; }
             page.snapshot();
@@ -2934,7 +2936,7 @@ public class MainActivity extends Activity {
     }
 
     /** Movement of the chosen layer (and of its group), with a small live preview. */
-    private void animPanel(Layer l) {
+    void animPanel(Layer l) {
         LinearLayout body = open("Canlandır");
         java.util.ArrayList<Layer> moving = new java.util.ArrayList<>();
         for (Layer o : page.layers) if (o == l || (l.group > 0 && o.group == l.group)) moving.add(o);
@@ -3062,7 +3064,7 @@ public class MainActivity extends Activity {
         redraw();
     }
 
-    private void rasterize(Layer l) {
+    void rasterize(Layer l) {
         Layer copy = l.copy();
         int pad = l.strokeWidth + l.depth + 4;
         Bitmap b = Bitmap.createBitmap((int) l.w + pad * 2, (int) l.h + pad * 2, Bitmap.Config.ARGB_8888);
@@ -3260,7 +3262,7 @@ public class MainActivity extends Activity {
         slider("Light angle", 0, 360, l.light, v -> l.light = v);
     }
 
-    private void blendDialog(Layer l) {
+    void blendDialog(Layer l) {
         String[] names = {"Normal", "Multiply", "Screen", "Overlay", "Darken", "Lighten", "Color Dodge", "Color Burn",
                 "Hard Light", "Soft Light", "Difference", "Exclusion", "Hue", "Saturation", "Color", "Luminosity"};
         new Ask(this).setTitle("Karışım Modu").setItems(T.all(names), (d, i) -> {
@@ -3289,7 +3291,7 @@ public class MainActivity extends Activity {
 
     private Layer target;
 
-    private void pickReplace(Layer l) {
+    void pickReplace(Layer l) {
         if (!l.device.isEmpty()) { pickScreens(l); return; }
         target = l;
         gallery(2);

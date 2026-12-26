@@ -4,6 +4,8 @@ import android.graphics.Bitmap;
 
 final class Layer {
     String shape = "square";
+    String name = "";                   // given by the user; empty: "Resim N"
+    boolean clip = false;               // shows only where the layer below has paint
     String device = "";                 // a device frame from Mockup, with its own screen picture
     Bitmap screen;
     float screenZoom = 1, screenX = 0, screenY = 0;   // offset as a share of the screen
@@ -63,7 +65,7 @@ final class Layer {
         l.blend = blend; l.inner = inner; l.bevel = bevel; l.light = light;
         l.justify = justify; l.vertical = vertical; l.underline = underline; l.keyX = keyX; l.keyY = keyY; l.skewY = skewY; l.rotX = rotX; l.rotY = rotY;
         l.soft = soft; l.drop3d = drop3d; l.drop3dAngle = drop3dAngle; l.back = back; l.backRound = backRound; l.mirrorGap = mirrorGap; l.mirrorAlpha = mirrorAlpha; l.mirrorLength = mirrorLength;
-        l.side = side;
+        l.side = side; l.name = name; l.clip = clip;
         return l;
     }
 }

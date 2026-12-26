@@ -46,7 +46,7 @@ final class EditorView extends View {
         if (page.bg == null) checker(c, wide, tall);
         c.scale(scale, scale);
         Render.background(c, page.bg, page.w, page.h);
-        for (Layer l : page.layers) Render.layer(c, l, scale);
+        Render.layers(c, page.layers, scale);
         c.restore();
         if (grid) SmartGrid.overlay(c, left, top, scale, page.w, page.h, d);
         if (multi != null) {
