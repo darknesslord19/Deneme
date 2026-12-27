@@ -176,11 +176,13 @@ public class MainActivity extends Activity {
         stage.addView(editor, -1, -1);
         applyGraphics();
         side = column();
-        side.setBackground(round(BAR, 24));
-        side.setPadding(dp(6), dp(6), dp(6), dp(6));
+        GradientDrawable drawer = round(BAR, 0);             // flush with the edge: nothing shows beside it
+        drawer.setCornerRadii(new float[]{0, 0, dp(24), dp(24), dp(24), dp(24), 0, 0});
+        side.setBackground(drawer);
+        side.setPadding(dp(9), dp(6), dp(6), dp(6));
         side.setVisibility(View.GONE);
-        FrameLayout.LayoutParams sideAt = new FrameLayout.LayoutParams(dp(224), -1, Gravity.START);
-        sideAt.setMargins(dp(6), dp(12), 0, dp(12));
+        FrameLayout.LayoutParams sideAt = new FrameLayout.LayoutParams(dp(230), -1, Gravity.START);
+        sideAt.setMargins(0, dp(12), 0, dp(12));
         stage.addView(side, sideAt);
         buildQuick();
         gridBar = row();
@@ -1619,12 +1621,34 @@ public class MainActivity extends Activity {
 
     /** A thumbnail cut to its rounded corners, with the frame drawn over the picture so nothing sticks out. */
     private void framed(ImageView v, GradientDrawable ground, int radius) {
-        v.setBackground(ground != null ? ground : round(CHECK, radius));
+        v.setBackground(ground != null ? ground : checker(dp(radius), dp(5)));
         v.setClipToOutline(true);
         if (ground == null) v.setScaleType(ImageView.ScaleType.CENTER_CROP);
         GradientDrawable edge = round(android.graphics.Color.TRANSPARENT, radius);
         edge.setStroke(dp(1), Theme.tint(0xFFC3C9BC));
         v.setForeground(edge);
+    }
+
+    /** The squares that stand for "nothing here", with rounded corners. */
+    private static android.graphics.drawable.Drawable checker(float radius, int cell) {
+        Bitmap two = Bitmap.createBitmap(cell * 2, cell * 2, Bitmap.Config.ARGB_8888);
+        two.eraseColor(0xFFFFFFFF);
+        Canvas c = new Canvas(two);
+        Paint grey = new Paint();
+        grey.setColor(CHECK);
+        c.drawRect(cell, 0, cell * 2, cell, grey);
+        c.drawRect(0, cell, cell, cell * 2, grey);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new android.graphics.BitmapShader(two, android.graphics.Shader.TileMode.REPEAT, android.graphics.Shader.TileMode.REPEAT));
+        return new android.graphics.drawable.Drawable() {
+            @Override public void draw(Canvas canvas) {
+                canvas.drawRoundRect(new android.graphics.RectF(getBounds()), radius, radius, p);
+            }
+            @Override public void getOutline(android.graphics.Outline outline) { outline.setRoundRect(getBounds(), radius); }
+            @Override public void setAlpha(int alpha) { p.setAlpha(alpha); }
+            @Override public void setColorFilter(android.graphics.ColorFilter filter) { p.setColorFilter(filter); }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
     }
 
     private TextView line(String words, int size, boolean bold) {
