@@ -1462,7 +1462,9 @@ public class MainActivity extends Activity {
             String kind = T.t(floor(page) > 0 ? "Görsel" : page.bg == null ? "Transparent" : page.bg.length > 1 ? "Gradient" : "Colour");
             back.addView(text(" Zemin\n " + kind, 11), new LinearLayout.LayoutParams(0, -2, 1));
             back.addView(Ui.round(this, "layers", 30, Ui.CHIP, v -> groundToLayer()));
-            back.addView(Ui.round(this, "more", 30, Ui.CHIP, this::backMenu));
+            View dots = Ui.round(this, "more", 30, Ui.CHIP, this::backMenu);
+            ((LinearLayout.LayoutParams) dots.getLayoutParams()).leftMargin = dp(10);
+            back.addView(dots);
             LinearLayout bottom = row();
             bottom.setGravity(Gravity.CENTER);
             bottom.addView(Ui.round(this, "plus", 38, Ui.CHIP, v -> pick()));
@@ -1827,7 +1829,7 @@ public class MainActivity extends Activity {
         m.add("Colour", this::colourGround);
         m.add("Theme colour", this::themePaper);
         m.add("Transparent", this::clearGround);
-        m.show(anchor);
+        m.upward().show(anchor);
     }
 
     private LinearLayout card(LinearLayout list, boolean active) {

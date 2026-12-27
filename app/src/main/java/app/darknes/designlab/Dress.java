@@ -217,11 +217,12 @@ final class Dress {
         }
     }
 
-    /** A short menu that drops from a button. */
+    /** A short menu at a button: above it when there is no room below (or always, when asked), as wide as its words. */
     static final class Menu {
         private final Context c;
         private final LinearLayout list;
         private final PopupWindow window;
+        private boolean upward;
 
         Menu(Context context) {
             c = context;
@@ -229,7 +230,7 @@ final class Dress {
             list.setPadding(Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6));
             ScrollView scroll = new ScrollView(c);
             scroll.addView(list);
-            window = new PopupWindow(scroll, Ui.dp(c, 250), -2, true);
+            window = new PopupWindow(scroll, -2, -2, true);
             window.setBackgroundDrawable(Ui.border(c, ground(), 22));
             window.setElevation(Ui.dp(c, 8));
         }
@@ -238,16 +239,35 @@ final class Dress {
             TextView t = Ui.text(c, T.t(name), 15);
             t.setTextColor(Ui.INK);
             t.setGravity(Gravity.CENTER_VERTICAL);
-            t.setMinHeight(Ui.dp(c, 46));
+            t.setMinHeight(Ui.dp(c, 44));
+            t.setSingleLine();
             t.setPadding(Ui.dp(c, 16), Ui.dp(c, 8), Ui.dp(c, 16), Ui.dp(c, 8));
             t.setCompoundDrawablePadding(Ui.dp(c, 14));
-            t.setCompoundDrawablesRelative(glyph(c, iconFor(name, "circle-small"), Ui.GREEN, 20), null, null, null);
+            String mark = name.equals("Görseller") ? "image-multiple-outline" : name.equals("Kamera") ? "camera-outline" : iconFor(name, "circle-small");
+            t.setCompoundDrawablesRelative(glyph(c, mark, Ui.GREEN, 20), null, null, null);
             t.setOnClickListener(v -> { window.dismiss(); action.run(); });
             Press.press(t, 16);
             list.addView(t, -1, -2);
             return this;
         }
 
-        void show(View anchor) { window.showAsDropDown(anchor); }
+        Menu upward() { upward = true; return this; }
+
+        void show(View anchor) {
+            int any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+            list.measure(any, any);
+            int wide = Math.max(Ui.dp(c, 160), Math.min(Ui.dp(c, 250), list.getMeasuredWidth())), tall = list.getMeasuredHeight();
+            android.graphics.Rect screen = new android.graphics.Rect();
+            anchor.getWindowVisibleDisplayFrame(screen);
+            int[] at = new int[2];
+            anchor.getLocationOnScreen(at);
+            int above = at[1] - screen.top - Ui.dp(c, 8), below = screen.bottom - at[1] - anchor.getHeight() - Ui.dp(c, 8);
+            boolean up = upward || tall > below && above > below;
+            int high = Math.min(tall, up ? above : below);
+            window.setWidth(wide);
+            window.setHeight(high);
+            int left = Math.max(screen.left + Ui.dp(c, 8), Math.min(at[0] + anchor.getWidth() - wide, screen.right - wide - Ui.dp(c, 8)));
+            window.showAtLocation(anchor, Gravity.NO_GRAVITY, left, up ? at[1] - high - Ui.dp(c, 4) : at[1] + anchor.getHeight() + Ui.dp(c, 4));
+        }
     }
 }
