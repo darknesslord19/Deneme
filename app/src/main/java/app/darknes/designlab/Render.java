@@ -152,20 +152,20 @@ final class Render {
         float widest = 0;
         org.json.JSONObject own = Spans.of(l);
         boolean apart = pieces != null || own.length() > 0 || l.wave != 0 || l.tilt != 0;
-        int from = 0;
+        int before = 0;
         for (int i = 0; i < lines.length; i++) {
             wide[i] = left.measureText(lines[i]) + l.track * Math.max(0, lines[i].codePointCount(0, lines[i].length()) - 1);
             if (own.length() > 0)                        // letters with their own size or font
                 for (int k = 0; k < lines[i].length(); ) {
                     int n = Character.charCount(lines[i].codePointAt(k));
-                    org.json.JSONObject one = Spans.at(own, from + k);
+                    org.json.JSONObject one = Spans.at(own, before + k);
                     if (one != null) {
                         String ch = lines[i].substring(k, k + n);
                         wide[i] += letterPaint(left, l, one).measureText(ch) * one.optInt("s", 100) / 100f - left.measureText(ch);
                     }
                     k += n;
                 }
-            from += lines[i].length() + 1;
+            before += lines[i].length() + 1;
             widest = Math.max(widest, wide[i]);
         }
         for (int i = 0; i < lines.length; i++) {
