@@ -95,7 +95,7 @@ final class EditorView extends View {
             under = null;
             for (int i = page.layers.size() - 1; i >= 0 && under == null; i--) {
                 Layer l = page.layers.get(i);
-                if (l.visible && hit(l, x, y)) under = l;
+                if (l.visible && !l.backdrop && hit(l, x, y)) under = l;
             }
             from.clear();
             for (Layer l : multi) from.put(l, new float[]{l.cx, l.cy});
@@ -198,7 +198,7 @@ final class EditorView extends View {
                     Layer found = null;
                     for (int i = page.layers.size() - 1; i >= 0 && found == null; i--) {
                         Layer l = page.layers.get(i);
-                        if (l.visible && hit(l, x, y)) found = l;
+                        if (l.visible && !l.backdrop && hit(l, x, y)) found = l;
                     }
                     under = found;
                     if (selected == null || !hit(selected, x, y) || !selected.visible || selected.locked) {

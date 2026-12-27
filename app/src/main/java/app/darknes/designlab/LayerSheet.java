@@ -189,8 +189,8 @@ final class LayerSheet {
         int at = page.layers.indexOf(l), last = page.layers.size() - 1;
         return new View[]{tool("arrange-bring-to-front", "En öne", at < last, () -> to(last)),
                 tool("chevron-up", "Bir üste", at < last, () -> to(at + 1)),
-                tool("chevron-down", "Bir alta", at > 0, () -> to(at - 1)),
-                tool("arrange-send-to-back", "En arkaya", at > 0, () -> to(0)),
+                tool("chevron-down", "Bir alta", at > MainActivity.floor(page), () -> to(at - 1)),
+                tool("arrange-send-to-back", "En arkaya", at > MainActivity.floor(page), () -> to(0)),
                 tool("folder-plus", "Yeni grup", true, this::newGroup),
                 tool("folder-move", "Gruba taşı", true, this::intoGroup)};
     }
@@ -329,7 +329,7 @@ final class LayerSheet {
     private void to(int place) {
         change(() -> {
             page.layers.remove(l);
-            page.layers.add(Math.max(0, Math.min(page.layers.size(), place)), l);
+            page.layers.add(Math.max(MainActivity.floor(page), Math.min(page.layers.size(), place)), l);
         });
     }
 
@@ -455,7 +455,9 @@ final class LayerSheet {
         l.angle = 0;
         l.clip = false;
         l.locked = true;
+        page.layers.removeIf(o -> o.backdrop && o != l);
         page.layers.remove(l);
+        l.backdrop = true;
         page.layers.add(0, l);
         dialog.dismiss();
         a.drop();

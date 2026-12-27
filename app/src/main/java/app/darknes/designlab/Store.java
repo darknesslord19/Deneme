@@ -73,7 +73,7 @@ final class Store {
                         if (l.image == null) continue;
                     }
                     l.device = x.optString("device");
-                    l.name = x.optString("name"); l.clip = x.optBoolean("clip");
+                    l.name = x.optString("name"); l.clip = x.optBoolean("clip"); l.backdrop = x.optBoolean("backdrop");
                     l.screenZoom = (float) x.optDouble("screenZoom", 1);
                     l.screenX = (float) x.optDouble("screenX", 0);
                     l.screenY = (float) x.optDouble("screenY", 0);
@@ -106,7 +106,7 @@ final class Store {
                 JSONArray layers = new JSONArray();
                 for (Layer l : p.layers) {
                     JSONObject x = new JSONObject();
-                    x.put("name", l.name).put("clip", l.clip).put("shape", l.shape).put("text", l.text).put("font", l.font)
+                    x.put("name", l.name).put("clip", l.clip).put("backdrop", l.backdrop).put("shape", l.shape).put("text", l.text).put("font", l.font)
                             .put("cx", l.cx).put("cy", l.cy).put("w", l.w).put("h", l.h).put("angle", l.angle)
                             .put("radius", l.radius).put("opacity", l.opacity).put("depth", l.depth)
                             .put("fill", array(l.fill)).put("stroke", array(l.stroke))

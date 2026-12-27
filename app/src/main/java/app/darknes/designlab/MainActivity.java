@@ -394,7 +394,7 @@ public class MainActivity extends Activity {
                     tool("scissors", "Cut", () -> { clipboard = l.copy(); remove(); });
                     tool("canvases", "Duplicate", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
                     tool("front", "To Front", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
-                    tool("back", "To Back", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(0, l); redraw(); });
+                    tool("back", "To Back", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(floor(page), l); redraw(); });
                     tool("merge", "Flatten all", this::flatten);
                     onPicture(l, "watermark", "Watermark", x -> MoreTools.watermark(this, x));
                     onPicture(l, "trace", "Image Trace", x -> MoreTools.adjust(this, x, "trace", "Image Trace", "Colour levels", 2, 8, 4, Fx::trace));
@@ -425,10 +425,11 @@ public class MainActivity extends Activity {
             tool("play", "GIF Studio", () -> MotionScreen.open(this));
             tool("magic", "AI Design", () -> AiScreen.open(this));
         } else if (tab.equals("image")) {
-            tool("palette", "Color", this::backgroundPanel);
+            tool("image", "Görseller", () -> Pack.backgrounds(this));
+            tool("palette", "Color", this::colourGround);
             tool("gradient", "Silk", () -> SilkScreen.open(this));
             tool("palette", "Theme colour", this::themePaper);
-            tool("opacity", "Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
+            tool("opacity", "Transparent", this::clearGround);
             tool("image", "From Gallery", this::pick);
             tool("share", "Sosyal şablon", () -> Social.open(this));
             tool("grid", "Collage", () -> CollageScreen.open(this));
@@ -481,7 +482,7 @@ public class MainActivity extends Activity {
         tool("multi", "Daha fazla seç", () -> startMulti(l));
         tool("magic", "AI Prompt", () -> AiScreen.open(this));
         tool("front", "Öne getir", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
-        tool("back", "Arkaya gönder", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(0, l); redraw(); });
+        tool("back", "Arkaya gönder", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(floor(page), l); redraw(); });
         tool("position", "Konum", () -> stepPanel(l));
         tool("align", "Göreli konum", () -> alignPanel(l));
         tool("size", "Boyut", () -> sizePanel(l));
@@ -1090,6 +1091,7 @@ public class MainActivity extends Activity {
     }
 
     void redraw() {
+        coverBackdrop(page);
         editor.invalidate();
         undo.setAlpha(page.canUndo() ? 1 : .3f);
         redo.setAlpha(page.canRedo() ? 1 : .3f);
@@ -1129,7 +1131,7 @@ public class MainActivity extends Activity {
     // ---------- panels ----------
 
     /** Opens an empty panel. One snapshot covers all changes made in it, so ✕ takes them back. */
-    private LinearLayout open(String title) {
+    LinearLayout open(String title) {
         stickers = false;
         panel.removeAllViews();
         page.snapshot();
@@ -1277,7 +1279,7 @@ public class MainActivity extends Activity {
         l.h = page.h;
         l.cx = page.w / 2f;
         l.cy = page.h / 2f;
-        page.layers.add(0, l);
+        page.layers.add(floor(page), l);
         drop();
     }
 
@@ -1419,7 +1421,7 @@ public class MainActivity extends Activity {
             box.addView(Ui.slider(this, "Opacity", 0, 100, sel.opacity, v -> { sel.opacity = v; editor.invalidate(); }));
             side.addView(box);
         }
-        TextView count = text(layers ? "Katmanlar  " + page.layers.size() : "Tuvaller  " + pages.size(), 14);
+        TextView count = text(layers ? "Katmanlar  " + (page.layers.size() - floor(page)) : "Tuvaller  " + pages.size(), 14);
         count.setPadding(dp(6), dp(8), 0, dp(2));
         side.addView(count);
         ScrollView sv = new ScrollView(this);
@@ -1430,6 +1432,7 @@ public class MainActivity extends Activity {
             if (page.layers.isEmpty()) list.addView(text("No layers yet", 13));
             for (int i = page.layers.size() - 1; i >= 0; i--) {
                 Layer l = page.layers.get(i);
+                if (l.backdrop) continue;
                 LinearLayout r = card(list, l == sel);
                 ImageView grip = icon("drag");
                 grip.setPadding(0, dp(12), 0, dp(12));
@@ -1449,12 +1452,16 @@ public class MainActivity extends Activity {
             LinearLayout back = card(side, false);
             Page plain = new Page();
             plain.bg = page.bg;
+            plain.w = page.w;
+            plain.h = page.h;
+            if (floor(page) > 0) plain.layers.add(page.layers.get(0));
             ImageView ground = thumb(plain);
             ground.setBackground(outline(page.bg == null ? CHECK : BG, 8));
             ground.setPadding(dp(2), dp(2), dp(2), dp(2));
             back.addView(ground, dp(42), dp(42));
-            String kind = T.t(page.bg == null ? "Transparent" : page.bg.length > 1 ? "Gradient" : "Colour");
+            String kind = T.t(floor(page) > 0 ? "Görsel" : page.bg == null ? "Transparent" : page.bg.length > 1 ? "Gradient" : "Colour");
             back.addView(text(" Zemin\n " + kind, 11), new LinearLayout.LayoutParams(0, -2, 1));
+            back.addView(Ui.round(this, "layers", 30, Ui.CHIP, v -> groundToLayer()));
             back.addView(Ui.round(this, "more", 30, Ui.CHIP, this::backMenu));
             LinearLayout bottom = row();
             bottom.setGravity(Gravity.CENTER);
@@ -1577,6 +1584,7 @@ public class MainActivity extends Activity {
         }
         int n = 0;
         for (Layer other : page.layers) {
+            if (other.backdrop) continue;
             if ((other.image != null) == (l.image != null) && (l.image != null || !other.shape.equals("text"))) n++;
             if (other == l) break;
         }
@@ -1684,7 +1692,7 @@ public class MainActivity extends Activity {
                 if (action == MotionEvent.ACTION_UP && to[0] != from && page.layers.contains(l)) {
                     page.snapshot();
                     page.layers.remove(l);
-                    page.layers.add(Math.max(0, page.layers.size() - to[0]), l);
+                    page.layers.add(Math.max(floor(page), page.layers.size() - to[0]), l);
                     redraw();
                 }
             }
@@ -1694,19 +1702,131 @@ public class MainActivity extends Activity {
         grip.setOnTouchListener(touch);
     }
 
+    // ---------- a picture as the ground ----------
+
+    /** 1 when the first layer is the background picture, so nothing is moved under it. */
+    static int floor(Page p) { return !p.layers.isEmpty() && p.layers.get(0).backdrop ? 1 : 0; }
+
+    private static void coverBackdrop(Page p) {
+        if (floor(p) == 0) return;
+        Layer l = p.layers.get(0);
+        if (l.image == null) return;
+        float k = Math.max(p.w / (float) l.image.getWidth(), p.h / (float) l.image.getHeight());
+        l.w = l.image.getWidth() * k;
+        l.h = l.image.getHeight() * k;
+        l.cx = p.w / 2f;
+        l.cy = p.h / 2f;
+        l.angle = 0;
+    }
+
+    /** The caller takes the undo snapshot. */
+    void setBackdrop(Bitmap picture) {
+        Layer l = floor(page) > 0 ? page.layers.get(0) : new Layer();
+        if (!l.backdrop) page.layers.add(0, l);
+        l.backdrop = true;
+        l.locked = true;
+        l.visible = true;
+        l.image = picture;
+        redraw();
+    }
+
+    private void dropBackdrop() { if (floor(page) > 0) page.layers.remove(0); }
+
+    private void clearGround() {
+        page.snapshot();
+        dropBackdrop();
+        page.bg = null;
+        redraw();
+    }
+
+    private void colourGround() {
+        if (floor(page) > 0) { page.snapshot(); dropBackdrop(); redraw(); }
+        backgroundPanel();
+    }
+
+    /** The ground becomes an ordinary layer that can be moved and edited. */
+    private void groundToLayer() {
+        if (floor(page) > 0) {
+            page.snapshot();
+            Layer l = page.layers.get(0);
+            l.backdrop = false;
+            l.locked = false;
+        } else if (page.bg != null) {
+            Page only = new Page();
+            only.w = page.w;
+            only.h = page.h;
+            only.bg = page.bg;
+            Layer l = new Layer();
+            l.image = Render.bitmap(only, 2048);
+            l.w = page.w;
+            l.h = page.h;
+            l.cx = page.w / 2f;
+            l.cy = page.h / 2f;
+            page.snapshot();
+            page.layers.add(0, l);
+            page.bg = null;
+        } else {
+            toast("Zemin saydam");
+            return;
+        }
+        toast("Arka plan artık bir katman");
+        redraw();
+    }
+
+    private Uri shot;
+
+    private void camera() {
+        android.content.ContentValues v = new android.content.ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, "cekim-" + System.currentTimeMillis() + ".jpg");
+        v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/DesignLab");
+        try {
+            shot = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            getSharedPreferences("camera", MODE_PRIVATE).edit().putString("shot", String.valueOf(shot)).apply();
+            startActivityForResult(new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, shot), 40);
+        } catch (RuntimeException none) {
+            if (shot != null) getContentResolver().delete(shot, null, null);
+            toast("Kamera açılamadı");
+        }
+    }
+
+    private void taken(boolean kept) {
+        Uri from = shot != null ? shot : Uri.parse(getSharedPreferences("camera", MODE_PRIVATE).getString("shot", ""));
+        shot = null;
+        if (!kept) { getContentResolver().delete(from, null, null); return; }
+        try {
+            Bitmap b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), from), (dec, info, src) -> {
+                dec.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                int big = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                if (big > 2048) dec.setTargetSampleSize((big + 2047) / 2048);
+            });
+            page.snapshot();
+            setBackdrop(b);
+        } catch (Exception e) {
+            toast(T.t("Could not open the picture"));
+        }
+    }
+
     /** Paints the canvas in the theme's own paper; it then follows the theme when that changes. */
     private void themePaper() {
         page.snapshot();
+        dropBackdrop();
         page.bg = new int[]{Theme.paper()};
         redraw();
     }
 
     private void backMenu(View anchor) {
         Dress.Menu m = new Dress.Menu(this);
-        m.add("Photo from gallery", () -> pick());
-        m.add("Colour", this::backgroundPanel);
+        m.add("Photo from gallery", () -> pickPictures(false, got -> {
+            if (got.isEmpty()) return;
+            page.snapshot();
+            setBackdrop(got.get(0));
+        }));
+        m.add("Görseller", () -> Pack.backgrounds(this));
+        m.add("Kamera", this::camera);
+        m.add("Colour", this::colourGround);
         m.add("Theme colour", this::themePaper);
-        m.add("Transparent", () -> { page.snapshot(); page.bg = null; redraw(); });
+        m.add("Transparent", this::clearGround);
         m.show(anchor);
     }
 
@@ -1820,6 +1940,7 @@ public class MainActivity extends Activity {
     void show(Page p) {
         page = p;
         editor.page = p;
+        coverBackdrop(p);
         drop();
     }
 
@@ -2524,6 +2645,11 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
+        if (request == 40) {
+            if (editor == null) new Handler(getMainLooper()).postDelayed(() -> { if (!isDestroyed()) taken(result == RESULT_OK); }, 2500);
+            else taken(result == RESULT_OK);
+            return;
+        }
         if (result != RESULT_OK || data == null) return;
         if (editor == null) {   // the phone closed us while the file picker was open: wait for the screen to be built
             new Handler(getMainLooper()).postDelayed(() -> { if (!isDestroyed()) onActivityResult(request, result, data); }, 1500);
