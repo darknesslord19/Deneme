@@ -59,6 +59,9 @@ final class EditorView extends View {
         }
     }
 
+    Layer shadowOf;                       // while set, a finger on the canvas drags this layer's shadow
+    private float shadowX, shadowY, shadowFromX, shadowFromY;
+
     int guide;                            // edge margin shown as a dashed frame while placing a layer
 
     private void drawEditor(Canvas c) {
@@ -304,6 +307,20 @@ final class EditorView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (shadowOf != null && page.layers.contains(shadowOf)) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                shadowX = e.getX(); shadowY = e.getY(); shadowFromX = shadowOf.dx; shadowFromY = shadowOf.dy;
+                page.snapshot();
+            } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                double a = Math.toRadians(-shadowOf.angle);      // the offset turns with the layer
+                float mx = (e.getX() - shadowX) / scale, my = (e.getY() - shadowY) / scale;
+                shadowOf.shadow = true;
+                shadowOf.dx = Math.max(-80, Math.min(80, Math.round(shadowFromX + (float) (mx * Math.cos(a) - my * Math.sin(a)))));
+                shadowOf.dy = Math.max(-80, Math.min(80, Math.round(shadowFromY + (float) (mx * Math.sin(a) + my * Math.cos(a)))));
+                invalidate();
+            }
+            return true;
+        }
         float x = e.getX(), y = e.getY();
         if (multi != null) return several(e, x, y);
         switch (e.getActionMasked()) {

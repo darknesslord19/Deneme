@@ -79,6 +79,12 @@ final class Store {
                     l.screenY = (float) x.optDouble("screenY", 0);
                     if (x.has("screen")) l.screen = BitmapFactory.decodeFile(new File(dir, new File(x.getString("screen")).getName()).getPath());
                     l.side = x.optInt("side");
+                    l.spans = x.optString("spans"); l.wave = x.optInt("wave"); l.tilt = x.optInt("tilt"); l.innerOn = x.optBoolean("innerOn");
+                    l.innerColor = x.optInt("innerColor", 0xFF06224A); l.innerBlur = x.optInt("innerBlur", 6); l.innerX = x.optInt("innerX", 4);
+                    l.innerY = x.optInt("innerY", 6); l.innerAlpha = x.optInt("innerAlpha", 80);
+                    l.stroke2Width = x.optInt("stroke2Width"); l.stroke3Width = x.optInt("stroke3Width");
+                    if (x.has("stroke2")) l.stroke2 = ints(x.getJSONArray("stroke2"));
+                    if (x.has("stroke3")) l.stroke3 = ints(x.getJSONArray("stroke3"));
                     p.layers.add(l);
                 }
                 pages.add(p);
@@ -116,6 +122,9 @@ final class Store {
                             .put("shadowColor", l.shadowColor).put("shadowClear", l.shadowClear).put("blur", l.blur).put("dx", l.dx).put("dy", l.dy)
                             .put("glyphs", l.glyphs).put("fontName", l.fontName).put("outline", l.outline).put("strokeStyle", l.strokeStyle).put("strokePos", l.strokePos).put("strokeShape", l.strokeShape).put("blend", l.blend).put("inner", l.inner).put("bevel", l.bevel).put("light", l.light);
                     x.put("side", l.side);
+                    x.put("spans", l.spans).put("wave", l.wave).put("tilt", l.tilt).put("innerOn", l.innerOn).put("innerColor", l.innerColor)
+                            .put("innerBlur", l.innerBlur).put("innerX", l.innerX).put("innerY", l.innerY).put("innerAlpha", l.innerAlpha)
+                            .put("stroke2Width", l.stroke2Width).put("stroke3Width", l.stroke3Width).put("stroke2", array(l.stroke2)).put("stroke3", array(l.stroke3));
                     x.put("thick", l.thick).put("cells", l.cells).put("glow", l.glow).put("glowColor", l.glowColor).put("glowPower", l.glowPower);
                     x.put("padL", l.padL).put("padT", l.padT).put("padR", l.padR).put("padB", l.padB).put("mask", l.mask)
                             .put("maskOut", l.maskOut).put("maskSize", l.maskSize).put("erased", l.erased).put("mesh", l.mesh)

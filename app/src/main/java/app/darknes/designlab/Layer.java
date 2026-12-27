@@ -52,9 +52,19 @@ final class Layer {
     int back = 0, backRound = 20;       // colour behind the words, 0 = none
     int side = 0;                       // colour of the 3D sides, 0 = taken from the outline or fill
 
+    String spans = "";                  // letters given their own look, see Spans
+    int wave = 0, tilt = 0;             // letters riding up and down, and leaning, one by one
+    boolean innerOn = false;            // coloured inner shadow
+    int innerColor = 0xFF06224A, innerBlur = 6, innerX = 4, innerY = 6, innerAlpha = 80;
+    int stroke2Width = 0, stroke3Width = 0;          // further outlines outside the first
+    int[] stroke2 = {0xFF0D2C5A}, stroke3 = {0xFFFFEA3C};
+
     Layer copy() {
         Layer l = new Layer();
         l.shape = shape; l.device = device; l.screen = screen; l.screenZoom = screenZoom; l.screenX = screenX; l.screenY = screenY; l.image = image; l.cx = cx; l.cy = cy; l.w = w; l.h = h; l.angle = angle;
+        l.spans = spans; l.wave = wave; l.tilt = tilt; l.innerOn = innerOn; l.innerColor = innerColor; l.innerBlur = innerBlur;
+        l.innerX = innerX; l.innerY = innerY; l.innerAlpha = innerAlpha; l.stroke2Width = stroke2Width; l.stroke3Width = stroke3Width;
+        l.stroke2 = stroke2.clone(); l.stroke3 = stroke3.clone();
         l.radius = radius; l.opacity = opacity; l.fill = fill.clone(); l.stroke = stroke.clone();
         l.strokeWidth = strokeWidth; l.shadow = shadow; l.visible = visible; l.locked = locked;
         l.shadowColor = shadowColor; l.shadowClear = shadowClear; l.blur = blur; l.dx = dx; l.dy = dy;

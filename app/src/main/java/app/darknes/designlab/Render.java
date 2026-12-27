@@ -123,8 +123,18 @@ final class Render {
         return out.toString();
     }
 
+    /** One letter's outline and its place in the text. */
+    static final class Piece {
+        final int at;
+        Path path;
+        Piece(int at, Path path) { this.at = at; this.path = path; }
+    }
+
     /** Outline of the text, centred on 0,0, at text size 100. */
-    static Path textPath(Layer l) {
+    static Path textPath(Layer l) { return textPath(l, null); }
+
+    /** As above; with a list, each letter's own outline is collected as well. */
+    static Path textPath(Layer l, java.util.List<Piece> pieces) {
         Paint p = textPaint(l);
         org.json.JSONObject set = Glyphs.of(l.glyphs);
         Path all = new Path();
@@ -140,8 +150,22 @@ final class Render {
         left.setTextAlign(Paint.Align.LEFT);
         float[] wide = new float[lines.length];
         float widest = 0;
+        org.json.JSONObject own = Spans.of(l);
+        boolean apart = pieces != null || own.length() > 0 || l.wave != 0 || l.tilt != 0;
+        int from = 0;
         for (int i = 0; i < lines.length; i++) {
             wide[i] = left.measureText(lines[i]) + l.track * Math.max(0, lines[i].codePointCount(0, lines[i].length()) - 1);
+            if (own.length() > 0)                        // letters with their own size or font
+                for (int k = 0; k < lines[i].length(); ) {
+                    int n = Character.charCount(lines[i].codePointAt(k));
+                    org.json.JSONObject one = Spans.at(own, from + k);
+                    if (one != null) {
+                        String ch = lines[i].substring(k, k + n);
+                        wide[i] += letterPaint(left, l, one).measureText(ch) * one.optInt("s", 100) / 100f - left.measureText(ch);
+                    }
+                    k += n;
+                }
+            from += lines[i].length() + 1;
             widest = Math.max(widest, wide[i]);
         }
         for (int i = 0; i < lines.length; i++) {
@@ -152,7 +176,7 @@ final class Render {
             if (extra > 0) x = -widest / 2;
             if (l.underline && !line.isEmpty()) all.addRect(x, i * l.leading + 10, x + wide[i] + extra * spaces, i * l.leading + 18, Path.Direction.CW);
             float y = i * l.leading;
-            if (set.length() == 0 && l.track == 0 && extra == 0) {
+            if (set.length() == 0 && l.track == 0 && extra == 0 && !apart) {
                 Path one = new Path();
                 left.getTextPath(line, 0, line.length(), x, y, one);
                 all.addPath(one);
@@ -161,13 +185,21 @@ final class Render {
                     int n = Character.charCount(line.codePointAt(k));
                     String ch = line.substring(k, k + n), key = set.length() == 0 ? null : Glyphs.key(set, at + k, ch);
                     Path one = new Path();
-                    if (key == null) left.getTextPath(ch, 0, ch.length(), x, y, one);
-                    else {
-                        one = Glyphs.path(Shape2.read(set.optString(key)), 1 / Glyphs.UNIT);
-                        one.offset(x, y);
-                    }
+                    org.json.JSONObject mine = Spans.at(own, at + k);
+                    Paint pen = mine == null ? left : letterPaint(left, l, mine);
+                    if (key == null) pen.getTextPath(ch, 0, ch.length(), 0, 0, one);
+                    else one = Glyphs.path(Shape2.read(set.optString(key)), 1 / Glyphs.UNIT);
+                    float size = mine == null ? 1 : mine.optInt("s", 100) / 100f, advance = pen.measureText(ch) * size;
+                    float rise = (mine == null ? 0 : mine.optInt("y")) + l.wave * (float) Math.sin((at + k) * 1.25);
+                    float turn = (mine == null ? 0 : mine.optInt("r")) + l.tilt * (float) Math.sin((at + k) * 1.7);
+                    Matrix place = new Matrix();
+                    place.setScale(size, size);
+                    place.postRotate(turn, advance / 2, -35 * size);
+                    place.postTranslate(x, y + rise);
+                    one.transform(place);
                     all.addPath(one);
-                    x += left.measureText(ch) + l.track + (ch.equals(" ") ? extra : 0);
+                    if (pieces != null && !ch.equals(" ")) pieces.add(new Piece(at + k, one));
+                    x += advance + l.track + (ch.equals(" ") ? extra : 0);
                     k += n;
                 }
             }
@@ -177,9 +209,15 @@ final class Render {
             Matrix lean = new Matrix();
             lean.setSkew(-l.slant / 100f, -l.skewY / 100f);
             all.transform(lean);
+            if (pieces != null) for (Piece q : pieces) q.path.transform(lean);
         }
-        all = Warp.apply(all, l.warp, l.bend);
-        all = Fx2.mesh(all, l.mesh);
+        RectF over = new RectF();
+        all.computeBounds(over, true);
+        all = Warp.apply(all, l.warp, l.bend, over);
+        if (pieces != null) for (Piece q : pieces) q.path = Warp.apply(q.path, l.warp, l.bend, over);
+        all.computeBounds(over, true);
+        all = Fx2.mesh(all, l.mesh, over);
+        if (pieces != null) for (Piece q : pieces) q.path = Fx2.mesh(q.path, l.mesh, over);
         RectF r = new RectF();
         all.computeBounds(r, true);
         if ((l.keyX != 0 || l.keyY != 0) && r.width() > 0 && r.height() > 0) {   // one side drawn nearer than the other
@@ -189,10 +227,87 @@ final class Render {
             Matrix key = new Matrix();
             key.setPolyToPoly(from, 0, to, 0, 4);
             all.transform(key);
+            if (pieces != null) for (Piece q : pieces) q.path.transform(key);
             all.computeBounds(r, true);
         }
         all.offset(-r.centerX(), -r.centerY());
+        if (pieces != null) for (Piece q : pieces) q.path.offset(-r.centerX(), -r.centerY());
         return all;
+    }
+
+    private static Paint letterPaint(Paint base, Layer l, org.json.JSONObject one) {
+        String font = one.optString("f");
+        if (font.isEmpty()) return base;
+        Paint p = new Paint(base);
+        p.setTypeface(Fonts.face(font, l.bold));
+        return p;
+    }
+
+    /** The letters of a text layer, placed exactly where its outline draws them. */
+    static java.util.List<Piece> pieces(Layer l) {
+        java.util.ArrayList<Piece> out = new java.util.ArrayList<>();
+        Path whole = textPath(l, out);
+        RectF r = new RectF();
+        whole.computeBounds(r, true);
+        Matrix m = new Matrix();
+        m.setScale(Math.max(1, l.w - l.padL - l.padR) / Math.max(1, r.width()), Math.max(1, l.h - l.padT - l.padB) / Math.max(1, r.height()));
+        m.postTranslate((l.padL - l.padR) / 2f, (l.padT - l.padB) / 2f);
+        for (Piece q : out) q.path.transform(m);
+        return out;
+    }
+
+    /** Extra outlines, outermost first; a letter's own extra width pushes all of its rings out. */
+    private static void rings(Canvas c, Layer l, Path path, java.util.List<Piece> pieces, org.json.JSONObject own, int alpha) {
+        boolean thicker = false;
+        if (pieces != null)
+            for (Piece q : pieces) {
+                org.json.JSONObject one = Spans.at(own, q.at);
+                if (one != null && one.optInt("o") > 0) thicker = true;
+            }
+        if (l.stroke2Width <= 0 && l.stroke3Width <= 0 && !thicker) return;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        c.save();
+        c.clipOutPath(path);
+        for (int ring = 3; ring >= 1; ring--) {
+            int width = l.strokeWidth + (ring > 1 ? l.stroke2Width : 0) + (ring > 2 ? l.stroke3Width : 0);
+            if (ring == 3 && l.stroke3Width <= 0 || ring == 2 && l.stroke2Width <= 0 || ring == 1 && !thicker) continue;
+            paintColors(p, ring == 3 ? l.stroke3 : ring == 2 ? l.stroke2 : l.stroke, l.w + width * 2, l.h + width * 2);
+            p.setAlpha(alpha);
+            if (!thicker) {
+                p.setStrokeWidth(width * 2);
+                c.drawPath(path, p);
+            } else
+                for (Piece q : pieces) {
+                    org.json.JSONObject one = Spans.at(own, q.at);
+                    int more = one == null ? 0 : one.optInt("o");
+                    if (width + more <= 0 || ring == 1 && more <= 0) continue;
+                    p.setStrokeWidth((width + more) * 2);
+                    c.drawPath(q.path, p);
+                }
+        }
+        c.restore();
+    }
+
+    /** A coloured shadow falling inwards from the edge. */
+    private static void innerShadow(Canvas c, Layer l, Path path, float scale) {
+        RectF b = new RectF();
+        path.computeBounds(b, true);
+        b.inset(-200, -200);
+        Path around = new Path();
+        around.addRect(b, Path.Direction.CW);
+        around.op(path, Path.Op.DIFFERENCE);
+        around.offset(l.innerX, l.innerY);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(l.innerColor);
+        p.setAlpha(Math.round(l.opacity * 2.55f * l.innerAlpha / 100f));
+        if (l.innerBlur > 0) p.setMaskFilter(new BlurMaskFilter(Math.max(.1f, l.innerBlur * scale), BlurMaskFilter.Blur.NORMAL));
+        c.save();
+        c.clipPath(path);
+        c.drawPath(around, p);
+        c.restore();
     }
 
     /** Gives a text layer the box its words need, at the given letter size. */
@@ -405,6 +520,12 @@ final class Render {
             if (l.blur > 0) s.setMaskFilter(new BlurMaskFilter(Math.max(.1f, l.blur * scale), BlurMaskFilter.Blur.NORMAL));
             c.save();
             c.translate(l.dx, l.dy);
+            int reach = l.stroke2Width > 0 || l.stroke3Width > 0 ? l.strokeWidth + l.stroke2Width + l.stroke3Width : 0;
+            if (path != null && reach > 0) {             // the shadow starts at the outermost outline
+                s.setStyle(Paint.Style.FILL_AND_STROKE);
+                s.setStrokeJoin(Paint.Join.ROUND);
+                s.setStrokeWidth(reach * 2);
+            }
             if (path != null) c.drawPath(path, s);
             else {
                 Bitmap alpha = l.image.extractAlpha();
@@ -429,10 +550,25 @@ final class Render {
                     c.restore();
                 }
             }
+            org.json.JSONObject own = Spans.of(l);
+            java.util.List<Piece> pieces = own.length() > 0 && l.shape.equals("text") ? pieces(l) : null;
+            rings(c, l, path, pieces, own, Math.round(l.opacity * 2.55f));
             paintColors(p, l.fill, l.w, l.h);
             p.setAlpha(Math.round(l.opacity * 2.55f));
             if (l.soft > 0) p.setMaskFilter(new BlurMaskFilter(Math.max(.1f, l.soft * scale), BlurMaskFilter.Blur.NORMAL));
             if (l.fill.length > 1 || (l.fill[0] >>> 24) != 0) c.drawPath(path, p);     // a clear fill leaves only the outline
+            if (pieces != null)
+                for (Piece q : pieces) {
+                    int[] colors = Spans.colors(Spans.at(own, q.at));
+                    if (colors == null) continue;
+                    RectF at = new RectF();
+                    q.path.computeBounds(at, true);
+                    p.setColor(colors[0]);
+                    p.setShader(shader(colors, at));
+                    p.setAlpha(Math.round(l.opacity * 2.55f));
+                    c.drawPath(q.path, p);
+                }
+            if (l.innerOn) innerShadow(c, l, path, scale);
             Stroke.draw(c, l, path, Math.round(l.opacity * 2.55f));
         } else {
             p.setAlpha(Math.round(l.opacity * 2.55f));

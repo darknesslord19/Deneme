@@ -37,10 +37,10 @@ final class TextUi {
     private static final String[][] GROUPS = {
             {"Düzenle", "Yazı tipi", "Hizala", "Aralık", "Kalın / İtalik", "Dönüştür", "Harf aralığı", "Satır aralığı", "Karakter stilleri",
                     "Paragraf", "Paragraf stilleri", "Dikey", "Metin kutusu", "İç boşluk", "AI Prompt", "Yeni yazı"},
-            {"Renk", "Stil galerisi", "Doku", "Kontur", "Gölge", "İç gölge", "Arka plan", "Opaklık", "Bulanıklık", "Parlama",
+            {"Renk", "Harf boya", "Harf ayarı", "Stil galerisi", "Doku", "Kontur", "Gölge", "İç gölge", "Arka plan", "Opaklık", "Bulanıklık", "Parlama",
                     "Noktalı kenar", "Dolgu / kontur değiştir", "Katman karışım modu"},
             {"Eğri", "Yol üzerinde", "Zarf", "Perspektif", "Çarpıt", "Ağ", "Bükme fırçası", "Kukla", "Döndür", "Boyut", "Daralt",
-                    "Harfleri yeniden çiz", "Kes ve doldur", "Sıvı birleştirme", "Harfleri dokuma", "Dış hat"},
+                    "Harfleri yeniden çiz", "Kes ve doldur", "Sıvı birleştirme", "Harfleri dokuma", "Dış hat", "Dalga"},
             {"3D metin", "3D döndürme", "Eğim ve kabartma", "3D gölge", "3D Tüy", "Maket", "Kes ve katla", "Yansıma"}};
 
     private static int dp(Context c, float v) { return Ui.dp(c, v); }

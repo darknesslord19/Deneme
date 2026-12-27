@@ -10,10 +10,13 @@ final class Warp {
     static final String[] NAMES = {"Düz", "Yuvarlak", "Dalga", "Şişkin", "Yükselen", "Perspektif", "Bayrak", "Kemer", "Zikzak",
             "S eğrisi", "Tepe", "Alt yay", "Üst yay", "Köprü", "Gülümseme", "Daire içine", "Kalp", "Papyon", "Büyüt", "Küçült", "Sarmal", "Elips"};
 
-    static Path apply(Path path, int kind, int bend) {
+    static Path apply(Path path, int kind, int bend) { return apply(path, kind, bend, null); }
+
+    static Path apply(Path path, int kind, int bend, RectF over) {
         if (kind <= 0 || bend == 0) return path;
         RectF r = new RectF();
-        path.computeBounds(r, true);
+        if (over != null) r.set(over);
+        else path.computeBounds(r, true);
         float half = Math.max(1, r.width() / 2), height = Math.max(1, r.height()), mid = r.centerX(), cy = r.centerY();
         float b = bend / 100f;
         Path out = new Path();

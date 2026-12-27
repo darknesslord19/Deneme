@@ -126,13 +126,16 @@ final class Fx2 {
     }
 
     /** Moves every point of the outline through the Bezier patch; evenly spread points change nothing. */
-    static Path mesh(Path path, String mesh) {
+    static Path mesh(Path path, String mesh) { return mesh(path, mesh, null); }
+
+    static Path mesh(Path path, String mesh, RectF over) {
         if (mesh.isEmpty()) return path;
         String[] head = mesh.split(" ", 3);
         int cols = Integer.parseInt(head[0]), rows = Integer.parseInt(head[1]);
         float[] p = points(mesh);
         RectF r = new RectF();
-        path.computeBounds(r, true);
+        if (over != null) r.set(over);
+        else path.computeBounds(r, true);
         float wide = Math.max(1, r.width()), tall = Math.max(1, r.height());
         Path out = new Path();
         out.setFillType(path.getFillType());

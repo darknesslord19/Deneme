@@ -223,6 +223,7 @@ public class MainActivity extends Activity {
 
     private void refresh() {
         editor.guide = 0;
+        editor.shadowOf = null;
         if (editor.selected != null && !page.layers.contains(editor.selected)) editor.selected = null;
         tools.removeAllViews();
         if (editor.multi != null) {
@@ -299,6 +300,7 @@ public class MainActivity extends Activity {
                     tool("size", "Boyut", () -> sizePanel(l));
                     tool("play", "Canlandır", () -> animPanel(l));
                     if (!picture) folder("shadow", "Stil");
+                    onPicture(l, "tul", "Tül fırçası", x -> TulScreen.open(this, x));
                     onPicture(l, "sliders", "Ayarla", x -> PhotoStudio.open(this, x, PhotoStudio.ADJUST));
                     onPicture(l, "tint", "Filtreler", x -> PhotoStudio.open(this, x, PhotoStudio.LOOKS));
                     onPicture(l, "glow", "Efektler", x -> PhotoStudio.open(this, x, PhotoStudio.EFFECTS));
@@ -387,6 +389,7 @@ public class MainActivity extends Activity {
                     tool("stroke", "Stroke", () -> strokePanel(l));
                     tool("shadow", "Shadow", this::shadowPanel);
                     tool("inner", "Inner Shadow", () -> { open("Inner Shadow");
+                        innerControls(l);
                         slider("Size", 0, 80, l.inner, v -> l.inner = v);
                         slider("Light angle", 0, 360, l.light, v -> l.light = v); });
                     tool("bevel", "Bevel & Emboss", () -> bevelPanel(l));
@@ -496,6 +499,7 @@ public class MainActivity extends Activity {
         tool("rotate", "Döndür", () -> { open("Döndür"); slider("Açı", 0, 360, (int) l.angle, v -> l.angle = v); });
         tool("mask", "Maske", () -> maskPanel(l));
         tool("erase", "Silgi", () -> EraseScreen.open(this, l));
+        tool("tul", "Tül fırçası", () -> TulScreen.open(this, l));
         tool("bezier", "Harfleri yeniden çiz", () -> LetterScreen.open(this, l));
         tool("fold", "Daralt", () -> foldPanel(l));
         tool("blend", "Karıştırma", () -> Workshop.steps(this, l));
@@ -536,7 +540,14 @@ public class MainActivity extends Activity {
         tool("dotted", "Noktalı kenar", () -> { strokePanel(l); l.strokeStyle = java.util.Arrays.asList(Stroke.STYLES).indexOf("Noktalı"); editor.invalidate(); });
         tool("swapfill", "Dolgu / kontur değiştir", () -> swapFill(l));
         tool("shadow", "Gölge", this::shadowPanel);
+        tool("palette", "Harf boya", () -> letterPaintPanel(l));
+        tool("sliders", "Harf ayarı", () -> letterTunePanel(l));
+        tool("curve", "Dalga", () -> { open("Dalga");
+            refitSlider(l, "Dalga yüksekliği", -50, 50, l.wave, v -> l.wave = v);
+            refitSlider(l, "Harf eğimi", -35, 35, l.tilt, v -> l.tilt = v); });
         tool("inner", "İç gölge", () -> { open("İç gölge");
+            innerControls(l);
+            body().addView(text("Kabartma tarzı iç gölge", 12));
             slider("Boyut", 0, 80, l.inner, v -> l.inner = v);
             slider("Işık açısı", 0, 360, l.light, v -> l.light = v); });
         tool("bevel", "Eğim ve kabartma", () -> bevelPanel(l));
@@ -637,6 +648,112 @@ public class MainActivity extends Activity {
             editor.invalidate();
         });
     }
+
+    private void innerControls(Layer l) {
+        if (l.image != null) return;
+        Switch on = new Switch(this);
+        on.setText("Renkli iç gölge");
+        on.setChecked(l.innerOn);
+        on.setOnCheckedChangeListener((v, c) -> { l.innerOn = c; editor.invalidate(); });
+        body().addView(on);
+        swatches("Renk", new int[]{l.innerColor}, false, c -> { l.innerColor = c[0]; on.setChecked(true); });
+        slider("Bulanıklık", 0, 40, l.innerBlur, v -> { l.innerBlur = v; on.setChecked(true); });
+        slider("X kayması", -30, 30, l.innerX, v -> { l.innerX = v; on.setChecked(true); });
+        slider("Y kayması", -30, 30, l.innerY, v -> { l.innerY = v; on.setChecked(true); });
+        slider("Yoğunluk %", 0, 100, l.innerAlpha, v -> { l.innerAlpha = v; on.setChecked(true); });
+    }
+
+    private final java.util.TreeSet<Integer> chosenLetters = new java.util.TreeSet<>();
+    private Layer lettersOf;
+
+    /** One button per letter; the lit ones are what the controls below change. */
+    private void letterRow(Layer l, LinearLayout body) {
+        if (lettersOf != l) { chosenLetters.clear(); lettersOf = l; }
+        java.util.LinkedHashMap<Integer, String> letters = new java.util.LinkedHashMap<>();
+        int at = 0;
+        for (String line : Render.wrapped(l).split("\n", -1)) {
+            for (int k = 0; k < line.length(); ) {
+                int n = Character.charCount(line.codePointAt(k));
+                if (!line.substring(k, k + n).trim().isEmpty()) letters.put(at + k, line.substring(k, k + n));
+                k += n;
+            }
+            at += line.length() + 1;
+        }
+        chosenLetters.retainAll(letters.keySet());
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout r = row();
+        java.util.ArrayList<TextView> all = new java.util.ArrayList<>();
+        Runnable light = () -> {
+            int i = 0;
+            for (int key : letters.keySet()) all.get(i++).setBackground(chosenLetters.contains(key) ? round(Ui.ACCENT, 10) : round(Ui.CHIP, 10));
+        };
+        for (java.util.Map.Entry<Integer, String> e : letters.entrySet()) {
+            TextView t = text(e.getValue(), 16);
+            t.setText(e.getValue());
+            t.setGravity(Gravity.CENTER);
+            t.setOnClickListener(v -> {
+                if (!chosenLetters.remove(e.getKey())) chosenLetters.add(e.getKey());
+                light.run();
+            });
+            all.add(t);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(38), dp(38));
+            lp.rightMargin = dp(5);
+            r.addView(t, lp);
+        }
+        TextView every = pill("Tümü", false, () -> {
+            if (chosenLetters.size() == letters.size()) chosenLetters.clear();
+            else chosenLetters.addAll(letters.keySet());
+            light.run();
+        });
+        r.addView(every);
+        light.run();
+        hs.addView(r);
+        body.addView(text("Değişecek harflere dokun", 12));
+        body.addView(hs);
+    }
+
+    private boolean noLetters() {
+        if (!chosenLetters.isEmpty()) return false;
+        toast("Önce harf seç");
+        return true;
+    }
+
+    private void letterPaintPanel(Layer l) {
+        LinearLayout body = open("Harf boya");
+        letterRow(l, body);
+        swatches("Seçili harflerin rengi", l.fill, true, c -> {
+            if (!noLetters()) Spans.put(l, chosenLetters, "c", Spans.array(c));
+        });
+        choices(body(), new String[]{"Seçili harfleri eski haline getir"}, -1, i -> {
+            if (noLetters()) return;
+            refit(l, () -> Spans.clear(l, chosenLetters));
+            editor.invalidate();
+        });
+    }
+
+    private void letterTunePanel(Layer l) {
+        LinearLayout body = open("Harf ayarı");
+        letterRow(l, body);
+        String[] names = {"Yazının fontu", "Düz", "Serifli", "El yazısı", "Daktilo"};
+        String[] fonts = {"", "sans-serif", "serif", "cursive", "monospace"};
+        choices(body, names, -1, i -> {
+            if (noLetters()) return;
+            refit(l, () -> Spans.put(l, chosenLetters, "f", fonts[i]));
+            editor.invalidate();
+        });
+        org.json.JSONObject first = chosenLetters.isEmpty() ? null : Spans.at(Spans.of(l), chosenLetters.first());
+        String[][] rows = {{"s", "Boyut %"}, {"o", "Ek kontur"}, {"y", "Yukarı / aşağı"}, {"r", "Döndürme"}};
+        int[][] range = {{50, 180, 100}, {0, 20, 0}, {-50, 50, 0}, {-45, 45, 0}};
+        for (int i = 0; i < 4; i++) {
+            final String key = rows[i][0];
+            slider(rows[i][1], range[i][0], range[i][1], first == null ? range[i][2] : first.optInt(key, range[i][2]), v -> {
+                if (!noLetters()) refit(l, () -> Spans.put(l, chosenLetters, key, value(v)));
+            });
+        }
+    }
+
+    private static Object value(int v) { return Integer.valueOf(v); }
 
     private void transformPanel(Layer l) {
         LinearLayout body = open("Dönüştür");
@@ -1137,6 +1254,7 @@ public class MainActivity extends Activity {
     /** Opens an empty panel. One snapshot covers all changes made in it, so ✕ takes them back. */
     LinearLayout open(String title) {
         editor.guide = 0;
+        editor.shadowOf = null;
         stickers = false;
         panel.removeAllViews();
         page.snapshot();
@@ -1239,6 +1357,12 @@ public class MainActivity extends Activity {
         swatches("Fill Color", l.fill, true, c -> l.fill = c);
         slider("Stroke Width", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
         swatches("Stroke Color", l.stroke, true, c -> l.stroke = c);
+        if (l.image == null) {
+            slider("2. kontur (dışta)", 0, 40, l.stroke2Width, v -> l.stroke2Width = v);
+            swatches("2. kontur rengi", l.stroke2, true, c -> l.stroke2 = c);
+            slider("3. kontur (en dışta)", 0, 40, l.stroke3Width, v -> l.stroke3Width = v);
+            swatches("3. kontur rengi", l.stroke3, true, c -> l.stroke3 = c);
+        }
     }
 
     private void strokePanel(Layer l) {
@@ -1291,6 +1415,10 @@ public class MainActivity extends Activity {
     private void shadowPanel() {
         Layer l = editor.selected;
         LinearLayout body = open("Gölge");
+        Switch drag = new Switch(this);
+        drag.setText("Tuvalde parmağınla sürükle");
+        drag.setOnCheckedChangeListener((v, c) -> editor.shadowOf = c ? l : null);
+        body.addView(drag);
         Switch on = new Switch(this);
         on.setText("Açık");
         on.setChecked(l.shadow);

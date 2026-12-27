@@ -56,7 +56,9 @@ final class Fx {
     /** The layer's own content with inner shadow and bevel baked in. */
     static Bitmap styled(Layer l) {
         String key = System.identityHashCode(l.image) + "|" + l.shape + l.text + l.font + l.glyphs.hashCode() + l.outline.hashCode() + l.radius + java.util.Arrays.toString(l.fill)
-                + java.util.Arrays.toString(l.stroke) + l.strokeWidth + "," + l.strokeStyle + "," + l.strokePos + "," + l.strokeShape + "|" + (int) l.w + "x" + (int) l.h + "|" + l.inner + "," + l.bevel + "," + l.light;
+                + java.util.Arrays.toString(l.stroke) + l.strokeWidth + "," + l.strokeStyle + "," + l.strokePos + "," + l.strokeShape + "|" + (int) l.w + "x" + (int) l.h + "|" + l.inner + "," + l.bevel + "," + l.light + "|" + l.spans.hashCode() + "," + l.wave + "," + l.tilt + ","
+                + l.innerOn + l.innerColor + "," + l.innerBlur + "," + l.innerX + "," + l.innerY + "," + l.innerAlpha + "," + l.stroke2Width + "," + l.stroke3Width
+                + java.util.Arrays.toString(l.stroke2) + java.util.Arrays.toString(l.stroke3);
         Bitmap hit = CACHE.get(key);
         if (hit != null) return hit;
         float k = Math.min(1, 700 / Math.max(l.w, l.h));
