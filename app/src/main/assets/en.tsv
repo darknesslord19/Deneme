@@ -1747,3 +1747,11 @@ Henüz kayıt yok. Çalıştıkça burada birikir.	Nothing saved yet. Copies col
 Bu kayıt geri yüklensin mi? Açık çalışma da listeye kaydedilir.	Restore this copy? The open work is kept in the list too.
 Bütün otomatik kayıtlar silinsin mi?	Delete all autosaves?
 Kayıt açılamadı	Could not open the copy
+Kayıt silinsin mi?	Delete this copy?
+Silinen kayıt geri getirilemez.	A deleted copy cannot be brought back.
+Bu kayıt yüklensin mi?	Load this copy?
+Açık çalışma da listeye kaydedilir, kaybolmaz.	The open work is kept in the list too.
+Yükle	Load
+Tümü silinsin mi?	Delete everything?
+Bütün otomatik kayıtlar silinecek ve geri getirilemez.	Every autosave will be deleted for good.
+Tümünü sil	Delete all

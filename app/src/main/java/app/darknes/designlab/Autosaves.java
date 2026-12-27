@@ -96,6 +96,80 @@ final class Autosaves {
         dir.delete();
     }
 
+    private static final int RED = 0xFFD9544D;
+
+    /** An icon in a round field. */
+    private static View badge(Context c, String icon, int size, int ground, int ink) {
+        FrameLayout f = new FrameLayout(c);
+        f.setBackground(Ui.round(c, ground, size));
+        int glyph = Ui.dp(c, size * .52f);
+        f.addView(Icons.view(c, icon, ink), new FrameLayout.LayoutParams(glyph, glyph, Gravity.CENTER));
+        f.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(c, size), Ui.dp(c, size)));
+        return f;
+    }
+
+    /** The question before something is brought back or deleted; the copy asked about is shown when there is one. */
+    private static void ask(Context c, String icon, String title, String note, File copy, String when,
+                            String yes, boolean harmful, Runnable run) {
+        Dialog d = new Dialog(c);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout card = Ui.column(c);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setPadding(Ui.dp(c, 20), Ui.dp(c, 22), Ui.dp(c, 20), Ui.dp(c, 18));
+        card.setBackground(Ui.border(c, Ui.BAR, 28));
+        card.addView(badge(c, icon, 56, harmful ? 0x33D9544D : Ui.CHIP, harmful ? RED : Ui.GREEN));
+        TextView head = Ui.text(c, title, 18);
+        head.setTextColor(Ui.INK);
+        head.setTypeface(Typeface.DEFAULT_BOLD);
+        head.setGravity(Gravity.CENTER);
+        head.setPadding(0, Ui.dp(c, 12), 0, 0);
+        card.addView(head);
+        TextView body = Ui.text(c, note, 13);
+        body.setTextColor(Ui.INK);
+        body.setAlpha(.72f);
+        body.setGravity(Gravity.CENTER);
+        body.setPadding(0, Ui.dp(c, 6), 0, 0);
+        card.addView(body);
+        if (copy != null) {
+            ImageView picture = new ImageView(c);
+            picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            picture.setBackground(Ui.round(c, Ui.CHIP, 18));
+            picture.setClipToOutline(true);
+            picture.setImageBitmap(BitmapFactory.decodeFile(new File(copy, "thumb.jpg").getPath()));
+            LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(Ui.dp(c, 132), Ui.dp(c, 132));
+            pp.topMargin = Ui.dp(c, 14);
+            card.addView(picture, pp);
+            TextView date = Ui.text(c, when, 12);
+            date.setTextColor(Ui.INK);
+            date.setPadding(0, Ui.dp(c, 8), 0, 0);
+            card.addView(date);
+        }
+        LinearLayout buttons = Ui.row(c);
+        for (int i = 0; i < 2; i++) {
+            boolean go = i == 1;
+            TextView b = Ui.text(c, go ? yes : "Vazgeç", 14);
+            b.setGravity(Gravity.CENTER);
+            int ground = !go ? Ui.CHIP : harmful ? RED : Ui.GREEN;
+            b.setTextColor(!go ? Ui.INK : Color.luminance(ground) > .36f ? 0xFF1B1D12 : Color.WHITE);
+            b.setTypeface(Typeface.DEFAULT_BOLD);
+            b.setBackground(Ui.round(c, ground, 23));
+            b.setOnClickListener(v -> { d.dismiss(); if (go) run.run(); });
+            LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, Ui.dp(c, 46), 1);
+            bp.leftMargin = go ? Ui.dp(c, 10) : 0;
+            buttons.addView(b, bp);
+        }
+        LinearLayout.LayoutParams row = new LinearLayout.LayoutParams(-1, -2);
+        row.topMargin = Ui.dp(c, 18);
+        card.addView(buttons, row);
+        d.setContentView(card);
+        d.show();
+        Window w = d.getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        w.setLayout(Math.min(Ui.dp(c, 330), c.getResources().getDisplayMetrics().widthPixels - Ui.dp(c, 40)), -2);
+        w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        w.setDimAmount(.55f);
+    }
+
     static void open(MainActivity a) {
         Dialog dialog = new Dialog(a);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -115,7 +189,7 @@ final class Autosaves {
 
         LinearLayout head = Ui.row(a);
         head.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 8));
-        head.addView(Ui.round(a, "calendar-month", 40, Ui.CHIP, null));
+        head.addView(badge(a, "calendar-month", 40, Ui.CHIP, Ui.GREEN));
         LinearLayout words = Ui.column(a);
         words.setPadding(Ui.dp(a, 12), 0, 0, 0);
         TextView title = Ui.text(a, "Otomatik kayıtlar", 16);
@@ -128,7 +202,7 @@ final class Autosaves {
         words.addView(count);
         head.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
         TextView clear = Ui.text(a, "Tümünü temizle", 13);
-        clear.setTextColor(0xFFE5675F);
+        clear.setTextColor(RED);
         clear.setPadding(Ui.dp(a, 8), Ui.dp(a, 10), 0, Ui.dp(a, 10));
         head.addView(clear);
         root.addView(head);
@@ -168,11 +242,13 @@ final class Autosaves {
                 when.setTextColor(Ui.INK);
                 when.setPadding(Ui.dp(a, 12), 0, 0, 0);
                 row.addView(when, new LinearLayout.LayoutParams(0, -2, 1));
-                row.addView(Ui.round(a, "trash-can-outline", 38, Ui.CHIP, v -> { delete(f); fill[0].run(); }));
-                row.setOnClickListener(v -> new Ask(a)
-                        .setMessage(T.t("Bu kayıt geri yüklensin mi? Açık çalışma da listeye kaydedilir."))
-                        .setNegativeButton(T.t("Hayır"), null)
-                        .setPositiveButton(T.t("Evet"), (d, w) -> {
+                String stamp = date.format(new Date(at));
+                View bin = badge(a, "trash-can-outline", 38, 0x33D9544D, RED);
+                bin.setOnClickListener(v -> ask(a, "trash-can-outline", "Kayıt silinsin mi?", "Silinen kayıt geri getirilemez.",
+                        f, stamp, "Sil", true, () -> { delete(f); fill[0].run(); }));
+                row.addView(bin);
+                row.setOnClickListener(v -> ask(a, "backup-restore", "Bu kayıt yüklensin mi?",
+                        "Açık çalışma da listeye kaydedilir, kaybolmaz.", f, stamp, "Yükle", false, () -> {
                             ArrayList<Page> back = Store.loadFrom(f);
                             if (back.isEmpty()) { a.toast("Kayıt açılamadı"); return; }
                             keep(a, a.pages());
@@ -180,17 +256,15 @@ final class Autosaves {
                             last = mark(back);
                             a.replacePages(back);
                             a.saveNow();
-                        }).show());
+                        }));
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
                 p.topMargin = Ui.dp(a, 8);
                 rows.addView(row, p);
             }
         };
-        clear.setOnClickListener(v -> new Ask(a)
-                .setMessage(T.t("Bütün otomatik kayıtlar silinsin mi?"))
-                .setNegativeButton(T.t("Hayır"), null)
-                .setPositiveButton(T.t("Evet"), (d, w) -> { for (File f : list(a)) delete(f); fill[0].run(); })
-                .show());
+        clear.setOnClickListener(v -> ask(a, "trash-can-outline", "Tümü silinsin mi?",
+                "Bütün otomatik kayıtlar silinecek ve geri getirilemez.", null, null, "Tümünü sil", true,
+                () -> { for (File f : list(a)) delete(f); fill[0].run(); }));
 
         dialog.setContentView(root);
         keep(a, a.pages());
