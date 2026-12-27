@@ -12,6 +12,10 @@ final class EditorView extends View {
     boolean grid;
     private float scale = 1, left, top, downX, downY, startX, startY, startW, startH;
     private boolean moving, saved;
+    // a rectangle dragged from an empty spot picks everything it touches
+    java.util.function.BooleanSupplier bandAllowed = () -> true;
+    private final android.graphics.RectF band = new android.graphics.RectF();
+    private boolean waiting, banding;
     private Layer measured;              // the layer last moved: its distances to the edges stay shown
     private SmartGrid.Result found;
     private int handle = 0;             // 0 none, 1 corner, 2 width, 3 height, 4 rotate
@@ -37,6 +41,25 @@ final class EditorView extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
+        drawEditor(c);
+        if (multi != null && !multi.isEmpty()) {
+            line(0xFF3B82F6, 1.5f);
+            android.graphics.RectF all = around(multi);
+            all.inset(-4 * d, -4 * d);
+            c.drawRect(all, paint);
+        }
+        if (banding) {
+            Paint fill = new Paint();
+            fill.setColor(0x223B82F6);
+            c.drawRect(band, fill);
+            line(0xFF3B82F6, 1.5f);
+            paint.setPathEffect(new DashPathEffect(new float[]{6 * d, 4 * d}, 0));
+            c.drawRect(band, paint);
+            paint.setPathEffect(null);
+        }
+    }
+
+    private void drawEditor(Canvas c) {
         scale = Math.min((getWidth() - 6 * d) / page.w, (getHeight() - 6 * d) / page.h);
         float wide = page.w * scale, tall = page.h * scale;
         left = (getWidth() - wide) / 2;
@@ -89,6 +112,44 @@ final class EditorView extends View {
     }
 
     /** A tap adds or drops a layer; a drag moves all chosen ones together. */
+    private android.graphics.RectF shown(Layer l) {
+        double a = Math.toRadians(l.angle);
+        float cos = (float) Math.abs(Math.cos(a)), sin = (float) Math.abs(Math.sin(a));
+        float wide = (l.w * cos + l.h * sin) / 2, tall = (l.w * sin + l.h * cos) / 2;
+        return new android.graphics.RectF(sx(l.cx - wide), sy(l.cy - tall), sx(l.cx + wide), sy(l.cy + tall));
+    }
+
+    private android.graphics.RectF around(java.util.List<Layer> chosen) {
+        android.graphics.RectF all = new android.graphics.RectF();
+        for (Layer l : chosen) all.union(shown(l));
+        return all;
+    }
+
+    /** Returns true while the finger is drawing the rectangle. */
+    private boolean drawBand(float x, float y) {
+        if (!banding && Math.hypot(x - downX, y - downY) < 8 * d) return false;
+        banding = true;
+        band.set(Math.min(downX, x), Math.min(downY, y), Math.max(downX, x), Math.max(downY, y));
+        invalidate();
+        return true;
+    }
+
+    private void takeBand() {
+        java.util.ArrayList<Layer> in = new java.util.ArrayList<>();
+        for (Layer l : page.layers)
+            if (l.visible && !l.locked && !l.backdrop && !ground(l) && android.graphics.RectF.intersects(band, shown(l))) in.add(l);
+        for (Layer l : page.layers)                       // a group is taken whole
+            if (!in.contains(l) && l.group != 0 && !l.locked)
+                for (Layer other : new java.util.ArrayList<>(in))
+                    if (other.group == l.group) { in.add(l); break; }
+        banding = waiting = false;
+        measured = null;
+        multi = in.size() > 1 ? in : null;
+        selected = in.size() == 1 ? in.get(0) : null;
+        onChange.run();
+        invalidate();
+    }
+
     private boolean several(MotionEvent e, float x, float y) {
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
             downX = x;
@@ -99,9 +160,13 @@ final class EditorView extends View {
                 Layer l = page.layers.get(i);
                 if (l.visible && !l.backdrop && hit(l, x, y)) under = l;
             }
+            if (under != null && ground(under) && !multi.contains(under)) under = null;
+            waiting = under == null && !around(multi).contains(x, y);
+            banding = false;
             from.clear();
             for (Layer l : multi) from.put(l, new float[]{l.cx, l.cy});
         } else if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            if (waiting) { drawBand(x, y); return true; }
             if (!saved && Math.hypot(x - downX, y - downY) < 6 * d) return true;
             if (!saved) { page.snapshot(); saved = true; }
             for (Layer l : multi) {
@@ -111,6 +176,11 @@ final class EditorView extends View {
                 l.cy = at[1] + (y - downY) / scale;
             }
         } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+            if (waiting) {
+                if (banding) takeBand();
+                else { waiting = false; multi = null; onChange.run(); invalidate(); }     // a tap outside lets go
+                return true;
+            }
             if (!saved && under != null) {
                 if (!multi.remove(under)) multi.add(under);
                 onChange.run();
@@ -230,6 +300,7 @@ final class EditorView extends View {
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN: {
                 handle = handleAt(x, y);
+                waiting = banding = false;
                 if (handle == 0) {
                     Layer found = null;
                     for (int i = page.layers.size() - 1; i >= 0 && found == null; i--) {
@@ -237,6 +308,14 @@ final class EditorView extends View {
                         if (l.visible && !l.backdrop && hit(l, x, y)) found = l;
                     }
                     under = found;
+                    if (bandAllowed.getAsBoolean() && (found == null || ground(found))
+                            && !(selected != null && selected.visible && !selected.locked && hit(selected, x, y))) {
+                        waiting = true;                       // a tap still picks; a drag draws the rectangle
+                        downX = x;
+                        downY = y;
+                        saved = false;
+                        break;
+                    }
                     // a picture that covers the whole canvas never steals the finger from what lies on it
                     boolean over = found != null && selected != null && found != selected && ground(selected)
                             && page.layers.indexOf(found) > page.layers.indexOf(selected);
@@ -250,6 +329,7 @@ final class EditorView extends View {
                 break;
             }
             case MotionEvent.ACTION_MOVE: {
+                if (waiting) { drawBand(x, y); break; }
                 if (selected == null || selected.locked || Math.hypot(x - downX, y - downY) < 4 * d && !saved) break;
                 if (!saved) { page.snapshot(); saved = true; }
                 float cx = sx(selected.cx), cy = sy(selected.cy);
@@ -285,6 +365,14 @@ final class EditorView extends View {
                 break;
             }
             default:
+                if (waiting) {
+                    if (banding && e.getActionMasked() == MotionEvent.ACTION_UP) takeBand();
+                    else {
+                        if (!banding && e.getActionMasked() == MotionEvent.ACTION_UP && selected != under) { selected = under; onChange.run(); }
+                        waiting = banding = false;
+                    }
+                    break;
+                }
                 moving = false;
                 if (saved) onChange.run();                  // a plain tap picks the layer on top
                 else if (e.getActionMasked() == MotionEvent.ACTION_UP && handle == 0 && under != null && under != selected) {

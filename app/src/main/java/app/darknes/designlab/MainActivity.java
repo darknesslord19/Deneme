@@ -169,6 +169,7 @@ public class MainActivity extends Activity {
                 Render.fit(l, size);
             }
         };
+        editor.bandAllowed = () -> panel.getChildCount() == 0;
         editor.onChange = () -> {
             if (!stickers) panel.removeAllViews();          // the sticker panel stays while stickers are moved
             refresh();
