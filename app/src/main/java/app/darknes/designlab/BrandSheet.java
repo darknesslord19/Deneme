@@ -68,6 +68,16 @@ final class BrandSheet {
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
+        Switch sign = new Switch(a);
+        sign.setText(T.t("Logo ve marka adını da tasarıma koy"));
+        sign.setTextSize(13);
+        sign.setTextColor(Ui.INK);
+        sign.setChecked(kit(a).getBoolean("sign", true));
+        sign.setThumbTintList(android.content.res.ColorStateList.valueOf(Ui.GREEN));
+        sign.setPadding(dp(6), dp(8), dp(6), 0);
+        sign.setOnCheckedChangeListener((v, on) -> kit(a).edit().putBoolean("sign", on).apply());
+        root.addView(sign, new LinearLayout.LayoutParams(-1, -2));
+
         LinearLayout foot = Ui.row(a);
         foot.setPadding(0, dp(10), 0, 0);
         foot.addView(pill("+ Logoyu ekle", Ui.CHIP, Ui.INK, () -> {
@@ -341,6 +351,7 @@ final class BrandSheet {
     private void apply() {
         Page page = a.current();
         page.snapshot();
+        page.layers.removeIf(l -> l.name != null && (l.name.equals(LOGO_LAYER) || l.name.equals(NAME_LAYER)));
         String font = kit(a).getString("font", Fonts.ASSET + FONTS[0][1]);
         Layer head = null;
         for (Layer l : page.layers)
@@ -358,6 +369,54 @@ final class BrandSheet {
             }
         }
         page.bg = new int[]{color(a, 2)};
+        if (kit(a).getBoolean("sign", true)) signature(page, font);
         a.redrawAll();
+        a.toast("Marka tasarıma uygulandı");
+    }
+
+    private static final String LOGO_LAYER = "Marka logosu", NAME_LAYER = "Marka adı";
+
+    /** The logo on a disc and the name beside it, in the lower left corner: seen even over a full picture. */
+    private void signature(Page page, String font) {
+        float unit = Math.min(page.w, page.h), edge = unit * .045f, x = edge, high = unit * .12f;
+        Bitmap b = picture();
+        if (b != null) {
+            Bitmap disc = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(disc);
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+            p.setColor(color(a, 2));
+            c.drawCircle(200, 200, 198, p);
+            float k = 290f / Math.max(b.getWidth(), b.getHeight()), bw = b.getWidth() * k, bh = b.getHeight() * k;
+            c.drawBitmap(b, null, new RectF(200 - bw / 2, 200 - bh / 2, 200 + bw / 2, 200 + bh / 2), p);
+            Layer l = new Layer();
+            l.image = disc;
+            l.name = LOGO_LAYER;
+            l.w = l.h = high;
+            l.cx = x + high / 2;
+            l.cy = page.h - edge - high / 2;
+            page.layers.add(l);
+            x += high + unit * .02f;
+        }
+        String name = kit(a).getString("name", "").trim();
+        if (name.isEmpty()) return;
+        Layer t = new Layer();
+        t.shape = "text";
+        t.text = name;
+        t.name = NAME_LAYER;
+        t.font = font;
+        t.fontName = kit(a).getString("fontName", TextUi.fontName(font));
+        t.bold = kit(a).getBoolean("bold", false);
+        t.fill = new int[]{color(a, 0)};
+        t.back = color(a, 2);
+        t.backRound = 60;
+        t.padL = t.padR = Math.round(unit * .022f);
+        t.padT = t.padB = Math.round(unit * .014f);
+        Render.fit(t, unit * .05f);
+        float k = Math.min(1, (page.w - edge - x) / t.w);
+        t.w *= k;
+        t.h *= k;
+        t.cx = x + t.w / 2;
+        t.cy = page.h - edge - high / 2;
+        page.layers.add(t);
     }
 }
