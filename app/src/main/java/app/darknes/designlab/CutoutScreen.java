@@ -279,7 +279,8 @@ final class CutoutScreen {
 
     private void auto() {
         if (busy) return;
-        Ai.mask(a, picture, confidence -> {
+        Ai.mask(a, picture, rough -> closer(rough, confidence -> {
+            busy = false;
             remember();
             run(() -> {
                 byte[] m = new byte[w * h];
@@ -290,6 +291,7 @@ final class CutoutScreen {
                 color = Matte.decontaminate(src, m, w, h);
                 mask = m;
             }, () -> { refresh(); a.toast("Arka plan silindi"); });
+        })
         }, reason -> {
             a.toast(reason + " Basit yöntem uygulandı.");
             remember();
@@ -301,6 +303,64 @@ final class CutoutScreen {
                 mask = m;
             }, this::refresh);
         });
+    }
+
+    /**
+     * The second pass. The model sees only the part with the subject, so its edges get more of the model's
+     * pixels; for people the portrait matting model, when downloaded, then redraws the hair line.
+     */
+    private void closer(float[] rough, java.util.function.Consumer<float[]> done) {
+        int left = w, top = h, right = -1, bottom = -1;
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+                if (rough[y * w + x] > .3f) {
+                    left = Math.min(left, x); right = Math.max(right, x);
+                    top = Math.min(top, y); bottom = Math.max(bottom, y);
+                }
+        if (right < 0) { done.accept(rough); return; }
+        int pad = Math.max(w, h) / 14;
+        int x0 = Math.max(0, left - pad), y0 = Math.max(0, top - pad);
+        int cw = Math.min(w, right + pad + 1) - x0, ch = Math.min(h, bottom + pad + 1) - y0;
+        Bitmap part = Bitmap.createBitmap(picture, x0, y0, cw, ch);
+        busy = true;                                    // no second start while the models work
+        java.util.function.Consumer<float[]> matting = first -> {
+            Models.Model people = null;
+            for (Models.Model m : Models.ALL) if (m.id.equals("modnet") && Models.has(a, m)) people = m;
+            if (people == null || people == Models.active(a)) { done.accept(first); return; }
+            Models.run(a, people, part, fine -> {
+                // trusted only when it sees the same subject, and then only around the edge
+                if (agree(first, fine, x0, y0, cw, ch) > .85f) {
+                    int n = w * h, r = Math.max(4, Math.max(w, h) / 90);
+                    float[] near = new float[n], tmp = new float[n];
+                    Matte.box(first, near, tmp, w, h, r);
+                    for (int y = 0; y < ch; y++)
+                        for (int x = 0; x < cw; x++) {
+                            int i = (y + y0) * w + x + x0;
+                            if (near[i] > .03f && near[i] < .97f) first[i] = fine[y * cw + x];
+                        }
+                }
+                done.accept(first);
+            }, why -> done.accept(first));
+        };
+        if (cw * ch > w * h * .8f) { matting.accept(rough); return; }       // the subject already fills the picture
+        a.toast("İnce kenar geçişi…");
+        Ai.mask(a, part, fine -> {
+            if (agree(rough, fine, x0, y0, cw, ch) > .6f)
+                for (int y = 0; y < ch; y++) System.arraycopy(fine, y * cw, rough, (y + y0) * w + x0, cw);
+            matting.accept(rough);
+        }, why -> matting.accept(rough));
+    }
+
+    /** How much two readings of the same part overlap, 0..1. */
+    private float agree(float[] whole, float[] part, int x0, int y0, int cw, int ch) {
+        int both = 0, either = 0;
+        for (int y = 0; y < ch; y++)
+            for (int x = 0; x < cw; x++) {
+                boolean p = whole[(y + y0) * w + x + x0] > .5f, q = part[y * cw + x] > .5f;
+                if (p && q) both++;
+                if (p || q) either++;
+            }
+        return either == 0 ? 0 : both / (float) either;
     }
 
     private void remember() {
