@@ -217,7 +217,11 @@ final class EditorView extends View {
         double turn = Math.toRadians(-l.angle);
         float dx = x - sx(l.cx), dy = y - sy(l.cy);
         float lx = (float) (dx * Math.cos(turn) - dy * Math.sin(turn)), ly = (float) (dx * Math.sin(turn) + dy * Math.cos(turn));
-        return Math.abs(lx) <= Math.max(l.w * scale / 2, 18 * d) && Math.abs(ly) <= Math.max(l.h * scale / 2, 18 * d);
+        if (!(Math.abs(lx) <= Math.max(l.w * scale / 2, 18 * d) && Math.abs(ly) <= Math.max(l.h * scale / 2, 18 * d))) return false;
+        if (l.image == null || !ground(l)) return true;
+        // on a canvas-sized picture only what is painted can be touched, so a clear layer does not cover the rest
+        int px = (int) ((lx / scale / l.w + .5f) * l.image.getWidth()), py = (int) ((ly / scale / l.h + .5f) * l.image.getHeight());
+        return px >= 0 && py >= 0 && px < l.image.getWidth() && py < l.image.getHeight() && l.image.getPixel(px, py) >>> 24 > 16;
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
