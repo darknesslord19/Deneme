@@ -442,7 +442,6 @@ public class MainActivity extends Activity {
             tool("draw", "Draw", () -> DrawScreen.open(this));
             tool("magic", "Efekt Fırçası", () -> EffectBrush.open(this));
             tool("bezier", "Pen", () -> MoreTools.bezier(this));
-            tool("arrow", "Arrow", () -> { Layer n = new Layer(); n.shape = "arrow"; n.fill = new int[]{GREEN}; n.h = 260; insert(n); });
             tool("merge", "Flatten all", this::flatten);
             if (clipboard != null) tool("paste", "Paste", () -> insert(clipboard.copy()));
         }
