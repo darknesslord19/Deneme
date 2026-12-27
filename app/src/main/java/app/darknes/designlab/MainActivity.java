@@ -1461,7 +1461,11 @@ public class MainActivity extends Activity {
             back.addView(ground, dp(42), dp(42));
             String kind = T.t(floor(page) > 0 ? "Görsel" : page.bg == null ? "Transparent" : page.bg.length > 1 ? "Gradient" : "Colour");
             back.addView(text(" Zemin\n " + kind, 11), new LinearLayout.LayoutParams(0, -2, 1));
-            back.addView(Ui.round(this, "layers", 30, Ui.CHIP, v -> groundToLayer()));
+            View lift = Ui.round(this, "layers", 30, Ui.CHIP, v -> groundToLayer());
+            boolean empty = floor(page) == 0 && page.bg == null;       // nothing there to turn into a layer
+            lift.setEnabled(!empty);
+            lift.setAlpha(empty ? .35f : 1);
+            back.addView(lift);
             View dots = Ui.round(this, "more", 30, Ui.CHIP, this::backMenu);
             ((LinearLayout.LayoutParams) dots.getLayoutParams()).leftMargin = dp(10);
             back.addView(dots);
@@ -1746,19 +1750,21 @@ public class MainActivity extends Activity {
         backgroundPanel();
     }
 
-    /** The ground becomes an ordinary layer that can be moved and edited. */
+    /** The ground becomes an ordinary layer and the ground itself turns transparent. */
     private void groundToLayer() {
+        Layer l;
         if (floor(page) > 0) {
             page.snapshot();
-            Layer l = page.layers.get(0);
+            l = page.layers.get(0);
             l.backdrop = false;
             l.locked = false;
-        } else if (page.bg != null) {
+        } else {
+            if (page.bg == null) return;
             Page only = new Page();
             only.w = page.w;
             only.h = page.h;
             only.bg = page.bg;
-            Layer l = new Layer();
+            l = new Layer();
             l.image = Render.bitmap(only, 2048);
             l.w = page.w;
             l.h = page.h;
@@ -1766,12 +1772,13 @@ public class MainActivity extends Activity {
             l.cy = page.h / 2f;
             page.snapshot();
             page.layers.add(0, l);
-            page.bg = null;
-        } else {
-            toast("Zemin saydam");
-            return;
         }
+        l.name = T.t("Arka plan");
+        page.bg = null;                 // otherwise a colour chosen before the picture would show again
+        editor.selected = l;
+        panel.removeAllViews();
         toast("Arka plan artık bir katman");
+        refresh();
         redraw();
     }
 
