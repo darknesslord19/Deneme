@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
         ArrayList<Page> saved = Store.load(this);
         if (saved.isEmpty()) pages.add(page = new Page());
         else { pages.addAll(saved); page = pages.get(0); }
+        Autosaves.opened(pages);
         if (b != null && running) { build(); return; }      // rebuilt for a new look: nothing to ask
         running = true;
         boolean unfinished = false;
@@ -2032,15 +2033,15 @@ public class MainActivity extends Activity {
     private void menu(View anchor) {
         Settings.menu(this, anchor,
                 new String[]{"Kaydet / Paylaş", "İkonlar", "Projelerim", "Dosya aç (.design, .psd)", "Adobe dosyası ekle",
-                        "DesignLab klasörü", "Tuval boyutu", "Katmanları grupla", T.t("New canvas"), T.t("Clear canvas"), "Ayarlar"},
+                        "DesignLab klasörü", "Tuval boyutu", "Katmanları grupla", T.t("New canvas"), T.t("Clear canvas"), "Otomatik kaydı kurtar", "Ayarlar"},
                 new String[]{"export-variant", "shape-outline", "folder-outline", "folder-open-outline", "file-import-outline",
-                        "folder-outline", "resize", "layers-outline", "plus-box-outline", "trash-can-outline", "cog-outline"},
+                        "folder-outline", "resize", "layers-outline", "plus-box-outline", "trash-can-outline", "backup-restore", "cog-outline"},
                 new Runnable[]{() -> Export.open(this), () -> IconScreen.open(this), () -> Library.open(this), this::openFile,
                         () -> pickFile(this::addAdobe), this::chooseHome, () -> chooseSize(false), this::groupDialog, this::addCanvas,
                         () -> new Ask(this).setMessage(T.t("Remove all layers?"))
                                 .setPositiveButton(T.t("Remove"), (a, b) -> { page.snapshot(); page.layers.clear(); drop(); })
                                 .setNegativeButton("İptal", null).show(),
-                        () -> Settings.open(this)});
+                        () -> Autosaves.open(this), () -> Settings.open(this)});
     }
 
     ArrayList<Page> pages() { return pages; }
@@ -2477,7 +2478,9 @@ public class MainActivity extends Activity {
                 .setNegativeButton("İptal", null).show();
     }
 
-    private void replacePages(ArrayList<Page> next) {
+    void saveNow() { Store.save(this, pages); }
+
+    void replacePages(ArrayList<Page> next) {
         pages.clear();
         pages.addAll(next);
         show(pages.get(0));
@@ -3438,5 +3441,25 @@ public class MainActivity extends Activity {
         super.onStop();
         Settings.stopped();
         if (Settings.box(this).getBoolean("autosave", true) && !pages.isEmpty()) Store.save(this, pages);
+        Autosaves.keep(this, pages);
+    }
+
+    private final Handler clock = new Handler(android.os.Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            if (editor != null) Autosaves.keep(MainActivity.this, pages);
+            clock.postDelayed(this, 60_000);
+        }
+    };
+
+    @Override protected void onResume() {
+        super.onResume();
+        clock.removeCallbacks(tick);
+        clock.postDelayed(tick, 60_000);
+    }
+
+    @Override protected void onPause() {
+        clock.removeCallbacks(tick);
+        super.onPause();
     }
 }
