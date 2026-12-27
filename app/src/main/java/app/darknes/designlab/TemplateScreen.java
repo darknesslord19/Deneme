@@ -13,7 +13,7 @@ import java.util.*;
 /** Template manager: device frames, favourites and ready compositions. */
 final class TemplateScreen {
     private static final String[] TABS = {"Tümü", "Favoriler", "Hazır tasarımlar"};
-    private static final String[] KINDS = {"Tümü", "Telefon", "Tablet", "Bilgisayar", "Pencere", "Diğer"};
+    private static final String[] KINDS = {"Tümü", "Telefon", "Tablet", "Bilgisayar", "Pencere", "Çerçeve", "Diğer"};
 
     private final MainActivity a;
     private final Screen s;
@@ -161,7 +161,7 @@ final class TemplateScreen {
     }
 
     private void choose(Object[] device) {
-        String[] how = {"Ekran görüntüsü seç", "Boş çerçeve ekle"};
+        String[] how = {device[1].equals("Çerçeve") ? "Resim seç" : "Ekran görüntüsü seç", "Boş çerçeve ekle"};
         new Ask(a).setTitle((String) device[0]).setItems(how, (d, i) -> {
             if (i == 1) {
                 a.addDevice(device, null);

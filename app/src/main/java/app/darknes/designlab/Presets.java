@@ -4,7 +4,7 @@ import java.util.ArrayList;
 
 /** Ready compositions: background, title, subtitle and devices placed on the square canvas. */
 final class Presets {
-    static final String[] CATEGORIES = {"Tümü", "Play Store", "Sosyal", "Vitrin"};
+    static final String[] CATEGORIES = {"Tümü", "Play Store", "Sosyal", "Vitrin", "Çerçeveli"};
 
     static final class Preset {
         final String name, category, device, title, sub;
@@ -49,6 +49,36 @@ final class Presets {
                 at(540, 650, 640, 0)));
         a.add(new Preset("Tablet ve Telefon", "Vitrin", "iPad Pro", "Tek uygulama", "Tablet ve telefonda", 0xFF064E3B, 0xFF34D399, 0xFFFFFFFF, 540, 110, 76,
                 at(470, 660, 760, -4)));
+        a.add(new Preset("Play Store İkili", "Play Store", "iPhone Pro Max", "İki ekran", "Yan yana anlat", 0xFF0F766E, 0xFF5EEAD4, 0xFFFFFFFF, 540, 130, 84,
+                at(330, 720, 860, -5), at(750, 760, 860, 5)));
+        a.add(new Preset("Play Store Gece", "Play Store", "Xiaomi", "Karanlık mod", "Gözünü yormaz", 0xFF05060A, 0xFF252A4A, 0xFFFFFFFF, 540, 130, 84,
+                at(540, 740, 900, 0)));
+        a.add(new Preset("Katlanır Sahne", "Vitrin", "Katlanır", "Büyük ekran", "Daha fazlasını gör", 0xFF7C2D12, 0xFFFDBA74, 0xFFFFFFFF, 540, 130, 82,
+                at(540, 640, 720, 0)));
+        a.add(new Preset("Masaüstü Stüdyo", "Vitrin", "iMac", "Stüdyo", "Büyük düşün", 0xFFE2E8F0, 0xFFF8FAFC, 0xFF0F172A, 540, 130, 82,
+                at(540, 660, 760, 0)));
+        a.add(new Preset("Gotik Gece", "Çerçeveli", "Gotik Kemer", "Gece Yarısı", "Darknes Lord", 0xFF0B0A10, 0xFF2A2438, 0xFFE9E4F2, 540, 90, 72,
+                at(540, 610, 860, 0)));
+        a.add(new Preset("Altın Kemer", "Çerçeveli", "Gotik Altın", "Efsane", "Bir anı, bir çerçeve", 0xFF140F08, 0xFF3A2C10, 0xFFE9C46A, 540, 90, 72,
+                at(540, 610, 860, 0)));
+        a.add(new Preset("Vitray", "Çerçeveli", "Gotik Gül Penceresi", "Vitray", "Işığın renkleri", 0xFF07060B, 0xFF221A30, 0xFFC9A55A, 540, 110, 72,
+                at(540, 620, 760, 0)));
+        a.add(new Preset("Demir Kapı", "Çerçeveli", "Gotik Demir", "Gizli Bahçe", "Kapıyı arala", 0xFF12070C, 0xFF3B1524, 0xFFD9DAE0, 540, 90, 72,
+                at(540, 610, 860, 0)));
+        a.add(new Preset("Gül Davetiyesi", "Çerçeveli", "Gül Bahçesi", "Davetlisiniz", "Bu özel günde", 0xFFFBEFEA, 0xFFF3D9D2, 0xFF7A1F35, 540, 90, 72,
+                at(540, 610, 860, 0)));
+        a.add(new Preset("Bahar", "Çerçeveli", "Sakura", "Bahar Geldi", "Çiçekler açtı", 0xFFFFE4EC, 0xFFFFF5F7, 0xFF8A2846, 540, 90, 72,
+                at(540, 610, 860, 0)));
+        a.add(new Preset("Papatya Tarlası", "Çerçeveli", "Papatya", "İyi ki doğdun", "Nice yıllara", 0xFF5BAFDA, 0xFFD6F0FB, 0xFF0B3A53, 540, 90, 72,
+                at(540, 610, 860, 0)));
+        a.add(new Preset("Çelenk", "Çerçeveli", "Çiçek Çelengi", "Sözümüz Var", "Elif & Can", 0xFFF7F3EA, 0xFFEDE6D6, 0xFF3E5A34, 540, 120, 72,
+                at(540, 620, 800, 0)));
+        a.add(new Preset("Sevgi", "Çerçeveli", "Kalpli", "Seni Seviyorum", "Her gün, yeniden", 0xFFB0123F, 0xFFFF6F91, 0xFFFFFFFF, 540, 120, 72,
+                at(540, 620, 800, 0)));
+        a.add(new Preset("Anı Duvarı", "Çerçeveli", "Polaroid", "Anılarımız", "Unutulmasın", 0xFF3B2F2A, 0xFF6B564A, 0xFFFFFFFF, 540, 100, 76,
+                at(300, 560, 480, -9), at(760, 520, 480, 7), at(520, 840, 480, 2)));
+        a.add(new Preset("Galeri", "Çerçeveli", "Altın Barok", "Sergi", "Seçme eserler", 0xFF3B0D11, 0xFF6A1B22, 0xFFF4D47A, 540, 110, 76,
+                at(300, 640, 620, 0), at(780, 640, 620, 0)));
         return a;
     }
 }

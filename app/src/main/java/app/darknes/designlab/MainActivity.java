@@ -302,6 +302,10 @@ public class MainActivity extends Activity {
                     tool("play", "Canlandır", () -> animPanel(l));
                     if (!picture) folder("shadow", "Stil");
                     onPicture(l, "tul", "Tül fırçası", x -> TulScreen.open(this, x));
+                    onPicture(l, "mask", "Kırpma", x -> PhotoTools.crop(this, x));
+                    onPicture(l, "dropper", "Renk paleti", x -> PhotoTools.palette(this, x));
+                    onPicture(l, "blend", "Çift poz", x -> PhotoTools.exposure(this, x));
+                    onPicture(l, "blur", "Bulanık fırça", x -> PhotoTools.blur(this, x));
                     onPicture(l, "sliders", "Ayarla", x -> PhotoStudio.open(this, x, PhotoStudio.ADJUST));
                     onPicture(l, "tint", "Filtreler", x -> PhotoStudio.open(this, x, PhotoStudio.LOOKS));
                     onPicture(l, "glow", "Efektler", x -> PhotoStudio.open(this, x, PhotoStudio.EFFECTS));
@@ -772,6 +776,7 @@ public class MainActivity extends Activity {
     private void shineRows(Layer l) {
         LinearLayout body = body();
         body.removeAllViews();
+        savedShines(l, body);
         choices(body, SHINE_NAMES, -1, i -> {
             int[] look = SHINES[i];
             RectF r = new RectF();
@@ -822,6 +827,65 @@ public class MainActivity extends Activity {
         slider("Kalınlık", 0, 40, l.strokeWidth, v -> l.strokeWidth = v);
         body.addView(text("3 · İç gölge", 14));
         innerControls(l);
+    }
+
+    /** The user's own looks: saved from the text as it is now, sizes kept relative so they fit any text. */
+    private void savedShines(Layer l, LinearLayout body) {
+        android.content.SharedPreferences prefs = getSharedPreferences("shines", MODE_PRIVATE);
+        org.json.JSONArray all;
+        try { all = new org.json.JSONArray(prefs.getString("list", "[]")); }
+        catch (org.json.JSONException e) { all = new org.json.JSONArray(); }
+        final org.json.JSONArray looks = all;
+        RectF r = new RectF();
+        Render.textPath(l).computeBounds(r, true);
+        float unit = Math.max(.01f, Math.max(1, l.w - l.padL - l.padR) / Math.max(1, r.width()) * 100 / 130f);
+        String[] names = new String[looks.length() + 1];
+        for (int i = 0; i < looks.length(); i++) names[i] = "★ Görünümüm " + (i + 1);
+        names[looks.length()] = "+ Görünümü kaydet";
+        choices(body, names, -1, i -> {
+            try {
+                if (i == looks.length()) {
+                    looks.put(new org.json.JSONObject().put("fill", Spans.array(l.fill)).put("stroke", Spans.array(l.stroke))
+                            .put("width", l.strokeWidth / unit).put("inner", l.innerOn).put("color", l.innerColor).put("blur", l.innerBlur / unit)
+                            .put("x", l.innerX / unit).put("y", l.innerY / unit).put("alpha", l.innerAlpha));
+                    prefs.edit().putString("list", looks.toString()).apply();
+                    toast("Görünüm kaydedildi");
+                } else {
+                    org.json.JSONObject o = looks.getJSONObject(i);
+                    l.fill = colours(o.getJSONArray("fill"));
+                    java.util.TreeSet<Integer> every = new java.util.TreeSet<>();
+                    for (int k = 0; k < 500; k++) every.add(k);
+                    dropLetterColours(l, every);
+                    l.stroke = colours(o.getJSONArray("stroke"));
+                    l.strokeWidth = (int) Math.min(60, Math.round(o.getDouble("width") * unit));
+                    l.innerOn = o.getBoolean("inner");
+                    l.innerColor = o.getInt("color");
+                    l.innerBlur = (int) Math.max(1, Math.min(40, Math.round(o.getDouble("blur") * unit)));
+                    l.innerX = (int) Math.round(o.getDouble("x") * unit);
+                    l.innerY = (int) Math.round(o.getDouble("y") * unit);
+                    l.innerAlpha = o.getInt("alpha");
+                    editor.invalidate();
+                }
+            } catch (org.json.JSONException e) { toast("Görünüm okunamadı"); }
+            shineRows(l);
+        });
+        if (looks.length() > 0) {
+            String[] drop = {"Kayıtlı görünüm sil"};
+            choices(body, drop, -1, i -> {
+                String[] mine = java.util.Arrays.copyOf(names, looks.length());
+                new Ask(this).setTitle("Hangisi silinsin?").setItems(mine, (d, k) -> {
+                    looks.remove(k);
+                    prefs.edit().putString("list", looks.toString()).apply();
+                    shineRows(l);
+                }).setNegativeButton("İptal", null).show();
+            });
+        }
+    }
+
+    private static int[] colours(org.json.JSONArray from) throws org.json.JSONException {
+        int[] out = new int[from.length()];
+        for (int i = 0; i < out.length; i++) out[i] = from.getInt(i);
+        return out;
     }
 
     /** Takes back the letters' own colours, keeping their size, font and turn. */
@@ -2646,7 +2710,7 @@ public class MainActivity extends Activity {
 
     void applyPreset(Presets.Preset p) {
         applyLook(build(p, 900));
-        toast("Telefona dokunup \"Ekran Resmi\" ile görüntünü ekrana yerleştir");
+        toast("Çerçeveye ya da telefona dokunup \"Ekran Resmi\" ile resmini yerleştir");
     }
 
     /** A template or ready design; a canvas with work on it is not overwritten without asking. */
