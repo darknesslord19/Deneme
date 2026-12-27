@@ -113,7 +113,7 @@ final class Home {
     }
 
     /** Pictures dropped into Karakterler (general) or into one of its sub-folders (that category). Each is taken once. */
-    private static int characters(Context c, ContentResolver r, Uri dir, String category) {
+    private static synchronized int characters(Context c, ContentResolver r, Uri dir, String category) {
         int added = 0;
         for (Map.Entry<String, String> e : list(r, dir).entrySet()) {
             String name = e.getKey();

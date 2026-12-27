@@ -473,45 +473,67 @@ final class Characters {
         }).setNegativeButton("Vazgeç", null).show();
     }
 
+    /** The category editor: each row can go up, be renamed or be removed. */
     private void manage() {
-        ArrayList<String> cats = categories(a);
-        String[] rows = cats.toArray(new String[0]);
-        new Ask(a).setTitle("Hangi kategori?").setItems(rows, (d, i) -> edit(cats.get(i)))
-                .setNegativeButton("Kapat", null).show();
+        LinearLayout list = s.column();
+        list.setPadding(s.dp(18), s.dp(6), s.dp(10), 0);
+        rows(list);
+        ScrollView sv = new ScrollView(a);
+        sv.addView(list);
+        new Ask(a).setTitle("Kategorileri düzenle").setView(sv).setPositiveButton("Tamam", null).show();
     }
 
-    private void edit(String name) {
-        String[] how = {"Adını değiştir", "Yukarı al", "Sil"};
-        new Ask(a).setTitle(name).setItems(how, (d, i) -> {
-            ArrayList<String> cats = categories(a);
-            int at = cats.indexOf(name);
-            if (at < 0) return;
-            if (i == 0) ask("Kategori adı", name, to -> {
+    private void rows(LinearLayout list) {
+        list.removeAllViews();
+        ArrayList<String> cats = categories(a);
+        Runnable again = () -> { rows(list); fill(); };
+        for (int at = 0; at < cats.size(); at++) {
+            final int k = at;
+            String name = cats.get(at);
+            LinearLayout row = s.row();
+            TextView t = s.text(name + " · " + count(new File(root(a), name)), 14);
+            t.setSingleLine();
+            row.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            small(row, "↑", () -> {
+                if (k == 0) return;
+                Collections.swap(cats, k - 1, k);
+                keep(a, cats);
+                again.run();
+            });
+            small(row, "✎", () -> ask("Kategori adı", name, to -> {
                 if (to.equals(name)) return;
                 if (cats.contains(to)) { a.toast("Bu adda bir kategori var"); return; }
                 empty(name, to);
-                cats.set(at, to);
+                cats.set(k, to);
                 keep(a, cats);
                 if (name.equals(category)) category = to;
-                fill();
-            });
-            else if (i == 1) {
-                if (at > 0) Collections.swap(cats, at - 1, at);
-                keep(a, cats);
-                fill();
-            } else if (cats.size() < 2) a.toast("Son kategori silinemez");
-            else {
-                String to = cats.get(at == 0 ? 1 : 0);
+                again.run();
+            }));
+            small(row, "🗑", () -> {
+                if (cats.size() < 2) { a.toast("Son kategori silinemez"); return; }
+                String to = cats.get(k == 0 ? 1 : 0);
                 new Ask(a).setTitle("“" + name + "” silinsin mi?")
                         .setMessage("İçindeki resimler silinmez, “" + to + "” kategorisine geçer.")
                         .setPositiveButton("Sil", (x, y) -> {
                             empty(name, to);
                             cats.remove(name);
                             keep(a, cats);
-                            fill();
+                            again.run();
                         }).setNegativeButton("Vazgeç", null).show();
-            }
-        }).setNegativeButton("Vazgeç", null).show();
+            });
+            list.addView(row);
+        }
+        TextView more = s.button("+ Yeni kategori", false, () -> newCategory(n -> rows(list)));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(0, s.dp(10), s.dp(8), s.dp(4));
+        list.addView(more, p);
+    }
+
+    private void small(LinearLayout row, String mark, Runnable tap) {
+        TextView t = s.text(mark, 17);
+        t.setGravity(Gravity.CENTER);
+        t.setOnClickListener(v -> tap.run());
+        row.addView(t, s.dp(42), s.dp(46));
     }
 
     /** Moves every picture of one category into another and removes the old folder. */
