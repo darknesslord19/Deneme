@@ -452,6 +452,7 @@ public class MainActivity extends Activity {
             tool("sticker", "Icons", () -> IconScreen.open(this));
             tool("image", "Import", this::pick);
             tool("sticker", "Stickers", () -> Stickers.panel(this));
+            tool("face", "Karakterler", () -> Characters.open(this));
             tool("draw", "Draw", () -> DrawScreen.open(this));
             tool("magic", "Efekt Fırçası", () -> EffectBrush.open(this));
             tool("bezier", "Pen", () -> MoreTools.bezier(this));
@@ -2212,8 +2213,8 @@ public class MainActivity extends Activity {
         card.setBackground(round(BAR, 24));
         card.setPadding(dp(8), dp(10), dp(8), dp(10));
         android.widget.PopupWindow popup = new android.widget.PopupWindow(card, dp(230), -2, true);
-        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji", "Yazı belgesi", "Davetiye", "Kartvizit", "Yazdır", "Araçlar", "Kağıt seç"};
-        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile", "text", "sticker", "canvases", "export", "sliders", "resize"};
+        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji", "Yazı belgesi", "Davetiye", "Kartvizit", "Yazdır", "Araçlar", "Kağıt seç", "Karakterler"};
+        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile", "text", "sticker", "canvases", "export", "sliders", "resize", "face"};
         for (int i = 0; i < names.length; i++) {
             final int k = i;
             LinearLayout line = row();
@@ -2242,7 +2243,8 @@ public class MainActivity extends Activity {
                 else if (k == 8) Cards.business(this);
                 else if (k == 9) PrintScreen.open(this, page);
                 else if (k == 10) ProTools.open(this);
-                else PaperScreen.open(this);
+                else if (k == 11) PaperScreen.open(this);
+                else Characters.open(this);
             });
             card.addView(line, -1, -2);
         }
@@ -2549,6 +2551,15 @@ public class MainActivity extends Activity {
     void addPage(Page p) {
         pages.add(p);
         show(p);
+    }
+
+    private static Consumer<java.util.List<Uri>> urisWaiting;
+
+    /** Any number of pictures, handed over as they are (their files are copied, not redrawn). */
+    void pickFiles(Consumer<java.util.List<Uri>> done) {
+        urisWaiting = done;
+        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 33);
     }
 
     void pickPictures(boolean many, Consumer<java.util.List<Bitmap>> done) {
@@ -2981,6 +2992,16 @@ public class MainActivity extends Activity {
             Consumer<Uri> done = fileWaiting;
             fileWaiting = null;
             if (done != null && data.getData() != null) done.accept(data.getData());
+            return;
+        }
+        if (request == 33) {
+            Consumer<java.util.List<Uri>> done = urisWaiting;
+            urisWaiting = null;
+            ArrayList<Uri> uris = new ArrayList<>();
+            if (data.getClipData() != null)
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) uris.add(data.getClipData().getItemAt(i).getUri());
+            else if (data.getData() != null) uris.add(data.getData());
+            if (done != null && !uris.isEmpty()) done.accept(uris);
             return;
         }
         if (request == 32) {

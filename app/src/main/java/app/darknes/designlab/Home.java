@@ -20,7 +20,7 @@ import java.util.Map;
  * there are taken in, edited pictures and projects are written there.
  */
 final class Home {
-    static final String FONTS = "Fontlar", BRUSHES = "Fırçalar", TEXTURES = "Dokular", SHAPES = "Şekiller", ADOBE = "Adobe", PICTURES = "Resimler", PROJECTS = "Projeler";
+    static final String FONTS = "Fontlar", BRUSHES = "Fırçalar", TEXTURES = "Dokular", SHAPES = "Şekiller", ADOBE = "Adobe", PICTURES = "Resimler", PROJECTS = "Projeler", CHARACTERS = "Karakterler";
 
     private static SharedPreferences box(Context c) { return c.getSharedPreferences("home", Context.MODE_PRIVATE); }
 
@@ -35,7 +35,7 @@ final class Home {
             Uri root = DocumentsContract.buildDocumentUriUsingTree(tree, id);
             if (!id.substring(Math.max(id.lastIndexOf('/'), id.lastIndexOf(':')) + 1).equalsIgnoreCase("DesignLab"))
                 root = folder(r, root, "DesignLab");
-            for (String name : new String[]{FONTS, BRUSHES, TEXTURES, SHAPES, ADOBE, PICTURES, PROJECTS}) folder(r, root, name);
+            for (String name : new String[]{FONTS, BRUSHES, TEXTURES, SHAPES, ADOBE, PICTURES, PROJECTS, CHARACTERS}) folder(r, root, name);
             box(c).edit().putString("tree", tree.toString()).putString("root", DocumentsContract.getDocumentId(root)).apply();
             return true;
         } catch (Exception e) {
@@ -92,6 +92,51 @@ final class Home {
         } catch (Exception ignored) {}               // the copy inside the app is kept either way
     }
 
+    private static SharedPreferences seen(Context c) { return c.getSharedPreferences("home_characters", Context.MODE_PRIVATE); }
+
+    /** A copy of a character brought in from the gallery, into Karakterler/category. */
+    static void keepCharacter(Context c, File picture) {
+        if (!ready(c)) return;
+        try {
+            ContentResolver r = c.getContentResolver();
+            String category = picture.getParentFile().getName(), name = picture.getName();
+            Uri dir = folder(r, sub(c, CHARACTERS), category);
+            if (list(r, dir).containsKey(name)) return;
+            seen(c).edit().putBoolean(category + "/" + name, true).apply();      // ours: not to be taken in again
+            String type = name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : "image/jpeg";
+            Uri file = DocumentsContract.createDocument(r, dir, type, name);
+            try (InputStream in = new java.io.FileInputStream(picture); OutputStream out = r.openOutputStream(file)) {
+                byte[] part = new byte[65536];
+                for (int n; (n = in.read(part)) > 0; ) out.write(part, 0, n);
+            }
+        } catch (Exception ignored) {}                    // the copy inside the app is kept either way
+    }
+
+    /** Pictures dropped into Karakterler (general) or into one of its sub-folders (that category). Each is taken once. */
+    private static int characters(Context c, ContentResolver r, Uri dir, String category) {
+        int added = 0;
+        for (Map.Entry<String, String> e : list(r, dir).entrySet()) {
+            String name = e.getKey();
+            Uri item = DocumentsContract.buildDocumentUriUsingTree(dir, e.getValue());
+            if (Characters.isPicture(name)) {
+                String key = (category == null ? "" : category) + "/" + name;
+                if (seen(c).getBoolean(key, false)) continue;
+                try (InputStream in = r.openInputStream(item)) {
+                    String to = category == null ? "Genel" : category;
+                    if (Characters.take(c, to, name, in) != null) {
+                        Characters.addCategory(c, to);
+                        seen(c).edit().putBoolean(key, true).apply();
+                        added++;
+                    }
+                } catch (Exception | OutOfMemoryError bad) { /* that file is skipped */ }
+            } else if (category == null && Document.MIME_TYPE_DIR.equals(r.getType(item))) {
+                String folder = Characters.safe(name);
+                if (!folder.isEmpty()) added += characters(c, r, item, folder);
+            }
+        }
+        return added;
+    }
+
     static File textures(Context c) {
         File d = new File(c.getFilesDir(), "textures");
         d.mkdirs();
@@ -144,6 +189,9 @@ final class Home {
                 }
             } catch (Exception ignored) {}
         }
+        try {
+            added += characters(c, r, sub(c, CHARACTERS), null);
+        } catch (Exception ignored) {}
         return added;
     }
 }

@@ -64,6 +64,9 @@ final class Screen {
         return i;
     }
 
+    /** The Done button, for pages that name it themselves. */
+    TextView doneButton() { return (TextView) head.getChildAt(head.getChildCount() - 1); }
+
     /** The whole page is the work area, without controls below. */
     void fullList() {
         bottom.setVisibility(View.GONE);
