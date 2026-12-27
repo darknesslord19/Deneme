@@ -371,7 +371,7 @@ public class MainActivity extends Activity {
                     onPicture(l, "cube", "3D Object", x -> ImageTools.object3d(this, x));
                     tool("size", "Boyut", () -> sizePanel(l));
                     tool("position", "Position", () -> positionPanel(l));
-                    tool("align", "Relative Position", () -> alignPanel(l));
+                    tool("relpos", "Relative Position", () -> alignPanel(l));
                     break;
                 case "Stil":
                     back();
@@ -487,7 +487,7 @@ public class MainActivity extends Activity {
         tool("front", "Öne getir", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
         tool("back", "Arkaya gönder", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(floor(page), l); redraw(); });
         tool("position", "Konum", () -> stepPanel(l));
-        tool("align", "Göreli konum", () -> alignPanel(l));
+        tool("relpos", "Göreli konum", () -> alignPanel(l));
         tool("size", "Boyut", () -> sizePanel(l));
         tool("padding", "İç boşluk", () -> paddingPanel(l));
         tool("texture", "Doku", () -> texturePanel(l));
