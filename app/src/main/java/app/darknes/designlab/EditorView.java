@@ -59,6 +59,8 @@ final class EditorView extends View {
         }
     }
 
+    int guide;                            // edge margin shown as a dashed frame while placing a layer
+
     private void drawEditor(Canvas c) {
         scale = Math.min((getWidth() - 6 * d) / page.w, (getHeight() - 6 * d) / page.h);
         float wide = page.w * scale, tall = page.h * scale;
@@ -73,6 +75,13 @@ final class EditorView extends View {
         Render.layers(c, page.layers, scale);
         c.restore();
         if (grid) SmartGrid.overlay(c, left, top, scale, page.w, page.h, d);
+        if (guide > 0) {
+            float in = guide * scale;
+            line(0x883B82F6, 1);
+            paint.setPathEffect(new DashPathEffect(new float[]{4 * d, 3 * d}, 0));
+            c.drawRect(left + in, top + in, left + wide - in, top + tall - in, paint);
+            paint.setPathEffect(null);
+        }
         if (multi != null) {
             line(0xFF3B82F6, 1.5f);
             paint.setPathEffect(new DashPathEffect(new float[]{5 * d, 4 * d}, 0));

@@ -222,6 +222,7 @@ public class MainActivity extends Activity {
     // ---------- tool strip ----------
 
     private void refresh() {
+        editor.guide = 0;
         if (editor.selected != null && !page.layers.contains(editor.selected)) editor.selected = null;
         tools.removeAllViews();
         if (editor.multi != null) {
@@ -1135,6 +1136,7 @@ public class MainActivity extends Activity {
 
     /** Opens an empty panel. One snapshot covers all changes made in it, so ✕ takes them back. */
     LinearLayout open(String title) {
+        editor.guide = 0;
         stickers = false;
         panel.removeAllViews();
         page.snapshot();
@@ -3348,21 +3350,126 @@ public class MainActivity extends Activity {
         show.run();
     }
 
+    private int nudgeStep = 1;
+
+    /** Where the layer sits on the canvas: nine anchors, centring, edge margin and fine steps. */
     private void alignPanel(Layer l) {
-        LinearLayout body = open("Relative Position");
-        String[] names = {"Top left", "Top", "Top right", "Left", "Centre", "Right", "Bottom left", "Bottom", "Bottom right"};
-        LinearLayout r = null;
+        if (l.locked) { toast("Katman kilitli"); return; }
+        LinearLayout body = open("Konumlandır");
+        int[] at = {-1, -1};                                  // column and row of the chosen anchor, -1 = left alone
+        int[] margin = {Math.round(Math.min(page.w, page.h) * .04f)};
+        View[] cells = new View[9];
+        TextView where = text("", 12);
+        where.setGravity(Gravity.CENTER);
+        double turn = Math.toRadians(l.angle);
+        float cos = (float) Math.abs(Math.cos(turn)), sin = (float) Math.abs(Math.sin(turn));
+        float halfW = (l.w * cos + l.h * sin) / 2, halfH = (l.w * sin + l.h * cos) / 2;   // as seen, when turned
+        Runnable show = () -> {
+            where.setText("X " + Math.round(l.cx - halfW) + " px      Y " + Math.round(l.cy - halfH) + " px");
+            for (int i = 0; i < 9; i++) {
+                boolean on = i % 3 == at[0] && i / 3 == at[1];
+                cells[i].setBackground(round(on ? Ui.GREEN : Ui.CHIP, 12));
+                ((FrameLayout) cells[i]).getChildAt(0).setBackground(round(on ? Ui.BAR : Ui.INK, 2));
+            }
+            editor.invalidate();
+        };
+        Runnable place = () -> {
+            float ox = l.cx, oy = l.cy, m = margin[0];
+            if (at[0] >= 0) l.cx = at[0] == 0 ? m + halfW : at[0] == 1 ? page.w / 2f : page.w - m - halfW;
+            if (at[1] >= 0) l.cy = at[1] == 0 ? m + halfH : at[1] == 1 ? page.h / 2f : page.h - m - halfH;
+            follow(l, l.cx - ox, l.cy - oy);
+            show.run();
+        };
+
+        LinearLayout main = row();
+        LinearLayout pad = column();
+        pad.setPadding(dp(5), dp(5), dp(5), dp(5));
+        pad.setBackground(round(Ui.LIGHT, 18));
+        LinearLayout line = null;
         for (int i = 0; i < 9; i++) {
-            if (i % 3 == 0) { r = row(); body.addView(r); }
-            final int col = i % 3, line = i / 3;
-            TextView t = pill(names[i], false, () -> {
-                l.cx = col == 0 ? l.w / 2 : col == 1 ? page.w / 2f : page.w - l.w / 2;
-                l.cy = line == 0 ? l.h / 2 : line == 1 ? page.h / 2f : page.h - l.h / 2;
-                editor.invalidate();
-            });
-            t.setGravity(Gravity.CENTER);
-            r.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+            if (i % 3 == 0) { line = row(); pad.addView(line); }
+            final int col = i % 3, rows = i / 3;
+            FrameLayout cell = new FrameLayout(this);
+            View block = new View(this);
+            cell.addView(block, new FrameLayout.LayoutParams(dp(11), dp(8),
+                    (rows == 0 ? Gravity.TOP : rows == 1 ? Gravity.CENTER_VERTICAL : Gravity.BOTTOM)
+                            | (col == 0 ? Gravity.LEFT : col == 1 ? Gravity.CENTER_HORIZONTAL : Gravity.RIGHT)));
+            cell.setPadding(dp(5), dp(5), dp(5), dp(5));
+            cell.setOnClickListener(v -> { at[0] = col; at[1] = rows; place.run(); });
+            cells[i] = cell;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(40), dp(38));
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            line.addView(cell, lp);
         }
+        main.addView(pad, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout side = column();
+        String[][] centres = {{"format-horizontal-align-center", "Yatay ortala"}, {"format-vertical-align-center", "Dikey ortala"}, {"crosshairs", "Tam ortala"}};
+        for (int i = 0; i < 3; i++) {
+            final int which = i;
+            LinearLayout r = row();
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(dp(10), 0, dp(6), 0);
+            r.setBackground(outline(Ui.BAR, 13));
+            r.addView(Icons.view(this, centres[i][0], Ui.GREEN), dp(20), dp(20));
+            TextView t = text(centres[i][1], 12);
+            t.setPadding(dp(8), 0, 0, 0);
+            r.addView(t);
+            r.setOnClickListener(v -> {
+                if (which != 1) at[0] = 1;
+                if (which != 0) at[1] = 1;
+                place.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 0, 1);
+            if (i > 0) lp.topMargin = dp(6);
+            side.addView(r, lp);
+        }
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(0, -1, 1);
+        sp.leftMargin = dp(10);
+        main.addView(side, sp);
+        body.addView(main, new LinearLayout.LayoutParams(-1, dp(136)));
+
+        body.addView(Ui.slider(this, "Kenar boşluğu", 0, Math.max(40, Math.min(page.w, page.h) / 4), margin[0], v -> {
+            margin[0] = v;
+            editor.guide = v;
+            place.run();
+        }));
+        editor.guide = margin[0];
+
+        LinearLayout steps = row();
+        String[] arrows = {"←", "↑", "↓", "→"};
+        int[][] by = {{-1, 0}, {0, -1}, {0, 1}, {1, 0}};
+        for (int i = 0; i < 5; i++) {
+            final int n = i;
+            TextView t = text(i < 4 ? arrows[i] : nudgeStep + " px", i < 4 ? 17 : 12);
+            t.setGravity(Gravity.CENTER);
+            t.setBackground(round(i < 4 ? Ui.CHIP : Ui.LIGHT, 12));
+            if (i == 4) t.setTextColor(Ui.GREEN);
+            t.setOnClickListener(v -> {
+                if (n == 4) {
+                    nudgeStep = nudgeStep == 1 ? 10 : 1;
+                    t.setText(nudgeStep + " px");
+                    return;
+                }
+                float dx = by[n][0] * nudgeStep, dy = by[n][1] * nudgeStep;
+                at[by[n][0] != 0 ? 0 : 1] = -1;
+                l.cx += dx;
+                l.cy += dy;
+                follow(l, dx, dy);
+                show.run();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(36), 1);
+            if (i > 0) lp.leftMargin = dp(6);
+            steps.addView(t, lp);
+        }
+        body.addView(steps);
+        body.addView(where, new LinearLayout.LayoutParams(-1, -2));
+        show.run();
+    }
+
+    /** The rest of a group moves with the layer that was placed. */
+    private void follow(Layer l, float dx, float dy) {
+        if (l.group != 0)
+            for (Layer o : page.layers) if (o != l && o.group == l.group && !o.locked) { o.cx += dx; o.cy += dy; }
     }
 
     private boolean keepRatio = true;
