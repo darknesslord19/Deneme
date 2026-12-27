@@ -1406,7 +1406,9 @@ public class MainActivity extends Activity {
             b.setOnClickListener(v -> { sideMode = mode; fillSide(); });
             head.addView(b, new LinearLayout.LayoutParams(0, dp(36), 1));
         }
-        side.addView(head);
+        LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(-1, -2);
+        under.bottomMargin = dp(8);                          // air between the two tabs and what follows
+        side.addView(head, under);
         Layer sel = editor.selected;
         if (layers && sel != null) {
             LinearLayout box = column();
