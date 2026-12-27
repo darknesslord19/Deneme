@@ -265,6 +265,7 @@ public class MainActivity extends Activity {
                 tool("edit", "Düzenle", () -> editText(l));
                 tool("text", "Yazı tipi", () -> fontPanel(l));
                 tool("palette", "Renk", () -> colourPanel(l));
+                tool("glow", "Parlak yazı", () -> shinePanel(l));
                 tool("size", "Boyut", () -> sizePanel(l));
                 tool("nudge", "Hassas Taşı", () -> nudgePanel(l));
                 tool("copy", "Çoğalt", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
@@ -540,6 +541,7 @@ public class MainActivity extends Activity {
         tool("dotted", "Noktalı kenar", () -> { strokePanel(l); l.strokeStyle = java.util.Arrays.asList(Stroke.STYLES).indexOf("Noktalı"); editor.invalidate(); });
         tool("swapfill", "Dolgu / kontur değiştir", () -> swapFill(l));
         tool("shadow", "Gölge", this::shadowPanel);
+        tool("glow", "Parlak yazı", () -> shinePanel(l));
         tool("palette", "Harf boya", () -> letterPaintPanel(l));
         tool("sliders", "Harf ayarı", () -> letterTunePanel(l));
         tool("curve", "Dalga", () -> { open("Dalga");
@@ -754,6 +756,85 @@ public class MainActivity extends Activity {
     }
 
     private static Object value(int v) { return Integer.valueOf(v); }
+
+    /** Ready looks: letter colour, outline colour and width, inner shadow colour and softness (at 130 px letters). */
+    private static final String[] SHINE_NAMES = {"Mavi", "Kırmızı", "Altın", "Zümrüt", "Mor", "Buz"};
+    private static final int[][] SHINES = {
+            {0xFF072656, 0xFF009BF5, 3, 0xFF1469EC, 21}, {0xFF4A0710, 0xFFFF4D5E, 3, 0xFFE0182D, 20}, {0xFF5A3A00, 0xFFFFD54F, 3, 0xFFFFB300, 18},
+            {0xFF05362A, 0xFF3DDC97, 3, 0xFF12B886, 20}, {0xFF22084A, 0xFFB388FF, 3, 0xFF7C3AED, 22}, {0xFF0B3A53, 0xFFE1F5FE, 2, 0xFF81D4FA, 16}};
+
+    /** Letter colour, outline and inner shadow together in one place. */
+    private void shinePanel(Layer l) {
+        open("Parlak yazı");
+        shineRows(l);
+    }
+
+    private void shineRows(Layer l) {
+        LinearLayout body = body();
+        body.removeAllViews();
+        choices(body, SHINE_NAMES, -1, i -> {
+            int[] look = SHINES[i];
+            RectF r = new RectF();
+            Render.textPath(l).computeBounds(r, true);
+            float unit = Math.max(1, l.w - l.padL - l.padR) / Math.max(1, r.width()) * 100 / 130f;   // one preview pixel on this layer
+            l.fill = new int[]{look[0]};
+            java.util.TreeSet<Integer> every = new java.util.TreeSet<>();
+            for (int k = 0; k < 500; k++) every.add(k);
+            dropLetterColours(l, every);
+            l.stroke = new int[]{look[1]};
+            l.strokeStyle = 0;
+            l.strokePos = 0;
+            l.strokeWidth = Math.max(1, Math.min(60, Math.round(look[2] * unit)));
+            l.innerOn = true;
+            l.innerColor = look[3];
+            l.innerBlur = Math.max(1, Math.min(40, Math.round(look[4] * .9f * unit)));
+            l.innerX = 0;
+            l.innerY = 0;
+            l.innerAlpha = 100;
+            editor.invalidate();
+            shineRows(l);
+        });
+        body.addView(text("1 · Yazı rengi", 14));
+        letterRow(l, body);
+        body.addView(text("Harf seçmezsen tüm yazı boyanır", 11));
+        swatches("", l.fill, false, c -> {
+            if (chosenLetters.isEmpty()) {
+                l.fill = c;
+                java.util.TreeSet<Integer> every = new java.util.TreeSet<>();
+                for (int k = 0; k < 500; k++) every.add(k);
+                dropLetterColours(l, every);
+            } else Spans.put(l, chosenLetters, "c", Spans.array(c));
+        });
+        body.addView(text("2 · Dış hat", 14));
+        Switch line = new Switch(this);
+        line.setText("Dış hat açık");
+        line.setChecked(l.strokeWidth > 0);
+        line.setOnCheckedChangeListener((v, on) -> {
+            l.strokeWidth = on ? 4 : 0;
+            editor.invalidate();
+            shineRows(l);
+        });
+        body.addView(line);
+        swatches("", l.stroke, false, c -> {
+            l.stroke = c;
+            if (l.strokeWidth == 0) l.strokeWidth = 4;
+        });
+        slider("Kalınlık", 0, 40, l.strokeWidth, v -> l.strokeWidth = v);
+        body.addView(text("3 · İç gölge", 14));
+        innerControls(l);
+    }
+
+    /** Takes back the letters' own colours, keeping their size, font and turn. */
+    private void dropLetterColours(Layer l, java.util.Set<Integer> letters) {
+        org.json.JSONObject all = Spans.of(l);
+        for (int i : letters) {
+            org.json.JSONObject one = Spans.at(all, i);
+            if (one == null) continue;
+            one.remove("c");
+            if (one.length() == 0) all.remove(String.valueOf(i));
+        }
+        l.spans = all.length() == 0 ? "" : all.toString();
+    }
 
     private void transformPanel(Layer l) {
         LinearLayout body = open("Dönüştür");

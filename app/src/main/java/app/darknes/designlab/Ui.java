@@ -450,20 +450,87 @@ final class Ui {
         float[] hsv = new float[3];
         Color.colorToHSV(start, hsv);
         LinearLayout v = column(c);
+        v.setGravity(Gravity.CENTER_HORIZONTAL);
         v.setPadding(dp(c, 20), dp(c, 12), dp(c, 20), 0);
         View preview = new View(c);
-        preview.setBackground(round(c, Color.HSVToColor(hsv), 16));
-        v.addView(preview, -1, dp(c, 56));
-        String[] names = {"Hue", "Saturation", "Brightness"};
-        for (int i = 0; i < 3; i++) {
-            final int k = i;
-            int scale = i == 0 ? 1 : 100;
-            v.addView(slider(c, names[i], 0, i == 0 ? 360 : 100, (int) (hsv[i] * scale), n -> {
-                hsv[k] = n / (float) scale;
-                preview.setBackground(round(c, Color.HSVToColor(hsv), 16));
-            }));
+        EditText code = new EditText(c);
+        code.setSingleLine();
+        code.setTextSize(14);
+        code.setGravity(Gravity.CENTER);
+        code.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        View wheel = new View(c) {
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas canvas) {
+                float cx = getWidth() / 2f, cy = getHeight() / 2f, r = Math.min(cx, cy) - dp(c, 4);
+                int[] around = new int[7];
+                for (int i = 0; i < 7; i++) around[i] = Color.HSVToColor(new float[]{i * 60 % 360, 1, 1});
+                p.setStyle(Paint.Style.FILL);
+                p.setShader(new android.graphics.SweepGradient(cx, cy, around, null));
+                canvas.drawCircle(cx, cy, r, p);
+                p.setShader(new android.graphics.RadialGradient(cx, cy, r, 0xFFFFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+                canvas.drawCircle(cx, cy, r, p);
+                p.setShader(null);
+                double a = Math.toRadians(hsv[0]);
+                float x = cx + (float) Math.cos(a) * hsv[1] * r, y = cy + (float) Math.sin(a) * hsv[1] * r;
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(dp(c, 3));
+                p.setColor(0xFFFFFFFF);
+                canvas.drawCircle(x, y, dp(c, 9), p);
+                p.setStrokeWidth(dp(c, 1));
+                p.setColor(0xFF000000);
+                canvas.drawCircle(x, y, dp(c, 11), p);
+            }
+        };
+        LinearLayout[] bars = new LinearLayout[2];
+        Runnable show = () -> {
+            int now = Color.HSVToColor(hsv);
+            preview.setBackground(round(c, now, 24));
+            code.setText(String.format(java.util.Locale.US, "#%06X", now & 0xFFFFFF));
+            wheel.invalidate();
+        };
+        wheel.setOnTouchListener((view, e) -> {
+            view.getParent().requestDisallowInterceptTouchEvent(true);
+            float cx = view.getWidth() / 2f, cy = view.getHeight() / 2f, r = Math.min(cx, cy) - dp(c, 4);
+            float x = e.getX() - cx, y = e.getY() - cy;
+            hsv[0] = (float) ((Math.toDegrees(Math.atan2(y, x)) + 360) % 360);
+            hsv[1] = (float) Math.min(1, Math.hypot(x, y) / r);
+            if (hsv[2] < .15f) {                       // from black, a touched colour should be seen
+                hsv[2] = 1;
+                ((IntConsumer) bars[1].getTag()).accept(100);
+            }
+            ((IntConsumer) bars[0].getTag()).accept(Math.round(hsv[1] * 100));
+            show.run();
+            return true;
+        });
+        code.setOnEditorActionListener((t, id, e) -> {
+            String typed = code.getText().toString().trim().replace("#", "");
+            if (typed.matches("[0-9a-fA-F]{6}")) {
+                Color.colorToHSV(0xFF000000 | Integer.parseInt(typed, 16), hsv);
+                ((IntConsumer) bars[0].getTag()).accept(Math.round(hsv[1] * 100));
+                ((IntConsumer) bars[1].getTag()).accept(Math.round(hsv[2] * 100));
+                show.run();
+            }
+            return false;
+        });
+        LinearLayout head = row(c);
+        head.addView(preview, dp(c, 44), dp(c, 44));
+        head.addView(code, dp(c, 130), -2);
+        ((LinearLayout.LayoutParams) code.getLayoutParams()).leftMargin = dp(c, 10);
+        v.addView(head, -2, -2);
+        v.addView(wheel, dp(c, 210), dp(c, 210));
+        String[] names = {"Doygunluk", "Parlaklık"};
+        for (int i = 0; i < 2; i++) {
+            final int k = i + 1;
+            bars[i] = slider(c, names[i], 0, 100, Math.round(hsv[k] * 100), n -> {
+                hsv[k] = n / 100f;
+                show.run();
+            });
+            v.addView(bars[i], -1, -2);
         }
-        AlertDialog.Builder ask = new Ask(c).setView(v)
+        show.run();
+        ScrollView fits = new ScrollView(c);
+        fits.addView(v);
+        AlertDialog.Builder ask = new Ask(c).setView(fits)
                 .setPositiveButton("Tamam", (d, w) -> done.accept(Color.HSVToColor(hsv)))
                 .setNegativeButton("İptal", null);
         if (fromPicture != null) ask.setNeutralButton("Resimden al", (d, w) -> fromPicture.run());
