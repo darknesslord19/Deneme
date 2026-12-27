@@ -1456,8 +1456,7 @@ public class MainActivity extends Activity {
             plain.h = page.h;
             if (floor(page) > 0) plain.layers.add(page.layers.get(0));
             ImageView ground = thumb(plain);
-            ground.setBackground(outline(page.bg == null ? CHECK : BG, 8));
-            ground.setPadding(dp(2), dp(2), dp(2), dp(2));
+            framed(ground, null, 10);
             back.addView(ground, dp(42), dp(42));
             String kind = T.t(floor(page) > 0 ? "Görsel" : page.bg == null ? "Transparent" : page.bg.length > 1 ? "Gradient" : "Colour");
             back.addView(text(" Zemin\n " + kind, 11), new LinearLayout.LayoutParams(0, -2, 1));
@@ -1607,15 +1606,25 @@ public class MainActivity extends Activity {
             Layer alone = l.copy();
             Page one = new Page();
             one.bg = null;
-            one.w = one.h = Math.max(1, Math.round(Math.max(l.w, l.h) * 1.15f));
+            boolean fills = l.w >= page.w && l.h >= page.h;      // a ground-sized picture fills its thumbnail
+            one.w = one.h = Math.max(1, Math.round(fills ? Math.min(l.w, l.h) : Math.max(l.w, l.h) * 1.15f));
             alone.cx = alone.cy = one.w / 2f;
             alone.visible = true;
             one.layers.add(alone);
             v = thumb(one);
-            v.setPadding(dp(2), dp(2), dp(2), dp(2));
         }
-        v.setBackground(outline(CHECK, 10));
+        framed(v, l.image == null && l.shape.equals("text") ? outline(CHECK, 10) : null, 10);
         return v;
+    }
+
+    /** A thumbnail cut to its rounded corners, with the frame drawn over the picture so nothing sticks out. */
+    private void framed(ImageView v, GradientDrawable ground, int radius) {
+        v.setBackground(ground != null ? ground : round(CHECK, radius));
+        v.setClipToOutline(true);
+        if (ground == null) v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable edge = round(android.graphics.Color.TRANSPARENT, radius);
+        edge.setStroke(dp(1), Theme.tint(0xFFC3C9BC));
+        v.setForeground(edge);
     }
 
     private TextView line(String words, int size, boolean bold) {
