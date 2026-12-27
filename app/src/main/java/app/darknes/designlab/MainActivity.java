@@ -2558,8 +2558,7 @@ public class MainActivity extends Activity {
     /** Any number of pictures, handed over as they are (their files are copied, not redrawn). */
     void pickFiles(Consumer<java.util.List<Uri>> done) {
         urisWaiting = done;
-        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE)
-                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 33);
+        gallery(33);
     }
 
     void pickPictures(boolean many, Consumer<java.util.List<Bitmap>> done) {
@@ -2955,7 +2954,8 @@ public class MainActivity extends Activity {
         String[] names = {"Galeri", "Dosya yöneticisi", "Diğer uygulamalar"};
         new Ask(this).setTitle("Resim nereden seçilsin?").setItems(names, (d, i) -> {
             Intent any = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
-            if (request >= 4) any.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, request == 5);
+            final boolean several = request == 5 || request == 33;
+            if (request >= 4) any.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, several);
             Intent from;
             if (i == 0) {
                 from = new Intent(Intent.ACTION_PICK, MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
@@ -2963,7 +2963,7 @@ public class MainActivity extends Activity {
             } else if (i == 1) {
                 from = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
             } else from = Intent.createChooser(any, "Resim seç");
-            if (request == 5) {                         // several at once
+            if (several) {                              // several at once
                 from.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 if (i == 0 && android.os.Build.VERSION.SDK_INT >= 33)
                     from = new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")
