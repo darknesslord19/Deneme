@@ -291,8 +291,7 @@ final class CutoutScreen {
                 color = Matte.decontaminate(src, m, w, h);
                 mask = m;
             }, () -> { refresh(); a.toast("Arka plan silindi"); });
-        })
-        }, reason -> {
+        }), reason -> {
             a.toast(reason + " Basit yöntem uygulandı.");
             remember();
             run(() -> {
