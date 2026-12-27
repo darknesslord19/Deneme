@@ -3022,9 +3022,7 @@ public class MainActivity extends Activity {
     }
 
     private void quotes() {
-        String[] q = {"Sadelik tasarımın ruhudur", "Hayalini gerçeğe dönüştür", "Büyük düşün, küçük başla",
-                "Her g\u00fcn yeni bir ba\u015flang\u0131\u00e7", "Hayal et, tasarla, payla\u015f", "Az, \u00e7oktur"};
-        new Ask(this).setTitle("Sözler").setItems(q, (d, i) -> addText(q[i])).show();
+        QuoteSheet.open(this, this::addText);
     }
 
     void addImage(Bitmap b, float longest) {
