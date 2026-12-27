@@ -26,7 +26,7 @@ final class ProTools {
         String[] names = {"Geçmiş", "Marka kiti", "Tek tasarımdan çok boyut", "Listeden toplu üretim"};
         new Ask(a).setTitle("Araçlar").setItems(names, (d, k) -> {
             if (k == 0) history(a);
-            else if (k == 1) brand(a);
+            else if (k == 1) BrandSheet.open(a);
             else if (k == 2) sizes(a);
             else bulk(a);
         }).show();
@@ -67,117 +67,6 @@ final class ProTools {
         r.addView(t);
         r.setOnClickListener(x -> run.run());
         list.addView(r, -1, -2);
-    }
-
-    // ---------- brand kit ----------
-
-    private static SharedPreferences kit(Context c) { return c.getSharedPreferences("brand", Context.MODE_PRIVATE); }
-
-    private static int color(Context c, int i) {
-        return kit(c).getInt("color" + i, new int[]{0xFF0F766E, 0xFFF59E0B, 0xFFFFFFFF}[i]);
-    }
-
-    private static File logo(Context c) { return new File(c.getFilesDir(), "brand-logo.png"); }
-
-    static void brand(MainActivity a) {
-        LinearLayout box = Ui.column(a);
-        box.setPadding(Ui.dp(a, 18), Ui.dp(a, 8), Ui.dp(a, 18), Ui.dp(a, 8));
-        ScrollView scroll = new ScrollView(a);
-        scroll.addView(box);
-        AlertDialog dialog = new Ask(a).setTitle("Marka kiti").setView(scroll).setPositiveButton("Kapat", null).create();
-        Runnable[] fill = new Runnable[1];
-        fill[0] = () -> {
-            box.removeAllViews();
-            box.addView(Ui.text(a, "Marka adı", 12));
-            EditText name = new EditText(a);
-            name.setSingleLine();
-            name.setText(kit(a).getString("name", ""));
-            name.addTextChangedListener(new android.text.TextWatcher() {
-                public void beforeTextChanged(CharSequence s, int x, int y, int z) {}
-                public void onTextChanged(CharSequence s, int x, int y, int z) {}
-                public void afterTextChanged(android.text.Editable e) { kit(a).edit().putString("name", e.toString()).apply(); }
-            });
-            box.addView(name);
-            box.addView(Ui.text(a, "Renkler: yazı, şekil, zemin (değiştirmek için dokun)", 12));
-            LinearLayout colors = Ui.row(a);
-            colors.setPadding(0, Ui.dp(a, 6), 0, Ui.dp(a, 6));
-            for (int i = 0; i < 3; i++) {
-                int k = i;
-                android.view.View dot = new android.view.View(a);
-                android.graphics.drawable.GradientDrawable g = Ui.round(a, color(a, i), 22);
-                g.setStroke(Ui.dp(a, 1), Ui.EDGE);
-                dot.setBackground(g);
-                dot.setOnClickListener(v -> Ui.picker(a, color(a, k), c -> {
-                    kit(a).edit().putInt("color" + k, c).apply();
-                    Ui.keep(a, c, true);
-                    fill[0].run();
-                }, null));
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Ui.dp(a, 44), Ui.dp(a, 44));
-                p.rightMargin = Ui.dp(a, 12);
-                colors.addView(dot, p);
-            }
-            box.addView(colors);
-            if (logo(a).exists()) {
-                ImageView v = new ImageView(a);
-                v.setImageBitmap(BitmapFactory.decodeFile(logo(a).getPath()));
-                box.addView(v, Ui.dp(a, 96), Ui.dp(a, 96));
-            }
-            button(a, box, "Logo seç", () -> a.pickPictures(false, list -> {
-                if (list.isEmpty()) return;
-                try (OutputStream out = new FileOutputStream(logo(a))) {
-                    Fx.fitInside(list.get(0), 1200).compress(Bitmap.CompressFormat.PNG, 100, out);
-                } catch (Exception e) {
-                    a.toast("Logo kaydedilemedi");
-                }
-                fill[0].run();
-            }));
-            button(a, box, "Seçili yazının yazı tipini markaya kaydet", () -> {
-                Layer l = a.chosenText();
-                if (l == null) { a.toast("Önce tuvalde bir yazı seç"); return; }
-                kit(a).edit().putString("font", l.font).putString("fontName", l.fontName).putBoolean("bold", l.bold).apply();
-                a.toast("Yazı tipi kaydedildi");
-            });
-            button(a, box, "Logoyu tuvale ekle", () -> {
-                Bitmap b = logo(a).exists() ? BitmapFactory.decodeFile(logo(a).getPath()) : null;
-                if (b == null) { a.toast("Önce logo seç"); return; }
-                dialog.dismiss();
-                a.addPicture(b, .3f);
-            });
-            button(a, box, "Tasarıma marka renkleri ve yazı tipini uygula", () -> { dialog.dismiss(); apply(a); });
-        };
-        fill[0].run();
-        Press.show(dialog);
-    }
-
-    private static void button(Context a, LinearLayout box, String s, Runnable run) {
-        TextView t = Ui.text(a, s, 14);
-        t.setGravity(android.view.Gravity.CENTER);
-        t.setPadding(Ui.dp(a, 12), Ui.dp(a, 11), Ui.dp(a, 12), Ui.dp(a, 11));
-        t.setBackground(Ui.round(a, Ui.LIGHT, 22));
-        t.setOnClickListener(v -> run.run());
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.topMargin = Ui.dp(a, 8);
-        box.addView(t, p);
-    }
-
-    private static void apply(MainActivity a) {
-        Page page = a.current();
-        page.snapshot();
-        String font = kit(a).getString("font", null);
-        for (Layer l : page.layers) {
-            if (l.image != null) continue;
-            boolean words = l.shape.equals("text");
-            l.fill = new int[]{color(a, words ? 0 : 1)};
-            if (words && font != null) {
-                float size = a.textSize(l);
-                l.font = font;
-                l.fontName = kit(a).getString("fontName", "");
-                l.bold = kit(a).getBoolean("bold", true);
-                Render.fit(l, size);
-            }
-        }
-        page.bg = new int[]{color(a, 2)};
-        a.redrawAll();
     }
 
     // ---------- many sizes ----------
