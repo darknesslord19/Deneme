@@ -329,7 +329,7 @@ public class MainActivity extends Activity {
                     onPicture(l, "eye", "Eye Colour", x -> Studio.eyes(this, x));
                     onPicture(l, "heal", "Remove Object", x -> Studio.remove(this, x));
                     onPicture(l, "heal", "Healing Brush", x -> MoreTools.brush(this, x, "heal", "Healing Brush", new String[]{"Heal", "Restore"}));
-                    onPicture(l, "copy", "Clone Stamp", x -> Retouch.clone(this, x));
+                    tool("copy", "Clone Stamp", () -> Retouch.clone(this));
                     onPicture(l, "enhance", "Sharpen", x -> Studio.sharpen(this, x));
                     onPicture(l, "enhance", "Auto Enhance", x -> replaceImage(x, Fx.autoEnhance(x.image)));
                     onPicture(l, "dodge", "Dodge / Burn", x -> MoreTools.brush(this, x, "dodge", "Dodge / Burn", new String[]{"Lighten", "Darken"}));

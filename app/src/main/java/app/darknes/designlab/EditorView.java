@@ -12,6 +12,7 @@ final class EditorView extends View {
     boolean grid;
     private float scale = 1, left, top, downX, downY, startX, startY, startW, startH;
     private boolean moving, saved;
+    private Layer measured;              // the layer last moved: its distances to the edges stay shown
     private SmartGrid.Result found;
     private int handle = 0;             // 0 none, 1 corner, 2 width, 3 height, 4 rotate
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -63,6 +64,7 @@ final class EditorView extends View {
         }
         if (selected == null) return;
         float x = sx(selected.cx), y = sy(selected.cy), w = selected.w * scale / 2 + pad(), h = selected.h * scale / 2 + pad();
+        if (selected == measured) distances(c);
         if (moving) SmartGrid.result(c, found, left, top, scale, page.w, page.h, d);
         c.save();
         c.rotate(selected.angle, x, y);
@@ -117,6 +119,36 @@ final class EditorView extends View {
         invalidate();
         return true;
     }
+
+    /** Blue lines from the layer to the four edges, each with its length in canvas pixels. */
+    private void distances(Canvas c) {
+        double a = Math.toRadians(selected.angle);
+        float cos = (float) Math.abs(Math.cos(a)), sin = (float) Math.abs(Math.sin(a));
+        float wide = (selected.w * cos + selected.h * sin) / 2, tall = (selected.w * sin + selected.h * cos) / 2;
+        float l = selected.cx - wide, r = selected.cx + wide, t = selected.cy - tall, u = selected.cy + tall;
+        span(c, 0, selected.cy, l, selected.cy, l);
+        span(c, r, selected.cy, page.w, selected.cy, page.w - r);
+        span(c, selected.cx, 0, selected.cx, t, t);
+        span(c, selected.cx, u, selected.cx, page.h, page.h - u);
+    }
+
+    private void span(Canvas c, float x1, float y1, float x2, float y2, float length) {
+        if (length < 1) return;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(0xFF2F80F6);
+        p.setStrokeWidth(1.2f * d);
+        c.drawLine(sx(x1), sy(y1), sx(x2), sy(y2), p);
+        String words = String.valueOf(Math.round(length));
+        p.setTextSize(10.5f * d);
+        p.setTextAlign(Paint.Align.CENTER);
+        float mx = (sx(x1) + sx(x2)) / 2, my = (sy(y1) + sy(y2)) / 2, half = p.measureText(words) / 2 + 5 * d;
+        if (Math.hypot(sx(x2) - sx(x1), sy(y2) - sy(y1)) < 20 * d) return;
+        c.drawRoundRect(mx - half, my - 8 * d, mx + half, my + 8 * d, 5 * d, 5 * d, p);
+        p.setColor(Color.WHITE);
+        c.drawText(words, mx, my + 3.8f * d, p);
+    }
+
+    private boolean ground(Layer l) { return l.w >= page.w - 1 && l.h >= page.h - 1; }
 
     private float pad() { return selected.shape.equals("text") ? 10 * d : 0; }
 
@@ -201,7 +233,10 @@ final class EditorView extends View {
                         if (l.visible && !l.backdrop && hit(l, x, y)) found = l;
                     }
                     under = found;
-                    if (selected == null || !hit(selected, x, y) || !selected.visible || selected.locked) {
+                    // a picture that covers the whole canvas never steals the finger from what lies on it
+                    boolean over = found != null && selected != null && found != selected && ground(selected)
+                            && page.layers.indexOf(found) > page.layers.indexOf(selected);
+                    if (selected == null || over || !hit(selected, x, y) || !selected.visible || selected.locked) {
                         if (found != selected) { selected = found; onChange.run(); }
                     }
                 }
@@ -233,6 +268,7 @@ final class EditorView extends View {
                     selected.angle = Math.abs(angle - nearest) < 4 ? nearest % 360 : angle;
                 } else {
                     moving = true;
+                    measured = selected;
                     float ox = selected.cx, oy = selected.cy;
                     place(startX + (x - downX) / scale, startY + (y - downY) / scale);
                     if (selected.group != 0)

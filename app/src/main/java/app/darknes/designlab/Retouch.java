@@ -7,9 +7,12 @@ import android.view.MotionEvent;
 final class Retouch {
     // ---------- clone stamp ----------
 
-    static void clone(MainActivity a, Layer l) {
+    /** Works on the whole canvas as it is seen; what was painted comes back as a layer of its own on top. */
+    static void clone(MainActivity a) {
+        Page page = a.current();
         Screen s = new Screen(a, "copy", "Klon Damgası");
-        Bitmap work = Fx.fitInside(l.image, 2000).copy(Bitmap.Config.ARGB_8888, true);
+        Bitmap work = Render.bitmap(page, Math.min(2000, Math.max(page.w, page.h))).copy(Bitmap.Config.ARGB_8888, true);
+        Bitmap before = work.copy(Bitmap.Config.ARGB_8888, false);
         int[] o = {46, 30, 100};                  // size, softness, strength
         float w = work.getWidth(), h = work.getHeight();
         float[] from = {w * .35f, h * .5f}, to = {w * .65f, h * .5f}, offset = {0, 0}, last = {0, 0}, grab = {0, 0};
@@ -126,7 +129,25 @@ final class Retouch {
         };
         s.headButton("undo", () -> swap.accept(undo, redo));
         s.headButton("redo", () -> swap.accept(redo, undo));
-        s.done = () -> { if (used[0]) a.replaceKeepingSize(l, work); };
+        s.done = () -> {
+            if (!used[0]) return;
+            int wide = work.getWidth(), tall = work.getHeight();
+            int[] now = Fx.pixels(work), old = Fx.pixels(before);
+            boolean any = false;
+            for (int i = 0; i < now.length; i++) {
+                if (now[i] == old[i]) now[i] = 0;
+                else any = true;
+            }
+            if (!any) return;
+            Layer made = new Layer();
+            made.image = Fx.of(now, wide, tall);
+            made.name = T.t("Clone Stamp");
+            made.w = page.w;
+            made.h = page.h;
+            made.cx = page.w / 2f;
+            made.cy = page.h / 2f;
+            a.insert(made);
+        };
         s.show();
     }
 
