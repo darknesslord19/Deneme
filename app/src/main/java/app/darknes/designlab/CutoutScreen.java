@@ -131,7 +131,7 @@ final class CutoutScreen {
     /** Over the canvas: how far it is zoomed, what lies behind the picture, and the untouched original. */
     private void floating() {
         TextView zoom = Ui.text(a, "%100", 12);
-        zoom.setTextColor(Ui.ON);
+        zoom.setTextColor(Color.WHITE);
         zoom.setGravity(Gravity.CENTER);
         zoom.setPadding(s.dp(10), 0, s.dp(10), 0);
         zoom.setBackground(Ui.round(a, 0xD018241B, 15));
