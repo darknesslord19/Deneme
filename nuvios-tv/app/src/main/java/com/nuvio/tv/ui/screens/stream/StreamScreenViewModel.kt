@@ -727,7 +727,9 @@ class StreamScreenViewModel @Inject constructor(
                 val wantedRank = when {
                     playerSettings.preferredAudioLanguage != "tr" -> if (shouldAutoSelect) 0 else Int.MAX_VALUE
                     takeAnySource -> 0
-                    shouldAutoSelect -> 1
+                    // A Turkish production is Turkish without saying so in its label.
+                    shouldAutoSelect -> if (contentLanguage?.lowercase()?.startsWith("tr") == true ||
+                        contentLanguage.equals("tur", ignoreCase = true)) 0 else 1
                     else -> 2
                 }
                 val selectedAutoPlayStream = candidateAutoPlayStream?.takeIf {
@@ -1067,7 +1069,22 @@ class StreamScreenViewModel @Inject constructor(
                 delay(ANY_LANGUAGE_AFTER_MS)
                 takeAnySource = true
                 lastSuccessData?.let { applySuccess(it, isAllLoaded = true) }
-                if (resolvedAutoPlayTarget) autoSelectTriggered = true
+                if (resolvedAutoPlayTarget) {
+                    autoSelectTriggered = true
+                } else if (directAutoPlayFlowEnabledForSession) {
+                    // Nothing to play yet: show the list instead of "searching" any longer.
+                    // Sources that answer later still appear in it.
+                    autoPlayHandledForSession = true
+                    directAutoPlayFlowEnabledForSession = false
+                    updateUiStateIfChanged {
+                        it.copy(
+                            isLoading = it.allStreams.isEmpty() && lastSuccessData == null,
+                            isDirectAutoPlayFlow = false,
+                            showDirectAutoPlayOverlay = false,
+                            directAutoPlayMessage = null
+                        )
+                    }
+                }
             }
             if (directFlowActive) {
                 delay(DIRECT_AUTOPLAY_HARD_TIMEOUT_MS)
