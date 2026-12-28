@@ -82,6 +82,6 @@ class RemoteSources @Inject constructor(
     private companion object {
         const val TAG = "RemoteSources"
         const val LIST_URL =
-            "https://raw.githubusercontent.com/darknesslord19/Nuvios/tv-arayuz/uzaktan/eklentiler.json"
+            "https://raw.githubusercontent.com/darknesslord19/Deneme/nuvio-turkce-oncelik/nuvios-tv/uzaktan/eklentiler.json"
     }
 }

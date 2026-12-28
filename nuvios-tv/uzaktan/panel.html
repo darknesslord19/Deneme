@@ -137,7 +137,7 @@ body.secim main{padding-bottom:130px}body.secim #bildirim{bottom:150px}
 
 <form id="giris" class="kart">
   <h2>Giriş</h2>
-  <p class="soluk">Yalnızca <b>Nuvios</b> deposuna "Contents: Read and write" izni olan bir GitHub token kullan.
+  <p class="soluk">Yalnızca <b>Deneme</b> deposuna "Contents: Read and write" izni olan bir GitHub token kullan.
   <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Token oluştur</a></p>
   <div class="satir">
     <input id="token" type="password" placeholder="github_pat_..." autocomplete="off" required>
@@ -209,8 +209,8 @@ body.secim main{padding-bottom:130px}body.secim #bildirim{bottom:150px}
 </dialog>
 
 <script>
-const API="https://api.github.com/repos/darknesslord19/Nuvios/contents/uzaktan/eklentiler.json";
-const DAL="tv-arayuz", ANAHTAR="darknestv_token";
+const API="https://api.github.com/repos/darknesslord19/Deneme/contents/nuvios-tv/uzaktan/eklentiler.json";
+const DAL="nuvio-turkce-oncelik", ANAHTAR="darknestv_token";
 const BASLIK={addons:["Yeni eklenti veya katalog","https://.../manifest.json"],plugins:["Yeni plugin deposu","https://.../repo.json"]};
 const $=id=>document.getElementById(id);
 let token="", sekme="addons", liste={addons:[],plugins:[]}, kat={satirlar:[]}, hedef=null, mesgul=false, zaman;

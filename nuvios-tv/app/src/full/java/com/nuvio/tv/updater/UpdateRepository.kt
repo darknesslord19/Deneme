@@ -6,6 +6,8 @@ import com.nuvio.tv.updater.model.AppUpdate
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val RELEASE_TAG_PREFIX = "nuvio-tv-v"
+
 internal class NoEligibleUpdateException(channel: UpdateChannel) :
     IllegalStateException("No compatible APK release found for ${channel.storedValue} channel")
 
@@ -19,22 +21,15 @@ class UpdateRepository @Inject constructor(
             val owner = BuildConfig.GITHUB_OWNER
             val repo = BuildConfig.GITHUB_REPO
 
-            val releases = when (channel) {
-                UpdateChannel.STABLE -> {
-                    val response = gitHubReleaseApi.getLatestRelease(owner = owner, repo = repo)
-                    if (!response.isSuccessful) {
-                        error("GitHub API error: ${response.code()}")
-                    }
-                    listOf(response.body() ?: error("Empty GitHub release response"))
-                }
-                UpdateChannel.BETA -> {
-                    val response = gitHubReleaseApi.getReleases(owner = owner, repo = repo)
-                    if (!response.isSuccessful) {
-                        error("GitHub API error: ${response.code()}")
-                    }
-                    response.body() ?: error("Empty GitHub release response")
-                }
+            // The repository also publishes other apps, so only this app's releases count,
+            // and "latest" may belong to one of the others.
+            val response = gitHubReleaseApi.getReleases(owner = owner, repo = repo)
+            if (!response.isSuccessful) {
+                error("GitHub API error: ${response.code()}")
             }
+            val releases = (response.body() ?: error("Empty GitHub release response"))
+                .filter { it.tagName?.startsWith(RELEASE_TAG_PREFIX) == true }
+                .map { it.copy(tagName = it.tagName?.removePrefix(RELEASE_TAG_PREFIX)) }
             val releaseWithAsset = ReleaseSelector
                 .eligibleReleases(releases, channel)
                 .firstNotNullOfOrNull { release ->

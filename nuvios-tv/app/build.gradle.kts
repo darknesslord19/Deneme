@@ -182,7 +182,7 @@ android {
 
         // In-app updater (GitHub Releases)
         buildConfigField("String", "GITHUB_OWNER", "\"darknesslord19\"")
-        buildConfigField("String", "GITHUB_REPO", "\"Nuvios\"")
+        buildConfigField("String", "GITHUB_REPO", "\"Deneme\"")
     }
 
     flavorDimensions += "distribution"

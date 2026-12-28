@@ -551,8 +551,29 @@
      "ad": "Animasyon",
      "filtre": "ara",
      "deger": "Animasyon"
+    },
+    {
+     "id": "kmy6scvu1",
+     "ad": "Drama",
+     "filtre": "ara",
+     "deger": "Drama"
+    },
+    {
+     "id": "kmy6sd81x",
+     "ad": "Shorts",
+     "filtre": "ara",
+     "deger": "Shorts"
     }
    ]
+  },
+  {
+   "id": "kmy6tof1n",
+   "ad": "Dark Pro",
+   "filtre": "ara",
+   "deger": "Animasyon",
+   "tip": "raf",
+   "tur": "film",
+   "sirala": "populer"
   }
  ],
  "ayarlarGizli": true

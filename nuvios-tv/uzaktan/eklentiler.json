@@ -11,7 +11,8 @@
     "https://sine-wix.vercel.app/manifest.json",
     "https://streailer.elfhosted.com/%7B%22language%22%3A%22tr-TR%22%2C%22externalLink%22%3Afalse%2C%22showRecap%22%3Afalse%2C%22onlyRecaps%22%3Afalse%7D/manifest.json",
     "https://raw.githubusercontent.com/dr-octagon/Nuvio/main/manifest.json",
-    "https://izlelan.com/manifest.json"
+    "https://izlelan.com/manifest.json",
+    "https://arcanadrama.download/pr-feed/Wrt55Az31bkZaycCtX0Y6EbCo_T1mCDXB0umHFl_jbw/stremio/manifest.json"
   ],
   "plugins": [
     "https://repo.bigbullapp.com/nuvio/manifest.json",
@@ -22,6 +23,7 @@
     "https://raw.githubusercontent.com/re-cox/cloudstream-dizi-repo/main/nuvio/manifest.json",
     "https://raw.githubusercontent.com/patr0nq/nuvioaddons/main/manifest.json",
     "https://raw.githubusercontent.com/Wiojelt/Nuvio-Addons/main/manifest.json",
-    "https://raw.githubusercontent.com/yoruix/nuvio-providers/refs/heads/main/manifest.json"
+    "https://raw.githubusercontent.com/yoruix/nuvio-providers/refs/heads/main/manifest.json",
+    "https://arcanadrama.download/pr-feed/Wrt55Az31bkZaycCtX0Y6EbCo_T1mCDXB0umHFl_jbw/playrepo/manifest.json"
   ]
 }

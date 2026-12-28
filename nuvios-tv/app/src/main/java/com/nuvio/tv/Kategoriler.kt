@@ -503,6 +503,6 @@ class Kategoriler @Inject constructor(
             "savaş" to ("10752" to "10768"), "western" to ("37" to "37"), "vahşi batı" to ("37" to "37")
         )
         private const val LISTE =
-            "https://raw.githubusercontent.com/darknesslord19/Nuvios/tv-arayuz/uzaktan/kategoriler.json"
+            "https://raw.githubusercontent.com/darknesslord19/Deneme/nuvio-turkce-oncelik/nuvios-tv/uzaktan/kategoriler.json"
     }
 }
