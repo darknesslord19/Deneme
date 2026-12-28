@@ -81,14 +81,17 @@ jobs:
           path: nuvios-tv/NuvioTV-universal.apk
           archive: false
 
-      # Uygulama içi güncelleme yalnızca yayinla.txt değiştirilince yayınlanır
+      # Her başarılı derleme uygulama içi güncelleme olarak yayınlanır
       - name: Güncellemeyi yayınla
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet HEAD~1 HEAD -- yayinla.txt; then
-            echo "yayinla.txt degismedi, yayin yok"; exit 0
+          notlar="$RUNNER_TEMP/notlar.txt"
+          if [ -s yayinla.txt ] && ! git diff --quiet HEAD~1 HEAD -- yayinla.txt; then
+            cp yayinla.txt "$notlar"
+          else
+            git log -1 --format=%s > "$notlar"
           fi
           gh release create "nuvio-tv-v1.3.0-beta.$SURUM_NO" NuvioTV-universal.apk NuvioTV-Telefon-arm64-v8a.apk \
             --prerelease --latest=false --target "$GITHUB_SHA" \
-            --title "Nuvio TV 1.3.0-beta.$SURUM_NO" --notes-file yayinla.txt
+            --title "Nuvio TV 1.3.0-beta.$SURUM_NO" --notes-file "$notlar"
