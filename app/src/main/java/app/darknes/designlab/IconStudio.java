@@ -251,7 +251,7 @@ final class IconStudio {
                     float nx = clamp(startX + (x - fromX) * unit, -40, 40), ny = clamp(startY + (y - fromY) * unit, -40, 40);
                     st.x = Math.abs(nx) < 1.5f ? 0 : Math.round(nx * 2) / 2f;
                     st.y = Math.abs(ny) < 1.5f ? 0 : Math.round(ny * 2) / 2f;
-                    draw();
+                    IconStudio.this.draw();
                     break;
             }
             invalidate();
