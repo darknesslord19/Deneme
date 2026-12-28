@@ -78,6 +78,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val TAG = "StreamScreenViewModel"
+private const val ANY_LANGUAGE_AFTER_MS = 15_000L
 private const val DIRECT_AUTOPLAY_HARD_TIMEOUT_MS = 60_000L
 private const val STREAM_FILTER_PAGE_SIZE = 100
 
@@ -603,6 +604,8 @@ class StreamScreenViewModel @Inject constructor(
                 contentId?.let { bingeGroupCacheDataStore.getInfoHash(it) }
             } else null
 
+            // Set once every addon has answered, or once waiting longer for Turkish is pointless.
+            var takeAnySource = false
             fun applySuccess(addonStreamGroups: List<AddonStreams>, isAllLoaded: Boolean) {
                 val orderedAddonStreams = StreamAutoPlaySelector.orderAddonStreams(
                     addonStreamGroups,
@@ -700,9 +703,9 @@ class StreamScreenViewModel @Inject constructor(
                 // chance to return higher-quality streams before the selector
                 // picks from whatever is available.
                 val shouldAutoSelect = !autoPlayHandledForSession && !resolvedAutoPlayTarget && isAllLoaded
-                val selectedAutoPlayStream = if (earlyBingeGroupMatch != null) {
+                val candidateAutoPlayStream = if (earlyBingeGroupMatch != null) {
                     earlyBingeGroupMatch
-                } else if (!shouldAutoSelect) {
+                } else if (autoPlayHandledForSession || resolvedAutoPlayTarget) {
                     null
                 } else {
                     StreamAutoPlaySelector.selectAutoPlayStream(
@@ -717,6 +720,19 @@ class StreamScreenViewModel @Inject constructor(
                         preferBingeGroupInSelection = persistedBingeGroup != null,
                         preferredAudioLanguage = playerSettings.preferredAudioLanguage
                     )
+                }
+                // A Turkish dub plays as soon as it arrives. After the normal timeout Turkish
+                // subtitles will do; anything else waits for the remaining addons, so a slow
+                // device does not settle for another language or drop to the source list.
+                val wantedRank = when {
+                    playerSettings.preferredAudioLanguage != "tr" -> if (shouldAutoSelect) 0 else Int.MAX_VALUE
+                    takeAnySource -> 0
+                    shouldAutoSelect -> 1
+                    else -> 2
+                }
+                val selectedAutoPlayStream = candidateAutoPlayStream?.takeIf {
+                    earlyBingeGroupMatch != null ||
+                        com.nuvio.tv.core.player.TurkishStreamRanker.rank(it) >= wantedRank
                 }
                 if (selectedAutoPlayStream != null) {
                     resolvedAutoPlayTarget = true
@@ -775,6 +791,7 @@ class StreamScreenViewModel @Inject constructor(
                         TAG,
                         "Using embedded video streams for videoId=$videoId count=${embeddedAddonStreams.streams.size}"
                     )
+                    takeAnySource = true
                     applySuccess(listOf(embeddedAddonStreams), isAllLoaded = true)
                     updateSourceChipsForEmbedded(embeddedAddonStreams.addonName)
                     if (directAutoPlayFlowEnabledForSession && !resolvedAutoPlayTarget) {
@@ -883,7 +900,7 @@ class StreamScreenViewModel @Inject constructor(
                                 applySuccess(result.data, isAllLoaded = true)
                                 if (resolvedAutoPlayTarget) {
                                     autoSelectTriggered = true
-                                } else if (directAutoPlayFlowEnabledForSession && !isUnlimitedTimeout) {
+                                } else if (directAutoPlayFlowEnabledForSession && playerSettings.streamAutoPlayTimeoutSeconds == 0) {
                                     // Bounded/instant timeout: no match found.
                                     // If there are still torrents with a pending
                                     // debrid cache check, wait for the next emission
@@ -969,6 +986,7 @@ class StreamScreenViewModel @Inject constructor(
                     }
                 }
                 // All addons finished — run auto-select if not yet triggered
+                takeAnySource = true
                 if (!autoSelectTriggered) {
                     autoSelectTriggered = true
                     lastSuccessData?.let { applySuccess(it, isAllLoaded = true) }
@@ -1018,7 +1036,8 @@ class StreamScreenViewModel @Inject constructor(
             // user sees the stream picker.
             // For unlimited: keep the overlay — we continue checking as more
             // addons respond until the hard timeout below.
-            if (directFlowActive && !resolvedAutoPlayTarget && lastSuccessData != null && !isUnlimitedTimeout) {
+            if (directFlowActive && !resolvedAutoPlayTarget && lastSuccessData != null &&
+                playerSettings.streamAutoPlayTimeoutSeconds == 0) {
                 // If torrents are still pending cache check, the next emission
                 // will carry the result — don't tear down yet.
                 val hasCheckingTorrents = lastSuccessData?.any { group ->
@@ -1044,6 +1063,12 @@ class StreamScreenViewModel @Inject constructor(
             // autoplay overlay would otherwise stay visible indefinitely. Force a
             // teardown so the user lands in the manual stream list with whatever
             // results have already arrived.
+            if (directFlowActive && !resolvedAutoPlayTarget && !autoPlayHandledForSession) {
+                delay(ANY_LANGUAGE_AFTER_MS)
+                takeAnySource = true
+                lastSuccessData?.let { applySuccess(it, isAllLoaded = true) }
+                if (resolvedAutoPlayTarget) autoSelectTriggered = true
+            }
             if (directFlowActive) {
                 delay(DIRECT_AUTOPLAY_HARD_TIMEOUT_MS)
                 // A resolved target that never actually started playback (e.g. a dead
