@@ -158,26 +158,46 @@ internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(
     return true
 }
 
-private const val MIN_MOVIE_DURATION_MS = 8 * 60_000L
-private const val MIN_EPISODE_DURATION_MS = 5 * 60_000L
+private const val TOO_SHORT_LIMIT_MS = 8 * 60_000L
+private const val SHORT_FORM_RUNTIME_MINUTES = 15
 
 /**
- * A trailer or sample that slipped through auto source selection is recognised by its length
- * and replaced by the next source. A source the user picked is left alone.
+ * A trailer or sample that slipped through auto source selection is recognised by being far
+ * shorter than the title should be, and replaced by the next source. Short dramas and other
+ * short titles are left alone, as is anything whose running time is unknown, and any source
+ * the user picked.
  */
 internal fun PlayerRuntimeController.skipTooShortAutoSource(durationMs: Long, isLive: Boolean) {
     if (isLive || durationMs <= 0L) return
     if (currentStreamUrl != autoSelectedSourceUrl) return
-    val minimum = when (contentType?.lowercase()) {
-        "movie" -> MIN_MOVIE_DURATION_MS
-        "series", "tv" -> MIN_EPISODE_DURATION_MS
-        else -> return
-    }
-    if (durationMs >= minimum) return
+    val expectedMinutes = expectedRuntimeMinutes() ?: return
+    if (!isFarTooShort(durationMs, expectedMinutes)) return
     tryFallbackToNextSourceAfterError(
         context.getString(R.string.player_error_source_too_short),
         evenIfPlaying = true
     )
+}
+
+/** Under eight minutes and under a third of a title that is not short by nature. */
+internal fun isFarTooShort(durationMs: Long, expectedMinutes: Int): Boolean =
+    expectedMinutes >= SHORT_FORM_RUNTIME_MINUTES &&
+        durationMs < TOO_SHORT_LIMIT_MS &&
+        durationMs < expectedMinutes * 60_000L / 3
+
+private fun PlayerRuntimeController.expectedRuntimeMinutes(): Int? {
+    val season = currentSeason
+    val episode = currentEpisode
+    if (season != null && episode != null) {
+        // An episode never borrows the series' running time: short dramas often list none.
+        return metaVideos.firstOrNull { it.season == season && it.episode == episode }?.runtime
+    }
+    val text = metaRuntimeText?.lowercase() ?: return null
+    val hours = Regex("(\\d+)\\s*h").find(text)?.groupValues?.get(1)?.toIntOrNull()
+    if (hours != null) {
+        val rest = Regex("h\\D*(\\d+)").find(text)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        return hours * 60 + rest
+    }
+    return Regex("\\d+").find(text)?.value?.toIntOrNull()
 }
 
 /**

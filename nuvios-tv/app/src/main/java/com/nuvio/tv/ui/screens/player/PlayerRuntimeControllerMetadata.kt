@@ -60,6 +60,7 @@ internal fun PlayerRuntimeController.initializeCloudPlaybackSequence() {
 
 internal fun PlayerRuntimeController.applyMetaDetails(meta: Meta) {
     metaVideos = meta.videos
+    metaRuntimeText = meta.runtime
     metaGenres = meta.genres
     metaCountry = meta.country
     // Fill in content language from meta if not provided via navigation args.
