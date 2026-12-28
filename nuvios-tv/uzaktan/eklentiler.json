@@ -5,7 +5,6 @@
     "https://altyazi-stremio.online/manifest.json",
     "https://falsisdev.github.io/anthology/stremio/manifest.json",
     "https://catalog.nuvio.tv/%7B%22language%22%3A%22tr-TR%22%2C%22region%22%3A%22TR%22%7D/manifest.json",
-    "https://raw.githubusercontent.com/manitux-app/nuvio-plugins/refs/heads/main/manifest.json",
     "https://raw.githubusercontent.com/Wiojelt/Nuvio-Addons/live/wiospor/manifest.json",
     "https://izlemeli.github.io/nuvio/tr/manifest.json",
     "https://sine-wix.vercel.app/manifest.json",
@@ -31,6 +30,11 @@
     "https://arcanadrama.download/pr-feed/Wrt55Az31bkZaycCtX0Y6EbCo_T1mCDXB0umHFl_jbw/playrepo/manifest.json",
     "https://61ab9c85a149-skcz-torrents.baby-beamup.club/manifest.json",
     "https://raw.githubusercontent.com/Wekmed/nuvio/refs/heads/main/manifest.json",
-    "https://raw.githubusercontent.com/liberta09/CloudStreamRepoManager/main/nuvio/manifest.json"
+    "https://raw.githubusercontent.com/liberta09/CloudStreamRepoManager/main/nuvio/manifest.json",
+    "https://raw.githubusercontent.com/manitux-app/nuvio-plugins/refs/heads/main/manifest.json",
+    "https://raw.githubusercontent.com/dr-octagon/Nuvio/main/manifest.json",
+    "https://raw.githubusercontent.com/manitux-app/nuvio-test-plugins/refs/heads/main/manifest.json",
+    "https://raw.githubusercontent.com/justemir84/nuvio-dexter-plugin/main/manifest.json",
+    "https://nuvio.jasoelys.workers.dev/manifest.json"
   ]
 }
