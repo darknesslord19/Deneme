@@ -1,0 +1,189 @@
+diff --git a/app/src/main/java/com/nuvio/tv/core/debrid/DirectDebridStreamPreparer.kt b/app/src/main/java/com/nuvio/tv/core/debrid/DirectDebridStreamPreparer.kt
+index 9eb5d34..bc6a4b6 100644
+--- a/app/src/main/java/com/nuvio/tv/core/debrid/DirectDebridStreamPreparer.kt
++++ b/app/src/main/java/com/nuvio/tv/core/debrid/DirectDebridStreamPreparer.kt
+@@ -93,7 +93,8 @@ class DirectDebridStreamPreparer @Inject constructor(
+             source = playerSettings.streamAutoPlaySource,
+             installedAddonNames = installedAddonNames,
+             selectedAddons = playerSettings.streamAutoPlaySelectedAddons,
+-            selectedPlugins = playerSettings.streamAutoPlaySelectedPlugins
++            selectedPlugins = playerSettings.streamAutoPlaySelectedPlugins,
++            preferredAudioLanguage = playerSettings.preferredAudioLanguage
+         )
+         if (autoPlaySelection?.let { it.isDirectDebrid() || it.isCachedLocalDebridTorrent() } == true) {
+             candidates.firstOrNull { it.preparationKey() == autoPlaySelection.preparationKey() }
+diff --git a/app/src/main/java/com/nuvio/tv/core/player/StreamAutoPlaySelector.kt b/app/src/main/java/com/nuvio/tv/core/player/StreamAutoPlaySelector.kt
+index 37d46ca..0d09291 100644
+--- a/app/src/main/java/com/nuvio/tv/core/player/StreamAutoPlaySelector.kt
++++ b/app/src/main/java/com/nuvio/tv/core/player/StreamAutoPlaySelector.kt
+@@ -119,7 +119,8 @@ object StreamAutoPlaySelector {
+         selectedPlugins: Set<String>,
+         preferredBingeGroup: String? = null,
+         preferBingeGroupInSelection: Boolean = false,
+-        bingeGroupOnly: Boolean = false
++        bingeGroupOnly: Boolean = false,
++        preferredAudioLanguage: String? = null
+     ): Stream? {
+         if (streams.isEmpty()) return null
+ 
+@@ -139,7 +140,7 @@ object StreamAutoPlaySelector {
+             StreamAutoPlaySource.INSTALLED_ADDONS_ONLY -> streams.filter { it.serverTarget != null || isAddonStream(it) }
+             StreamAutoPlaySource.ENABLED_PLUGINS_ONLY -> streams.filter { !isAddonStream(it) }
+         }
+-        val candidateStreams = sourceScopedStreams.filter { stream ->
++        val filteredStreams = sourceScopedStreams.filter { stream ->
+             if (stream.serverTarget != null) {
+                 true
+             } else if (isAddonStream(stream)) {
+@@ -148,6 +149,13 @@ object StreamAutoPlaySelector {
+                 selectedPlugins.isEmpty() || stream.addonName in selectedPlugins
+             }
+         }
++        // Turkish dub first, then Turkish subtitles. The sort is stable, so the addon order
++        // still decides inside each group, and source fallback walks the same order.
++        val candidateStreams = if (preferredAudioLanguage == "tr") {
++            filteredStreams.sortedByDescending(TurkishStreamRanker::rank)
++        } else {
++            filteredStreams
++        }
+         // Binge group matching takes priority over mode and source filters — even in MANUAL mode,
+         // a persisted binge group should auto-play without showing the picker.
+         // Search ALL streams, not just candidateStreams, since binge group reuse should
+diff --git a/app/src/main/java/com/nuvio/tv/core/player/TurkishStreamRanker.kt b/app/src/main/java/com/nuvio/tv/core/player/TurkishStreamRanker.kt
+new file mode 100644
+index 0000000..df85d99
+--- /dev/null
++++ b/app/src/main/java/com/nuvio/tv/core/player/TurkishStreamRanker.kt
+@@ -0,0 +1,50 @@
++package com.nuvio.tv.core.player
++
++import com.nuvio.tv.domain.model.Stream
++import java.util.Locale
++
++/**
++ * Guesses from a stream's labels whether it has Turkish audio or Turkish subtitles.
++ * Addons expose no language field, so this can only be as good as the release name.
++ */
++internal object TurkishStreamRanker {
++    private const val DUB = 2
++    private const val SUBTITLE = 1
++    private const val OTHER = 0
++
++    private const val TURKISH = "(?:turkce|turkish|tur|tr)"
++    private const val OTHER_LANGUAGES = "(?:english|eng|en|german|ger|french|fre|spanish|spa|multi)"
++
++    private val subtitlePattern = Regex(
++        "\\b$TURKISH[ ._-]*(?:alt ?yazi(?:li)?|sub(?:s|bed|titles?)?)\\b" +
++            "|\\bsub(?:s|titles?)?[ ._:-]*(?:$OTHER_LANGUAGES[ ,/|+._-]+)*$TURKISH\\b" +
++            "|\\balt ?yazi(?:li)?\\b"
++    )
++    private val dubPattern = Regex(
++        "\\b(?:turkce|turkish|tur)\\b|\\bdublaj(?:li)?\\b|\\btr[ ._-]*(?:dub(?:bed)?|audio|ses)\\b|🇹🇷"
++    )
++
++    fun rank(stream: Stream): Int = rankText(
++        listOfNotNull(
++            stream.name,
++            stream.title,
++            stream.description,
++            stream.behaviorHints?.filename
++        ).joinToString(" \n ")
++    )
++
++    fun rankText(text: String): Int {
++        val normalized = text.replace('İ', 'i')
++            .lowercase(Locale.ROOT)
++            .replace('ü', 'u')
++            .replace('ç', 'c')
++            .replace('ı', 'i')
++        // Subtitle phrases are removed first so "Türkçe altyazılı" is not read as a dub.
++        val withoutSubtitles = subtitlePattern.replace(normalized, " ")
++        return when {
++            dubPattern.containsMatchIn(withoutSubtitles) -> DUB
++            withoutSubtitles != normalized -> SUBTITLE
++            else -> OTHER
++        }
++    }
++}
+diff --git a/app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerSourceFallback.kt b/app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerSourceFallback.kt
+index e592023..7173b69 100644
+--- a/app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerSourceFallback.kt
++++ b/app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerSourceFallback.kt
+@@ -179,7 +179,8 @@ internal fun nextSourceFallbackCandidate(
+         source = settings.streamAutoPlaySource,
+         installedAddonNames = installedAddonNames,
+         selectedAddons = settings.streamAutoPlaySelectedAddons,
+-        selectedPlugins = settings.streamAutoPlaySelectedPlugins
++        selectedPlugins = settings.streamAutoPlaySelectedPlugins,
++        preferredAudioLanguage = settings.preferredAudioLanguage
+     )
+ }
+ 
+diff --git a/app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt b/app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt
+index 9ac1fc9..96659c3 100644
+--- a/app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt
++++ b/app/src/main/java/com/nuvio/tv/ui/screens/player/PlayerRuntimeControllerStreams.kt
+@@ -1504,7 +1504,8 @@ private suspend fun PlayerRuntimeController.selectEpisodeAutoPlayStream(
+         source = settings.streamAutoPlaySource,
+         installedAddonNames = installedAddonNames,
+         selectedAddons = settings.streamAutoPlaySelectedAddons,
+-        selectedPlugins = settings.streamAutoPlaySelectedPlugins
++        selectedPlugins = settings.streamAutoPlaySelectedPlugins,
++        preferredAudioLanguage = settings.preferredAudioLanguage
+     )
+ }
+ 
+@@ -2224,7 +2225,8 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
+                         null
+                     },
+                     preferBingeGroupInSelection = playerSettings.streamAutoPlayPreferBingeGroupForNextEpisode,
+-                    bingeGroupOnly = bingeGroupOnlyManualMode
++                    bingeGroupOnly = bingeGroupOnlyManualMode,
++                    preferredAudioLanguage = playerSettings.preferredAudioLanguage
+                 )
+             }
+ 
+@@ -2268,7 +2270,8 @@ internal fun PlayerRuntimeController.playNextEpisode(userInitiated: Boolean = fa
+                     selectedPlugins = effectiveSelectedPlugins,
+                     preferredBingeGroup = currentStreamBingeGroup,
+                     preferBingeGroupInSelection = true,
+-                    bingeGroupOnly = true
++                    bingeGroupOnly = true,
++                    preferredAudioLanguage = playerSettings.preferredAudioLanguage
+                 )
+             }
+ 
+diff --git a/app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenViewModel.kt b/app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenViewModel.kt
+index c3f116e..4d4d4d0 100644
+--- a/app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenViewModel.kt
++++ b/app/src/main/java/com/nuvio/tv/ui/screens/stream/StreamScreenViewModel.kt
+@@ -690,7 +690,8 @@ class StreamScreenViewModel @Inject constructor(
+                         selectedPlugins = playerSettings.streamAutoPlaySelectedPlugins,
+                         preferredBingeGroup = persistedBingeGroup,
+                         preferBingeGroupInSelection = true,
+-                        bingeGroupOnly = true
++                        bingeGroupOnly = true,
++                        preferredAudioLanguage = playerSettings.preferredAudioLanguage
+                     )
+                 } else null
+ 
+@@ -713,7 +714,8 @@ class StreamScreenViewModel @Inject constructor(
+                         selectedAddons = playerSettings.streamAutoPlaySelectedAddons,
+                         selectedPlugins = playerSettings.streamAutoPlaySelectedPlugins,
+                         preferredBingeGroup = persistedBingeGroup,
+-                        preferBingeGroupInSelection = persistedBingeGroup != null
++                        preferBingeGroupInSelection = persistedBingeGroup != null,
++                        preferredAudioLanguage = playerSettings.preferredAudioLanguage
+                     )
+                 }
+                 if (selectedAutoPlayStream != null) {
+@@ -923,7 +925,8 @@ class StreamScreenViewModel @Inject constructor(
+                                     selectedPlugins = playerSettings.streamAutoPlaySelectedPlugins,
+                                     preferredBingeGroup = persistedBingeGroup,
+                                     preferBingeGroupInSelection = true,
+-                                    bingeGroupOnly = true
++                                    bingeGroupOnly = true,
++                                    preferredAudioLanguage = playerSettings.preferredAudioLanguage
+                                 )
+                                 if (earlyMatch != null) {
+                                     resolvedAutoPlayTarget = true
