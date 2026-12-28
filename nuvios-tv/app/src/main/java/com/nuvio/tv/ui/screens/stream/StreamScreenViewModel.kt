@@ -898,6 +898,32 @@ class StreamScreenViewModel @Inject constructor(
                 }
             }
 
+            // Turkish audio is often only visible inside the playlist, so look there while searching.
+            val probeJobs = mutableListOf<Job>()
+            val probeLimit = kotlinx.coroutines.sync.Semaphore(4)
+            fun probeTurkish(groups: List<AddonStreams>) {
+                if (!directFlowActive || playerSettings.preferredAudioLanguage != "tr") return
+                groups.flatMap { it.streams }
+                    .filter { com.nuvio.tv.core.player.TurkishStreamRanker.rank(it) < 2 }
+                    .forEach { stream ->
+                        val url = stream.getStreamUrl() ?: return@forEach
+                        probeJobs += launch {
+                            probeLimit.acquire()
+                            val found = try {
+                                !resolvedAutoPlayTarget && com.nuvio.tv.core.player.TurkishHlsProbe.probe(
+                                    url, stream.behaviorHints?.proxyHeaders?.request
+                                )
+                            } finally {
+                                probeLimit.release()
+                            }
+                            if (found && !resolvedAutoPlayTarget && !autoPlayHandledForSession) {
+                                lastSuccessData?.let { applySuccess(it, isAllLoaded = false) }
+                                if (resolvedAutoPlayTarget) autoSelectTriggered = true
+                            }
+                        }
+                    }
+            }
+
             val streamLoadInner = launch {
                 streamRepository.getStreamsFromAllAddons(
                     type = contentType,
@@ -913,6 +939,7 @@ class StreamScreenViewModel @Inject constructor(
                             lastSuccessData = result.data
                             applySuccess(result.data, isAllLoaded = false)
                             launchDirectDebridPreparationIfNeeded(result.data)
+                            probeTurkish(result.data)
 
                             if (autoSelectTriggered || resolvedAutoPlayTarget || autoPlayHandledForSession) {
                                 // Already resolved — nothing more to do.
@@ -1008,6 +1035,7 @@ class StreamScreenViewModel @Inject constructor(
                     }
                 }
                 // All addons finished — run auto-select if not yet triggered
+                kotlinx.coroutines.withTimeoutOrNull(4_000L) { probeJobs.toList().forEach { it.join() } }
                 takeAnySource = true
                 if (!autoSelectTriggered) {
                     autoSelectTriggered = true

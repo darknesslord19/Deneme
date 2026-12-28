@@ -12,6 +12,8 @@ internal object TurkishStreamRanker {
     private const val SUBTITLE = 1
     private const val OTHER = 0
 
+    private val TURKISH_CODES = setOf("tr", "tur", "turkish", "türkçe", "turkce")
+
     private const val TURKISH = "(?:turkce|turkish|tur|tr)"
     private const val OTHER_LANGUAGES = "(?:english|eng|en|german|ger|french|fre|spanish|spa|multi)"
 
@@ -21,16 +23,21 @@ internal object TurkishStreamRanker {
             "|\\balt ?yazi(?:li)?\\b"
     )
     private val dubPattern = Regex(
-        "\\b(?:turkce|turkish|tur)\\b|\\bdublaj(?:li)?\\b|\\btr[ ._-]*(?:dub(?:bed)?|audio|ses)\\b|🇹🇷"
+        "\\b(?:turkce|turkish|tur)\\b|\\bdublaj(?:li)?\\b|\\btr[ ._-]*(?:dub(?:bed)?|audio|ses)\\b|\\bses ?: ?tr\\b|🇹🇷"
     )
 
-    fun rank(stream: Stream): Int = rankText(
-        listOfNotNull(
-            stream.name,
-            stream.title,
-            stream.description,
-            stream.behaviorHints?.filename
-        ).joinToString(" \n ")
+    /** The best of what the labels claim, the listed subtitles and the probed playlist show. */
+    fun rank(stream: Stream): Int = maxOf(
+        rankText(
+            listOfNotNull(
+                stream.name,
+                stream.title,
+                stream.description,
+                stream.behaviorHints?.filename
+            ).joinToString(" \n ")
+        ),
+        if (stream.subtitles.any { it.lang.lowercase(Locale.ROOT) in TURKISH_CODES }) SUBTITLE else OTHER,
+        TurkishHlsProbe.rankOf(stream.getStreamUrl())
     )
 
     fun rankText(text: String): Int {
