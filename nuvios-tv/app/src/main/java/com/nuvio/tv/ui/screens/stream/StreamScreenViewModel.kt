@@ -79,6 +79,7 @@ import javax.inject.Inject
 
 private const val TAG = "StreamScreenViewModel"
 private const val ANY_LANGUAGE_AFTER_MS = 15_000L
+private const val SEARCH_OVERLAY_LIMIT_MS = 30_000L
 private const val DIRECT_AUTOPLAY_HARD_TIMEOUT_MS = 60_000L
 private const val STREAM_FILTER_PAGE_SIZE = 100
 
@@ -488,6 +489,25 @@ class StreamScreenViewModel @Inject constructor(
             } else {
                 updateUiStateIfChanged {
                     it.copy(autoPlayDecided = true)
+                }
+            }
+
+            // Independent of the fetch below: if anything before or inside it hangs (an addon
+            // manifest, a scraper), the "searching" overlay must still come down.
+            if (directFlowActive) {
+                launch {
+                    delay(SEARCH_OVERLAY_LIMIT_MS)
+                    if (!resolvedAutoPlayTarget && directAutoPlayFlowEnabledForSession) {
+                        autoPlayHandledForSession = true
+                        directAutoPlayFlowEnabledForSession = false
+                        updateUiStateIfChanged {
+                            it.copy(
+                                isDirectAutoPlayFlow = false,
+                                showDirectAutoPlayOverlay = false,
+                                directAutoPlayMessage = null
+                            )
+                        }
+                    }
                 }
             }
 
