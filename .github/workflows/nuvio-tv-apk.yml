@@ -30,6 +30,10 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           KS_B64: ${{ secrets.NUVIOS_KEYSTORE_B64 }}
         run: |
+          if [ -z "$TMDB_API_KEY" ]; then
+            echo "::error::TMDB_API_KEY secret eksik. Settings > Secrets and variables > Actions icinden ekle."
+            exit 1
+          fi
           {
             echo "NUVIO_SUPABASE_URL=https://example.invalid"
             echo "NUVIO_SUPABASE_ANON_KEY=yok"
@@ -58,8 +62,17 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleFullDebug --no-daemon --stacktrace
 
-      - uses: actions/upload-artifact@v4
+      - name: İki APK hazırla
+        run: |
+          cp app/build/outputs/apk/full/debug/*universal*.apk NuvioTV-Universal.apk
+          cp app/build/outputs/apk/full/debug/*arm64-v8a*.apk NuvioTV-Telefon.apk
+
+      - uses: actions/upload-artifact@v7
         with:
-          name: NuvioTV-Turkce-apk
-          path: nuvios-tv/app/build/outputs/apk/full/debug/*.apk
-          if-no-files-found: error
+          path: nuvios-tv/NuvioTV-Telefon.apk
+          archive: false
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: nuvios-tv/NuvioTV-Universal.apk
+          archive: false

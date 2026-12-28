@@ -401,6 +401,10 @@ open class MainActivity : ComponentActivity() {
 
     @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Açılışı başlatan sınıfların manifestte yön ayarı yok; telefonda TV düzeni yatay çalışır
+        if (telefonMu(this)) {
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
         val (animationRes, iconRes) = theme.obtainStyledAttributes(
             intArrayOf(R.attr.launchAnimation, SplashR.attr.windowSplashScreenAnimatedIcon)
         ).use {
@@ -1473,6 +1477,14 @@ open class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && telefonMu(this)) {
+            // Gezinme çubuğu içeriğin üstüne binmesin; kenardan kaydırınca geri gelir
+            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                systemBarsBehavior =
+                    androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            }
+        }
         // Bir iletişim kutusu açıldığında kumanda onun üstüne yeniden eklenir
         window.decorView.postDelayed({
             if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) touchRemote.show()

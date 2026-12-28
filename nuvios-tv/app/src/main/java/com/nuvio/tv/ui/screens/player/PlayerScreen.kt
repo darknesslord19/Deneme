@@ -129,7 +129,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
+import com.nuvio.tv.Dialog
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -376,6 +376,30 @@ fun PlayerScreen(
             reportCodeVisible = false
         } else if (uiState.playbackIssueReportStatus != PlaybackIssueReportStatus.Sent) {
             reportCodeVisible = false
+        }
+    }
+
+    // Telefonda: dokununca kontroller açılır/kapanır, kenarlara çift dokununca 10 saniye atlanır
+    val telefonDurumu by rememberUpdatedState(uiState)
+    DisposableEffect(viewModel) {
+        val dokunus = com.nuvio.tv.TelefonDokunma.Oynatici(
+            bos = { oran, cift ->
+                val d = telefonDurumu
+                when {
+                    cift && oran < 0.35f && !d.isLive -> viewModel.onEvent(PlayerEvent.OnSeekBy(-10_000L))
+                    cift && oran > 0.65f && !d.isLive -> viewModel.onEvent(PlayerEvent.OnSeekBy(10_000L))
+                    d.showAudioOverlay || d.showSubtitleOverlay ->
+                        viewModel.onEvent(PlayerEvent.OnDismissTransientOverlay)
+                    d.showPauseOverlay -> viewModel.onEvent(PlayerEvent.OnDismissPauseOverlay)
+                    d.showControls -> viewModel.hideControls()
+                    else -> viewModel.onEvent(PlayerEvent.OnToggleControls)
+                }
+            },
+            dugme = { viewModel.scheduleHideControls() }
+        )
+        com.nuvio.tv.TelefonDokunma.oynatici = dokunus
+        onDispose {
+            if (com.nuvio.tv.TelefonDokunma.oynatici === dokunus) com.nuvio.tv.TelefonDokunma.oynatici = null
         }
     }
 
