@@ -51,6 +51,17 @@ object StreamAutoPlaySelector {
     fun isFromAddon(group: AddonStreams, name: String): Boolean =
         group.addonName == name || group.streams.any { it.addonName == name }
 
+    private val trailerLabel = Regex("\\bfragman|\\btrailer\\b(?!\\s*park)|\\bteaser\\b", RegexOption.IGNORE_CASE)
+
+    /** A YouTube video or a source labelled as a trailer: never picked automatically. */
+    internal fun isTrailerStream(stream: Stream): Boolean {
+        val link = stream.getStreamUrl().orEmpty()
+        return !stream.ytId.isNullOrBlank() ||
+            link.contains("youtube.com/", ignoreCase = true) ||
+            link.contains("youtu.be/", ignoreCase = true) ||
+            listOfNotNull(stream.name, stream.title).any { trailerLabel.containsMatchIn(it) }
+    }
+
     private fun isPlayable(stream: Stream): Boolean {
         // External URL streams (e.g. error pages, web links) are not playable,
         // except nuvio:// links, which open a page inside Nuvio.
@@ -140,7 +151,7 @@ object StreamAutoPlaySelector {
             StreamAutoPlaySource.INSTALLED_ADDONS_ONLY -> streams.filter { it.serverTarget != null || isAddonStream(it) }
             StreamAutoPlaySource.ENABLED_PLUGINS_ONLY -> streams.filter { !isAddonStream(it) }
         }
-        val filteredStreams = sourceScopedStreams.filter { stream ->
+        val filteredStreams = sourceScopedStreams.filterNot(::isTrailerStream).filter { stream ->
             if (stream.serverTarget != null) {
                 true
             } else if (isAddonStream(stream)) {

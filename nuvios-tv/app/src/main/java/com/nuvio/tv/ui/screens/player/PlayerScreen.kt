@@ -115,6 +115,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
@@ -3151,6 +3155,7 @@ private fun PlayerControlsOverlay(
                             }
                     ) {
                         PlayerControlsProgressBarHost(
+                            onTouchSeek = onSeekTo,
                             viewModel = viewModel,
                             chapters = uiState.chapters,
                             showChapterTitle = uiState.showChapterTitle,
@@ -3424,7 +3429,8 @@ private fun PlayerControlsProgressBarHost(
     downFocusRequester: FocusRequester? = null,
     onUpKey: (() -> Unit)? = null,
     onFocused: (() -> Unit)? = null,
-    onClick: (() -> Unit)? = null
+    onClick: (() -> Unit)? = null,
+    onTouchSeek: (Long) -> Unit
 ) {
     val playbackTimeline by viewModel.playbackTimeline.collectAsState()
 
@@ -3432,6 +3438,7 @@ private fun PlayerControlsProgressBarHost(
         ChapterTitle(chapters = chapters, positionMs = playbackTimeline.currentPosition)
     }
     ProgressBar(
+        onTouchSeek = onTouchSeek,
         chapters = chapters,
         currentPosition = playbackTimeline.currentPosition,
         duration = playbackTimeline.duration,
@@ -3602,11 +3609,17 @@ private fun ProgressBar(
     /** Position (ms) up to which content is buffered. Pass 0 to skip the overlay. */
     bufferedPosition: Long = 0L,
     /** Each chapter after the first gets a mark where it starts. */
-    chapters: List<PlayerChapter> = emptyList()
+    chapters: List<PlayerChapter> = emptyList(),
+    /** Phones only: where a tap or drag on the bar asks to play from. */
+    onTouchSeek: ((Long) -> Unit)? = null
 ) {
     val accentBrush = NuvioTheme.palette.accentBrush()
     val seekBarLabel = stringResource(R.string.cd_seek_bar)
-    val progress = if (duration > 0) {
+    val context = LocalContext.current
+    val touchSeek = onTouchSeek?.takeIf { duration > 0 && com.nuvio.tv.telefonMu(context) }
+    val latestTouchSeek by rememberUpdatedState(touchSeek)
+    var draggedFraction by remember { mutableStateOf<Float?>(null) }
+    val progress = draggedFraction ?: if (duration > 0) {
         (currentPosition.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
@@ -3629,7 +3642,36 @@ private fun ProgressBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(NuvioTheme.spacing.md)
+            .height(if (touchSeek != null) 32.dp else NuvioTheme.spacing.md)
+            .then(
+                if (touchSeek == null) Modifier
+                else Modifier
+                    // A click action of its own, so a tap here does not hide the controls.
+                    .semantics { this.onClick(action = { true }) }
+                    .pointerInput(duration) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown()
+                            down.consume()
+                            var fraction = (down.position.x / size.width).coerceIn(0f, 1f)
+                            draggedFraction = fraction
+                            try {
+                                while (true) {
+                                    val change = awaitPointerEvent().changes
+                                        .firstOrNull { it.id == down.id } ?: break
+                                    fraction = (change.position.x / size.width).coerceIn(0f, 1f)
+                                    draggedFraction = fraction
+                                    change.consume()
+                                    if (!change.pressed) {
+                                        latestTouchSeek?.invoke((fraction * duration).toLong())
+                                        break
+                                    }
+                                }
+                            } finally {
+                                draggedFraction = null
+                            }
+                        }
+                    }
+            )
             .then(
                 if (focusRequester != null) Modifier.focusRequester(focusRequester)
                 else Modifier

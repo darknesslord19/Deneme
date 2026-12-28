@@ -75,10 +75,13 @@ internal fun PlayerRuntimeController.showErrorUnlessSourceFallback(errorMessage:
  *
  * Returns `true` when a fallback was started and the error must not be shown yet.
  */
-internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMessage: String): Boolean {
+internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(
+    errorMessage: String,
+    evenIfPlaying: Boolean = false
+): Boolean {
     if (sourceFallbackJob?.isActive == true) return true
     if (!streamAutoPlayFallbackActive || autoSwitchInternalPlayerOnErrorEnabled) return false
-    if (hasRenderedFirstFrame && !tunneledFirstFrameAssumed) return false
+    if (!evenIfPlaying && hasRenderedFirstFrame && !tunneledFirstFrameAssumed) return false
     val failedUrl = currentStreamUrl
     if (failedUrl.isBlank() || failedUrl != autoSelectedSourceUrl) return false
     if (sourceFallbackAttempts >= streamAutoPlayFallbackMaxSources) {
@@ -153,6 +156,28 @@ internal fun PlayerRuntimeController.tryFallbackToNextSourceAfterError(errorMess
         }
     }
     return true
+}
+
+private const val MIN_MOVIE_DURATION_MS = 8 * 60_000L
+private const val MIN_EPISODE_DURATION_MS = 5 * 60_000L
+
+/**
+ * A trailer or sample that slipped through auto source selection is recognised by its length
+ * and replaced by the next source. A source the user picked is left alone.
+ */
+internal fun PlayerRuntimeController.skipTooShortAutoSource(durationMs: Long, isLive: Boolean) {
+    if (isLive || durationMs <= 0L) return
+    if (currentStreamUrl != autoSelectedSourceUrl) return
+    val minimum = when (contentType?.lowercase()) {
+        "movie" -> MIN_MOVIE_DURATION_MS
+        "series", "tv" -> MIN_EPISODE_DURATION_MS
+        else -> return
+    }
+    if (durationMs >= minimum) return
+    tryFallbackToNextSourceAfterError(
+        context.getString(R.string.player_error_source_too_short),
+        evenIfPlaying = true
+    )
 }
 
 /**

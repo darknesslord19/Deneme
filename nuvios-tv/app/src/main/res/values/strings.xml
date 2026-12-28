@@ -3659,4 +3659,5 @@
         <item quantity="one">%d clip</item>
         <item quantity="other">%d clips</item>
     </plurals>
+    <string name="player_error_source_too_short">Video is too short, it may be a trailer</string>
 </resources>

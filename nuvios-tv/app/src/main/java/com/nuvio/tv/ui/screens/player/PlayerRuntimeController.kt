@@ -432,6 +432,7 @@ class PlayerRuntimeController(
             isLive = isLive,
             watchedDurationMs = watched
         )
+        skipTooShortAutoSource(durationMs = duration, isLive = isLive)
     }
 
     internal fun resetPlaybackTimeline() {
