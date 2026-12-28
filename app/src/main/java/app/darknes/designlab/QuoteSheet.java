@@ -106,20 +106,77 @@ final class QuoteSheet {
 
     private int edge() { return Theme.night ? 0x24FFFFFF : 0xA6FFFFFF; }
 
-    private int shadow() { return Theme.night ? 0x7A000000 : clear(shade(.6f, .25f), .3f); }
+    private int shadow() { return Theme.night ? 0x7A000000 : clear(shade(.6f, .25f), .24f); }
 
     private int shine() { return Theme.night ? 0x38FFFFFF : 0xF2FFFFFF; }
 
     /** Stands out from the ground: a card, a button. */
     private void raised(View v, int radius) {
         if (!deep) { v.setBackground(round(Ui.BAR, radius)); v.setElevation(0); return; }
-        int top = Theme.night ? mix(shade(.8f, .16f), Color.WHITE, .13f) : mix(shade(.7f, .9f), Color.WHITE, .75f);
-        int bottom = Theme.night ? mix(shade(.8f, .16f), Color.WHITE, .05f) : mix(shade(.7f, .9f), Color.WHITE, .3f);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
-        g.setCornerRadius(dp(radius));
-        g.setStroke(dp(1), edge());
-        v.setBackground(g);
-        v.setElevation(dp(4));
+        lift(v, radius, Theme.night ? 0x29FFFFFF : 0xD9FFFFFF, Theme.night ? 0x0FFFFFFF : 0x59FFFFFF, 9, 5);
+    }
+
+    /** A sheet of glass floating over the ground, holding other things. */
+    private void glass(View v, int radius) {
+        int fill = Theme.night ? 0x12FFFFFF : 0x57FFFFFF;
+        lift(v, radius, fill, fill, 17, 10);
+    }
+
+    /** The shadow is painted by the background itself: the system's own is hardly seen on dark grounds. */
+    private void lift(View v, int radius, int top, int bottom, int blur, int down) {
+        v.setElevation(0);
+        v.setBackground(new Lift(top, bottom, edge(), shadow(), shine(), dp(radius), dp(1), dp(blur), dp(down)));
+    }
+
+    private static final class Lift extends Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int top, bottom, edge, shadow, shine;
+        private final float radius, unit, blur, down;
+
+        Lift(int top, int bottom, int edge, int shadow, int shine, float radius, float unit, float blur, float down) {
+            this.top = top; this.bottom = bottom; this.edge = edge; this.shadow = shadow; this.shine = shine;
+            this.radius = radius; this.unit = unit; this.blur = blur; this.down = down;
+        }
+
+        @Override public void draw(Canvas c) {
+            RectF r = new RectF(getBounds());
+            float round = Math.min(radius, r.height() / 2);
+            Path shape = new Path();
+            shape.addRoundRect(r, round, round, Path.Direction.CW);
+            // the shadow, only outside the shape, so it does not darken the see-through face
+            c.save();
+            c.clipOutPath(shape);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF000000);
+            p.setShadowLayer(blur, 0, down, shadow);
+            c.drawPath(shape, p);
+            p.clearShadowLayer();
+            c.restore();
+            p.setShader(new LinearGradient(0, r.top, 0, r.bottom, top, bottom, Shader.TileMode.CLAMP));
+            c.drawPath(shape, p);
+            p.setShader(null);
+            rim(c, p, shape, unit * 1.5f, shine);             // light catching the upper edge
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(unit);
+            p.setColor(edge);
+            r.inset(unit / 2, unit / 2);
+            c.drawRoundRect(r, round, round, p);
+        }
+
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(ColorFilter f) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+
+    /** A thin crescent along the top (by > 0) or the bottom (by < 0) inside a shape. */
+    private static void rim(Canvas c, Paint p, Path shape, float by, int color) {
+        Path moved = new Path(shape);
+        moved.offset(0, by);
+        Path sliver = new Path(shape);
+        sliver.op(moved, Path.Op.DIFFERENCE);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(color);
+        c.drawPath(sliver, p);
     }
 
     /** Pressed into the ground: where words and searching sit. */
@@ -160,6 +217,7 @@ final class QuoteSheet {
             c.drawRoundRect(around, round + 6 * unit, round + 6 * unit, p);
             p.clearShadowLayer();
             c.restore();
+            rim(c, p, shape, -unit * 1.5f, shine);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(unit);
             p.setShader(new LinearGradient(0, r.top, 0, r.bottom, edge, shine, Shader.TileMode.CLAMP));
@@ -178,9 +236,9 @@ final class QuoteSheet {
 
     private void build() {
         root.removeAllViews();
-        int[] ground = !deep ? new int[]{Ui.BG, Ui.BG} : Theme.night ? new int[]{shade(.8f, .09f), shade(1, .2f)}
+        int[] ground = !deep ? new int[]{Ui.BG, Ui.BG} : Theme.night ? new int[]{shade(.8f, .09f), shade(1, .23f)}
                 : new int[]{shade(.7f, .93f), shade(.6f, .83f)};
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, ground);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, ground);
         float r = dp(28);
         g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         root.setBackground(g);
@@ -275,13 +333,13 @@ final class QuoteSheet {
     private void home() {
         ScrollView scroll = new ScrollView(a);
         LinearLayout in = column();
-        in.setPadding(dp(4), dp(12), dp(4), dp(18));
+        in.setPadding(dp(7), dp(12), dp(7), dp(22));
         in.setClipToPadding(false);
         scroll.addView(in);
 
         LinearLayout day = column();
         day.setPadding(dp(14), dp(12), dp(14), dp(14));
-        if (deep) raised(day, 28);
+        if (deep) glass(day, 28);
         else day.setBackground(round(Ui.LIGHT, 22));
         LinearLayout head = line();
         TextView name = text("Günün sözü", 12, Ui.GREEN);
@@ -293,7 +351,7 @@ final class QuoteSheet {
         head.addView(mix, dp(26), dp(26));
         day.addView(head, -1, -2);
         words.setText(today);
-        words.setTypeface(Typeface.DEFAULT_BOLD);
+        words.setTypeface(bold());
         words.setLineSpacing(0, 1.2f);
         if (deep) {
             words.setPadding(dp(18), dp(14), dp(18), dp(14));
@@ -372,7 +430,7 @@ final class QuoteSheet {
         ListView v = new ListView(a);
         v.setDivider(null);
         v.setSelector(new ColorDrawable(Color.TRANSPARENT));
-        v.setPadding(0, dp(12), 0, dp(14));
+        v.setPadding(0, 0, 0, dp(14));
         v.setClipToPadding(false);
         v.setAdapter(new BaseAdapter() {
             @Override public int getCount() { return list.size(); }
@@ -418,7 +476,20 @@ final class QuoteSheet {
                 return item;
             }
         });
-        content.addView(v, -1, -1);
+        FrameLayout panel = new FrameLayout(a);
+        if (deep) {
+            glass(panel, 28);
+            panel.setPadding(dp(12), dp(12), dp(12), 0);
+        }
+        panel.addView(v, -1, -1);
+        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(-1, -1);
+        pp.topMargin = dp(12);
+        if (deep) {
+            pp.leftMargin = pp.rightMargin = dp(2);
+            pp.bottomMargin = -dp(30);                  // its foot runs off the screen, as a sheet's does
+            v.setPadding(0, 0, 0, dp(44));
+        }
+        content.addView(panel, pp);
     }
 
     private void take(String s) {
@@ -452,6 +523,11 @@ final class QuoteSheet {
         TextView t = Ui.text(a, s, size);
         t.setTextColor(color);
         return t;
+    }
+
+    private Typeface bold() {
+        try { return Typeface.createFromAsset(a.getAssets(), "fonts/Poppins Kalın.ttf"); }
+        catch (RuntimeException e) { return Typeface.DEFAULT_BOLD; }
     }
 
     private int dp(float v) { return Ui.dp(a, v); }
