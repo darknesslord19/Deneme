@@ -569,11 +569,21 @@
   {
    "id": "kmy6tof1n",
    "ad": "Dark Pro",
-   "filtre": "ara",
-   "deger": "Animasyon",
-   "tip": "raf",
-   "tur": "film",
-   "sirala": "populer"
+   "tip": "klasor",
+   "klasorler": [
+    {
+     "id": "kmy6tof1n-ilk",
+     "ad": "Dark Pro",
+     "filtre": "ara",
+     "deger": "Animasyon"
+    },
+    {
+     "id": "kmy6vqa4v",
+     "ad": "Yestiskin",
+     "filtre": "ara",
+     "deger": "Yestiskin"
+    }
+   ]
   }
  ],
  "ayarlarGizli": true
