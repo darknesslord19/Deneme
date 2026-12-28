@@ -203,8 +203,7 @@ final class IconRender {
     private final Bitmap tmp, tmp2;
     private final Canvas t, t2;
     private final PorterDuffXfermode in = new PorterDuffXfermode(PorterDuff.Mode.SRC_IN),
-            out = new PorterDuffXfermode(PorterDuff.Mode.DST_OUT), keep = new PorterDuffXfermode(PorterDuff.Mode.DST_IN),
-            atop = new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP);
+            out = new PorterDuffXfermode(PorterDuff.Mode.DST_OUT), atop = new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP);
     private float lx, ly, d, sh, gl;
     private Canvas face;
 
@@ -251,10 +250,26 @@ final class IconRender {
         return m;
     }
 
-    private static void cut(Bitmap m, Bitmap to) {
+    /*
+     * An ALPHA_8 bitmap is drawn as coverage, so pixels it does not cover are left alone: DST_IN with it keeps
+     * everything. Keeping the inside of a shape is therefore done by taking away what is outside it.
+     */
+    private Bitmap outside(Bitmap m) {
+        Bitmap inverse = Bitmap.createBitmap(n, n, Bitmap.Config.ALPHA_8);
+        Canvas c = new Canvas(inverse);
+        c.drawColor(0xFF000000);
+        Paint away = new Paint();
+        away.setXfermode(out);
+        c.drawBitmap(m, 0, 0, away);
+        return inverse;
+    }
+
+    private void cut(Bitmap m, Bitmap to) {
+        Bitmap rest = outside(to);
         Paint p = new Paint();
-        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
-        new Canvas(m).drawBitmap(to, 0, 0, p);
+        p.setXfermode(out);
+        new Canvas(m).drawBitmap(rest, 0, 0, p);
+        rest.recycle();
     }
 
     /** The mask's blurred shadow, moved by (dx, dy), onto a canvas. */
@@ -341,19 +356,14 @@ final class IconRender {
     private void sunk(Bitmap m, int[] color, boolean thin, float[] g, float span) {
         float k = thin ? 2 : d;
         if (g == null) g = new float[]{-.14f, .03f};
-        Bitmap inverse = Bitmap.createBitmap(n, n, Bitmap.Config.ALPHA_8);
-        Canvas iv = new Canvas(inverse);
-        iv.drawColor(0xFF000000);
-        Paint away = new Paint();
-        away.setXfermode(out);
-        iv.drawBitmap(m, 0, 0, away);
+        Bitmap inverse = outside(m);
         tmp2.eraseColor(0);
         skin(t2, color, span, g[0], g[1], false);
         cast(t2, inverse, -lx * k * 1.1f, -ly * k * 1.1f, k * 1.8f, black(.9f * sh));
-        inverse.recycle();
         Paint only = new Paint();
-        only.setXfermode(keep);
-        t2.drawBitmap(m, 0, 0, only);
+        only.setXfermode(out);
+        t2.drawBitmap(inverse, 0, 0, only);
+        inverse.recycle();
         face.drawBitmap(tmp2, 0, 0, null);
         sliver(m, -lx * 2.6f, -ly * 2.6f, null, black(.78f), 0);
         sliver(m, lx * 1.8f, ly * 1.8f, fall(white(.04f * gl), white(.72f * gl), SIDE * .62f), 0, 0);
