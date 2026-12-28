@@ -1772,7 +1772,7 @@ internal fun PlayerRuntimeController.initializePlayer(
                         if (tryRefreshExpiredLinkAfterError(detailedError)) {
                             return
                         }
-                        if (tryFallbackToNextSourceAfterError(detailedError)) {
+                        if (tryFallbackToNextSourceAfterError(detailedError, evenIfPlaying = true)) {
                             return
                         }
 

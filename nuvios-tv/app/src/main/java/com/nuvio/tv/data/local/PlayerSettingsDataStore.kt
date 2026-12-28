@@ -466,11 +466,11 @@ data class PlayerSettings(
 
     companion object {
         /** How many further sources falling back may try after the auto-selected one fails. */
-        const val DEFAULT_SOURCE_FALLBACK_MAX_SOURCES = 3
+        const val DEFAULT_SOURCE_FALLBACK_MAX_SOURCES = 10
         const val MIN_SOURCE_FALLBACK_MAX_SOURCES = 1
         const val MAX_SOURCE_FALLBACK_MAX_SOURCES = 10
         /** How long a source may take to start before falling back treats it as failed, in seconds. */
-        const val DEFAULT_SOURCE_STARTUP_TIMEOUT_SECONDS = 15
+        const val DEFAULT_SOURCE_STARTUP_TIMEOUT_SECONDS = 12
         const val MIN_SOURCE_STARTUP_TIMEOUT_SECONDS = 5
         const val MAX_SOURCE_STARTUP_TIMEOUT_SECONDS = 45
         const val SOURCE_STARTUP_TIMEOUT_SECONDS_STEP = 5

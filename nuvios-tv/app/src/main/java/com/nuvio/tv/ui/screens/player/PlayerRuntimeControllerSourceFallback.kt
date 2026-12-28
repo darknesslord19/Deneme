@@ -14,25 +14,51 @@ import kotlinx.coroutines.launch
 private const val SOURCE_FALLBACK_POLL_COUNT = 30
 private const val SOURCE_FALLBACK_POLL_INTERVAL_MS = 500L
 
+/** After this long with no picture, a source that cannot fall back shows an error. */
+private const val SOURCE_GIVE_UP_SECONDS = 35
+
 /**
  * Treats a source that shows no first frame within the configured start-up time as failed, so it
- * falls back to the next matching source. It has an effect only where that fallback applies. It
- * runs for both engines; the mpv startup watchdog keeps its own limits, so whichever fires first
- * starts the fallback.
+ * falls back to the next matching source. Where no fallback applies (a source the user picked, or
+ * the last one allowed) an error replaces the endless buffering after [SOURCE_GIVE_UP_SECONDS].
+ * Internal retries of the same link do not start the clock again.
  */
 internal fun PlayerRuntimeController.scheduleSourceStartupTimeout() {
-    sourceStartupTimeoutJob?.cancel()
     val url = currentStreamUrl
+    if (sourceStartupTimeoutJob?.isActive == true && sourceStartupTimeoutUrl == url) return
+    sourceStartupTimeoutJob?.cancel()
+    sourceStartupTimeoutUrl = url
     sourceStartupTimeoutJob = scope.launch {
+        fun stillWaiting() = !hasRenderedFirstFrame && currentStreamUrl == url &&
+            _uiState.value.error == null && !isInBackground
+
         val timeoutSeconds = streamAutoPlayFallbackStartupTimeoutSeconds
         delay(timeoutSeconds * 1_000L)
-        if (hasRenderedFirstFrame || currentStreamUrl != url) return@launch
-        if (_uiState.value.error != null || isInBackground) return@launch
-        // The last source allowed keeps loading, as it would without the fallback.
-        if (sourceFallbackAttempts >= streamAutoPlayFallbackMaxSources) return@launch
+        if (!stillWaiting()) return@launch
         val message = context.getString(R.string.player_error_source_startup_timeout, timeoutSeconds)
-        if (tryFallbackToNextSourceAfterError(message)) {
+        // The check comes first: asking the last source to fall back would also forget its saved link.
+        if (sourceFallbackAttempts < streamAutoPlayFallbackMaxSources &&
+            tryFallbackToNextSourceAfterError(message)
+        ) {
             Log.w(PlayerRuntimeController.TAG, "Source showed no first frame in ${timeoutSeconds}s, falling back")
+            return@launch
+        }
+        // A torrent may need long to find peers.
+        if (_uiState.value.isTorrentStream || url.isBlank() || url.startsWith("torrent://")) return@launch
+        val remaining = (SOURCE_GIVE_UP_SECONDS - timeoutSeconds).coerceAtLeast(0)
+        delay(remaining * 1_000L)
+        if (!stillWaiting()) return@launch
+        _exoPlayer?.stop()
+        _uiState.update {
+            it.copy(
+                error = context.getString(
+                    R.string.player_error_source_startup_timeout,
+                    timeoutSeconds + remaining
+                ),
+                isBuffering = false,
+                showLoadingOverlay = false,
+                showPauseOverlay = false
+            )
         }
     }
 }

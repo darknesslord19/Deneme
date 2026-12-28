@@ -1,1 +1,1 @@
-Top 10 satırları yeni Netflix tarzı görünümde.
+Açılmayan kaynakta takılı kalmaz: sıradakine geçer (10 kaynağa kadar).
