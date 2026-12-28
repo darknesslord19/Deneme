@@ -164,8 +164,8 @@ final class TitlePill extends View {
     private void letter(Canvas c, int n, int i, float x, float cy, float alpha, float rise, float tint) {
         if (alpha <= 0) return;
         text.setTextSize(size(n));
-        int r = Math.round(255 + (Color.red(TINT) - 255) * tint), b = Math.round(255 + (Color.blue(TINT) - 255) * tint);
-        int g = Math.round(255 + (Color.green(TINT) - 255) * tint);
+        int r = Math.round(Color.red(Ui.ON) + (Color.red(TINT) - Color.red(Ui.ON)) * tint), b = Math.round(Color.blue(Ui.ON) + (Color.blue(TINT) - Color.blue(Ui.ON)) * tint);
+        int g = Math.round(Color.green(Ui.ON) + (Color.green(TINT) - Color.green(Ui.ON)) * tint);
         text.setColor(Color.argb(Math.round(255 * alpha), r, g, b));
         String word = NAMES[n];
         c.drawText(word, i, i + 1, x + text.measureText(word, 0, i), cy - (text.ascent() + text.descent()) / 2 + dp(rise), text);

@@ -207,7 +207,7 @@ final class DrawScreen {
             ImageView icon = Ui.icon(a, toolIcons[i]);
             icon.setPadding(dp(13), dp(13), dp(13), dp(13));
             icon.setBackground(Ui.round(a, tool == i ? Ui.GREEN : Ui.CHIP, 18));
-            if (tool == i) icon.setColorFilter(Color.WHITE);
+            if (tool == i) icon.setColorFilter(Ui.ON);
             cell.addView(icon, dp(50), dp(50));
             TextView t = Ui.text(a, tools[i], 11);
             t.setGravity(Gravity.CENTER);
@@ -254,7 +254,7 @@ final class DrawScreen {
         TextView t = Ui.text(a, label, 13);
         t.setPadding(dp(14), dp(9), dp(14), dp(9));
         t.setBackground(on ? Ui.round(a, Ui.GREEN, 16) : Ui.border(a, Ui.BAR, 16));
-        if (on) t.setTextColor(Color.WHITE);
+        if (on) t.setTextColor(Ui.ON);
         t.setOnClickListener(v -> action.run());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.setMargins(0, dp(4), dp(8), dp(4));

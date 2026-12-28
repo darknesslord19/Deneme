@@ -45,7 +45,7 @@ final class Library {
         in.setBackground(Ui.round(a, Ui.LIGHT, 18));
         in.setPadding(dp(a, 12), dp(a, 12), dp(a, 10), dp(a, 12));
         ImageView sign = badge(a, "folder", Ui.GREEN, 44);
-        sign.setColorFilter(0xFFFFFFFF);
+        sign.setColorFilter(Ui.ON);
         sign.setBackground(Ui.round(a, Ui.GREEN, 14));
         in.addView(sign);
         LinearLayout what = Ui.column(a);
@@ -274,7 +274,7 @@ final class Library {
 
     private static TextView tag(MainActivity a, String s) {
         TextView t = words(a, s, 10, true);
-        t.setTextColor(0xFFFFFFFF);
+        t.setTextColor(Ui.ON);
         t.setBackground(Ui.round(a, Ui.GREEN, 7));
         t.setPadding(dp(a, 6), dp(a, 2), dp(a, 6), dp(a, 2));
         return t;

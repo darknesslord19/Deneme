@@ -139,7 +139,7 @@ final class CropScreen {
         cancel.setGravity(Gravity.CENTER);
         cancel.setOnClickListener(v -> dialog.dismiss());
         foot.addView(cancel, dp(80), dp(40));
-        TextView ok = label("Bitti", 14, Color.WHITE, true);
+        TextView ok = label("Bitti", 14, Ui.ON, true);
         ok.setGravity(Gravity.CENTER);
         ok.setBackground(Ui.round(a, TextUi.DEEP, 20));
         ok.setOnClickListener(v -> finish());

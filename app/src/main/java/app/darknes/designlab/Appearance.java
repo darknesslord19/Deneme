@@ -65,7 +65,7 @@ final class Appearance {
             if (i == Theme.mode(a)) t.setBackground(Ui.round(a, Ui.LIGHT, 22));
             t.setOnClickListener(v -> {
                 if (k == Theme.mode(a)) return;
-                if (k < 2 && Theme.dim(a)) Settings.box(a).edit().putInt("theme", Theme.nearest(Theme.chosen(a))).apply();
+                if (Theme.fixed(Theme.chosen(a)) || k < 2 && Theme.dim(a)) Settings.box(a).edit().putInt("theme", Theme.nearest(Theme.chosen(a))).apply();
                 Settings.box(a).edit().putInt("mode", k).apply();
                 changed[0].run();
             });
@@ -94,7 +94,12 @@ final class Appearance {
         dark.setTypeface(Typeface.DEFAULT_BOLD);
         dark.setPadding(0, dp(a, 14), 0, 0);
         themes.addView(dark);
-        themes.addView(row(a, Theme.DIM, Theme.SETS.length, chosen, on, changed[0]));
+        themes.addView(row(a, Theme.DIM, Theme.VIVIDS, chosen, on, changed[0]));
+        TextView vivid = Ui.text(a, "Canlı temalar", 13);
+        vivid.setTypeface(Typeface.DEFAULT_BOLD);
+        vivid.setPadding(0, dp(a, 14), 0, 0);
+        themes.addView(vivid);
+        themes.addView(row(a, Theme.VIVIDS, Theme.SETS.length, chosen, on, changed[0]));
         int style = Math.min(Theme.PALETTES.length - 1, Settings.box(a).getInt("palette", 0));
         LinearLayout pal = line(a, themes, "Palet stili", Theme.PALETTES[style]);
         pal.addView(Ui.text(a, "▸", 18));

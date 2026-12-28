@@ -55,9 +55,9 @@ final class GridUi {
             pill.setGravity(Gravity.CENTER);
             pill.setPadding(u.dp(12), 0, u.dp(14), 0);
             pill.setBackground(Ui.round(c, on ? Ui.GREEN : Ui.BAR, 20));
-            pill.addView(Icons.view(c, icons[i], on ? Color.WHITE : Ui.INK), u.dp(18), u.dp(18));
+            pill.addView(Icons.view(c, icons[i], on ? Ui.ON : Ui.INK), u.dp(18), u.dp(18));
             TextView t = u.bold(names[i], 13);
-            t.setTextColor(on ? Color.WHITE : Ui.INK);
+            t.setTextColor(on ? Ui.ON : Ui.INK);
             t.setPadding(u.dp(7), 0, 0, 0);
             pill.addView(t);
             pill.setOnClickListener(v -> { SmartGrid.set("mode", k); again.run(); });

@@ -1831,7 +1831,7 @@ public class MainActivity extends Activity {
         if (clipboard != null) {
             TextView paste = text("Buraya yapıştır", 12);
             paste.setGravity(Gravity.CENTER);
-            paste.setTextColor(Color.WHITE);
+            paste.setTextColor(Ui.ON);
             paste.setBackground(round(GREEN, 14));
             paste.setPadding(0, dp(8), 0, dp(8));
             paste.setOnClickListener(v -> { show(p); insert(clipboard.copy()); redraw(); });
@@ -3183,7 +3183,7 @@ public class MainActivity extends Activity {
             p.rightMargin = dp(8);
             textHead.addView(b, p);
         }
-        textHead.addView(headButton("Bitti", TextUi.DEEP, 0xFFFFFFFF, 14, this::drop), -2, dp(46));
+        textHead.addView(headButton("Bitti", TextUi.DEEP, Ui.ON, 14, this::drop), -2, dp(46));
         textHead.setVisibility(View.GONE);
     }
 

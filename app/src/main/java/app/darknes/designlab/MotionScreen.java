@@ -173,7 +173,7 @@ final class MotionScreen {
             cell.addView(v, s.dp(52), s.dp(52));
             TextView n = s.text(String.valueOf(i + 1), 10);
             n.setGravity(Gravity.CENTER);
-            if (i == current) n.setTextColor(Color.WHITE);
+            if (i == current) n.setTextColor(Ui.ON);
             cell.addView(n, s.dp(52), -2);
             cell.setOnClickListener(x -> { current = k; playing = false; refresh(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);

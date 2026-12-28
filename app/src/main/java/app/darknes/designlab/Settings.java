@@ -77,7 +77,7 @@ final class Settings {
             head.addView(Icons.view(a, "creation", Ui.ACCENT), dp(a, 32), dp(a, 32));
             LinearLayout names = column(a);
             names.setPadding(dp(a, 14), 0, 0, 0);
-            names.addView(bold(a, "DesignLab v3.34", 17, Color.WHITE));
+            names.addView(bold(a, "DesignLab v3.35", 17, Color.WHITE));
             names.addView(text(a, "DarknesLord", 13, Theme.deep(0xFFD5E3CF)));
             head.addView(names);
             in.addView(head);
@@ -339,7 +339,7 @@ final class Settings {
         }
         if (action != null) {
             TextView t = chip(a, action, false);
-            t.setTextColor(Color.WHITE);
+            t.setTextColor(Ui.ON);
             t.setBackground(Ui.round(a, Ui.GREEN, 20));
             t.setOnClickListener(v -> run.run());
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(a, 100), dp(a, 38));
@@ -486,7 +486,7 @@ final class Settings {
         v.addView(t);
         Runnable unlock = () -> ask(a, () -> { open = true; left = SystemClock.elapsedRealtime(); cover.dismiss(); });
         TextView b = chip(a, "Kilidi aç", false);
-        b.setTextColor(Color.WHITE);
+        b.setTextColor(Ui.ON);
         b.setBackground(Ui.round(a, Ui.GREEN, 24));
         b.setOnClickListener(x -> unlock.run());
         v.addView(b, dp(a, 160), dp(a, 48));

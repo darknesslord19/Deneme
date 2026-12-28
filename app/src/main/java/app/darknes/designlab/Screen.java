@@ -158,7 +158,7 @@ final class Screen {
         GradientDrawable g = round(on ? MainActivity.GREEN : MainActivity.BG, 24);
         if (!on) g.setStroke(dp(1), Theme.tint(0xFFC3C9BC));
         t.setBackground(g);
-        if (on) t.setTextColor(Color.WHITE);
+        if (on) t.setTextColor(Ui.ON);
         t.setOnClickListener(v -> action.run());
         return t;
     }

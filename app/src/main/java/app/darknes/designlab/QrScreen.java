@@ -121,11 +121,11 @@ final class QrScreen {
             cell.setGravity(Gravity.CENTER);
             cell.setBackground(s.round(page == i ? Ui.GREEN : Color.TRANSPARENT, 20));
             ImageView mark = Ui.icon(a, icons[i]);
-            if (page == i) mark.setColorFilter(Color.WHITE);
+            if (page == i) mark.setColorFilter(Ui.ON);
             cell.addView(mark, s.dp(20), s.dp(20));
             TextView t = s.text(names[i], 14);
             t.setPadding(s.dp(8), 0, 0, 0);
-            if (page == i) t.setTextColor(Color.WHITE);
+            if (page == i) t.setTextColor(Ui.ON);
             cell.addView(t);
             cell.setOnClickListener(v -> showPage(k));
             tabs.addView(cell, new LinearLayout.LayoutParams(0, s.dp(36), 1));

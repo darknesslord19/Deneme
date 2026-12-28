@@ -7,7 +7,9 @@ final class Theme {
     static final String[] NAMES = {"Yeşil", "Mavi", "Mor", "Kiremit", "Gri",
             "Kömür", "Çağla", "Amber", "Adaçayı", "Zeytin", "Zümrüt", "Turkuaz", "Petrol", "Okyanus", "Gece", "İndigo", "Lavanta", "Mürdüm", "Fuşya", "Gül", "Nar", "Mercan", "Turuncu", "Kahve", "Çelik",
             "Gece Mavisi", "Lacivert", "Antrasit", "Füme", "Mürekkep", "Derin Orman", "Yosun", "Zeytin Gecesi", "Petrol Gecesi", "Okyanus Dibi",
-            "Kakao", "Espresso", "Bordo", "Şarap", "Patlıcan", "Mor Gece", "Gül Kurusu", "Bakır", "Çöl Gecesi", "Buzul"};
+            "Kakao", "Espresso", "Bordo", "Şarap", "Patlıcan", "Mor Gece", "Gül Kurusu", "Bakır", "Çöl Gecesi", "Buzul",
+            "Defne Yaprağı", "Askeri Yeşil", "Haki Komando", "Zeytin Yaprağı", "Çam Reçinesi", "Altın Gece", "Antik Altın", "Pirinç", "Bronz", "Obsidyen & Krem", "Safran Koyu", "Tarçın", "Kahve Krema", "Kiraz Kabuğu", "Erik", "Tavus", "Duman Mavisi", "Taş Adası", "Kum Fırtınası", "Grafit Oyma",
+            "Altın Yaldız", "Defne Parlak", "Fıstık", "Komando", "Kobalt", "Elektrik Moru", "Kiraz Kırmızısı", "Hardal Güneşi", "Lagün", "Krem & Altın"};
     /** Where the medium dark themes begin. */
     static final int DIM = 25;
     /** hue, saturation, how light the ground is */
@@ -15,6 +17,80 @@ final class Theme {
             {145, .30f, .15f}, {95, .24f, .18f}, {66, .26f, .17f}, {186, .42f, .16f}, {198, .50f, .18f},
             {24, .30f, .18f}, {18, .26f, .14f}, {350, .42f, .18f}, {335, .34f, .17f}, {292, .30f, .18f},
             {265, .34f, .21f}, {345, .18f, .23f}, {20, .40f, .21f}, {36, .24f, .22f}, {200, .18f, .24f}};
+    /** Themes with colours of their own, after the others. First the medium dark ones: hue, saturation, ground, accent. */
+    private static final float[][] EARTH = {
+            {98f, .22f, .19f},
+            {78f, .30f, .17f},
+            {56f, .26f, .18f},
+            {68f, .20f, .22f},
+            {158f, .28f, .13f},
+            {40f, .10f, .11f},
+            {44f, .34f, .16f},
+            {50f, .28f, .20f},
+            {28f, .30f, .17f},
+            {30f, .04f, .12f},
+            {34f, .46f, .15f},
+            {16f, .38f, .19f},
+            {24f, .22f, .15f},
+            {352f, .40f, .14f},
+            {312f, .28f, .16f},
+            {184f, .55f, .13f},
+            {208f, .18f, .20f},
+            {138f, .08f, .19f},
+            {38f, .18f, .22f},
+            {240f, .01f, .14f}};
+    private static final int[] EARTH_MAIN = {0xFFA9C27A, 0xFFA8AD5C, 0xFFC2B36A, 0xFFBFC98A, 0xFFD79A45, 0xFFE3B750, 0xFFD8B45C, 0xFFCDB15F, 0xFFC9905A, 0xFFEAD9B4, 0xFFF0A52E, 0xFFE09A6C, 0xFFE6CBA6, 0xFFE58A8F, 0xFFD59AC4, 0xFF4FD0C0, 0xFF9FC3DD, 0xFFA8C3AE, 0xFFDCC49A, 0xFFC9C9D1};
+    /** The vivid ones, where the whole ground carries the colour: ground, bar, card, accent, writing. */
+    private static final int[][] VIVID = {
+            {0xFFC49A2C, 0xFFD4AB3C, 0xFFE0BC55, 0xFF33260A, 0xFF241A05},
+            {0xFF547A45, 0xFF628A51, 0xFF73995F, 0xFFE6F5C8, 0xFFF6FBEE},
+            {0xFF9DBB3F, 0xFFAECB52, 0xFFBDD768, 0xFF26320A, 0xFF1C2506},
+            {0xFF5D6532, 0xFF6B743C, 0xFF7B8449, 0xFFF1E3A0, 0xFFF8F6E6},
+            {0xFF1D4FC4, 0xFF2A5ED3, 0xFF3C6FE0, 0xFFFFD766, 0xFFF4F7FF},
+            {0xFF6A2FD0, 0xFF7A41DC, 0xFF8B55E6, 0xFFC8FF6A, 0xFFF8F4FF},
+            {0xFFB01F3C, 0xFFC12C49, 0xFFD0405C, 0xFFFFE2B0, 0xFFFFF5F6},
+            {0xFFE2A515, 0xFFECB52C, 0xFFF4C449, 0xFF3A2400, 0xFF2B1B00},
+            {0xFF0C8F95, 0xFF15A1A7, 0xFF2AB3B8, 0xFFFFF0C2, 0xFFF0FFFF},
+            {0xFFF3E9D2, 0xFFFBF4E2, 0xFFFFFAEE, 0xFFA9791F, 0xFF2C2414}};
+    /** Where they begin, and where the vivid ones do. */
+    static final int FIXED = DIM + 20, VIVIDS = FIXED + 20;
+
+    static boolean fixed(int k) { return k >= FIXED; }
+
+    /** Ground, bar, card, selected, accent and writing of a fixed theme. */
+    private static int[] parts(int k) {
+        if (k >= VIVIDS) {
+            int[] v = VIVID[k - VIVIDS];
+            return new int[]{v[0], v[1], v[2], blend(v[2], v[4], .16f), v[3], v[4]};
+        }
+        float[] d = EARTH[k - FIXED];
+        return new int[]{ColorUtils.color(255, d[0], d[1], d[2]), ColorUtils.color(255, d[0], d[1], d[2] + .04f),
+                ColorUtils.color(255, d[0], d[1] * .9f, d[2] + .075f), ColorUtils.color(255, d[0], d[1] * .8f, d[2] + .14f),
+                EARTH_MAIN[k - FIXED], ColorUtils.color(255, d[0], d[1] * .25f, .92f)};
+    }
+
+    /** BG, BAR, main, LIGHT, CHIP, LINE, EDGE, INK, ACCENT of a fixed theme. */
+    private static int[] nine(int k) {
+        int[] p = parts(k);
+        return new int[]{p[0], p[1], p[4], p[3], p[2], blend(p[0], p[5], .16f), blend(p[0], p[5], .5f), p[5], p[3]};
+    }
+
+    private static int blend(int from, int to, float part) {
+        int out = 0xFF000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int x = from >> shift & 255, y = to >> shift & 255;
+            out |= Math.round(x + (y - x) * part) << shift;
+        }
+        return out;
+    }
+
+    private static boolean pale(int color) {
+        return (color >> 16 & 255) * .3f + (color >> 8 & 255) * .59f + (color & 255) * .11f > 150;
+    }
+
+    /** A fixed theme is dark when its writing is pale. */
+    private static boolean darkOne(int k) { return pale(parts(k)[5]); }
+
     // BG, BAR, main, LIGHT, CHIP, LINE, EDGE, INK, ACCENT, title light
     static final int[][] SETS = withDim(new int[][]{
             {0xFFF8FBF3, 0xFFEDEFE6, 0xFF46693F, 0xFFDAE7D1, 0xFFE4E8DE, 0xFFC3C9BC, 0xFF747C6F, 0xFF22291F, 0xFFC9F0BC},
@@ -45,7 +121,7 @@ final class Theme {
 
     /** Each dark theme also has a light side, used where a light colour of it is needed. */
     private static int[][] withDim(int[][] light) {
-        int[][] all = java.util.Arrays.copyOf(light, DIM + DIMS.length);
+        int[][] all = java.util.Arrays.copyOf(light, DIM + DIMS.length + 30);
         float[][] tones = {{.9f, .975f}, {.7f, .93f}, {1, .34f}, {1, .86f}, {.5f, .89f}, {.25f, .77f}, {.15f, .47f}, {.2f, .12f}, {1, .85f}};
         for (int k = 0; k < DIMS.length; k++) {
             float[] d = DIMS[k];
@@ -53,10 +129,13 @@ final class Theme {
             for (int i = 0; i < 9; i++) set[i] = ColorUtils.color(255, d[0], Math.min(1, d[1] * 1.3f) * tones[i][0], tones[i][1]);
             all[DIM + k] = set;
         }
+        for (int k = DIM + DIMS.length; k < all.length; k++) all[k] = nine(k);
         return all;
     }
 
-    static boolean dim(Context c) { return chosen(c) >= DIM && !dynamic(c); }
+    static boolean dim(Context c) { return chosen(c) >= DIM && chosen(c) < FIXED && !dynamic(c); }
+
+    private static boolean own(Context c) { return fixed(chosen(c)) && !dynamic(c); }
 
     /** The interface colours of dark theme k. */
     private static int[] dimmed(Context c, int k) {
@@ -75,7 +154,9 @@ final class Theme {
     /** The light theme nearest in colour to theme k. */
     static int nearest(int k) {
         if (k < DIM) return k;
-        float[] want = DIMS[k - DIM], got = new float[3];
+        float[] want = new float[3], got = new float[3];
+        if (fixed(k)) ColorUtils.hsl(k >= VIVIDS && !darkOne(k) ? parts(k)[0] : parts(k)[4], want);
+        else want = DIMS[k - DIM];
         int best = 0;
         float off = 999;
         for (int i = 0; i < DIM; i++) {
@@ -112,6 +193,10 @@ final class Theme {
     /** Four dots that show what a style does to the theme in use: main, second, third, ground. */
     static int[] dots(Context c, int p) {
         int k = chosen(c);
+        if (fixed(k)) {
+            int[] own = parts(k);
+            return new int[]{own[4], own[3], own[2], own[0]};
+        }
         float[] h = new float[3];
         ColorUtils.hsl(SETS[nearest(k)][2], h);
         if (k >= DIM) { h[0] = DIMS[k - DIM][0]; h[1] = Math.min(1, .25f + DIMS[k - DIM][1]); }
@@ -125,6 +210,7 @@ final class Theme {
     static int mode(Context c) {
         android.content.SharedPreferences p = c.getSharedPreferences("settings", 0);
         int mode = p.getInt("mode", p.getBoolean("night", false) ? 2 : 1);
+        if (own(c)) return darkOne(chosen(c)) ? 2 : 1;
         return mode < 2 && dim(c) ? 2 : mode;
     }
 
@@ -149,7 +235,7 @@ final class Theme {
             for (int i = 0; i < 9; i++) base[i] = ColorUtils.color(255, h[0], Math.min(1, h[1] * tones[i][0]), tones[i][1]);
         }
         int p = palette(c);
-        if (p == 0) return base;
+        if (p == 0 || fixed(k < 0 ? chosen(c) : k) && !(k < 0 && dynamic(c))) return base;
         int[] out = base.clone();
         for (int i = 0; i < 9; i++) {
             float[] h = new float[3];
@@ -162,6 +248,11 @@ final class Theme {
     /** For the little previews: ground, main, light, card, ink, line. */
     static int[] look(Context c, int k) {
         boolean black = mode(c) == 3;
+        int use = k < 0 ? chosen(c) : k;
+        if (fixed(use) && !(k < 0 && dynamic(c))) {
+            int[] p = parts(use);
+            return new int[]{p[0], p[4], p[3], p[2], p[5], blend(p[0], p[5], .16f)};
+        }
         if (k >= DIM || k < 0 && dim(c)) {
             int[] d = dimmed(c, k < 0 ? chosen(c) : k);
             return new int[]{d[0], d[2], d[3], d[9], ColorUtils.color(255, DIMS[(k < 0 ? chosen(c) : k) - DIM][0], .12f, .72f), d[5]};
@@ -265,8 +356,18 @@ final class Theme {
         int[] s = current.clone();
         paperNow = dim(c) ? dimmed(c, chosen(c))[1] : 0;
         Ui.CARD = 0xFFFFFFFF;
+        Ui.ON = 0xFFFFFFFF;
         ground = dim(c) && mode(c) != 3 ? DIMS[chosen(c) - DIM][2] : .09f;
-        if (night && dim(c)) {
+        if (own(c)) {
+            int[] p = parts(now);
+            float[] base = new float[3];
+            ColorUtils.hsl(p[0], base);
+            nightHue = base[0];
+            nightSat = base[1] * .8f;
+            ground = base[2];
+            Ui.CARD = p[2];
+            Ui.ON = pale(p[4]) ? 0xFF17140A : 0xFFFFFFFF;
+        } else if (night && dim(c)) {
             int[] d = dimmed(c, chosen(c));
             float[] base = DIMS[chosen(c) - DIM];
             nightHue = base[0];
@@ -313,5 +414,19 @@ final class Theme {
         TextUi.GROUND = tint(0xFFE9EDE4);
         TitlePill.LIGHT = tint(0xFFC8F0BB);
         TitlePill.TINT = tint(0xFF96EB78);
+        if (own(c)) {                       // every surface comes from the theme's own colours
+            int[] p = parts(now);
+            TextUi.DEEP = p[4];
+            TextUi.INK = p[5];
+            TextUi.GREY = blend(p[5], p[0], .3f);
+            TextUi.PAPER = p[0];
+            TextUi.SOFT = p[1];
+            TextUi.TILE = p[2];
+            TextUi.PICK = p[3];
+            TextUi.EDGE = blend(p[0], p[5], .16f);
+            TextUi.GROUND = p[0];
+            TitlePill.LIGHT = blend(p[4], 0xFFFFFFFF, .5f);
+            TitlePill.TINT = Ui.ON;
+        }
     }
 }

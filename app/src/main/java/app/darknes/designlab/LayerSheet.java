@@ -510,7 +510,7 @@ final class LayerSheet {
     }
 
     private TextView choice(String s, boolean on, Runnable tap) {
-        TextView t = text(s, 12, on ? Color.WHITE : Ui.INK);
+        TextView t = text(s, 12, on ? Ui.ON : Ui.INK);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         t.setBackground(round(on ? Ui.GREEN : Ui.BG, 12));
         t.setPadding(dp(14), dp(6), dp(14), dp(6));
@@ -524,7 +524,7 @@ final class LayerSheet {
     private View circle(String icon, boolean on, Runnable tap) {
         FrameLayout f = new FrameLayout(a);
         f.setBackground(round(on ? Ui.GREEN : Ui.BAR, 19));
-        f.addView(new IconView(a, icon, on ? Color.WHITE : Ui.INK), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        f.addView(new IconView(a, icon, on ? Ui.ON : Ui.INK), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         f.setOnClickListener(v -> tap.run());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(38), dp(38));
         p.leftMargin = dp(8);
@@ -539,7 +539,7 @@ final class LayerSheet {
         v.setGravity(Gravity.CENTER_HORIZONTAL);
         FrameLayout box = new FrameLayout(a);
         box.setBackground(round(on ? Ui.GREEN : Ui.BAR, 16));
-        box.addView(new IconView(a, icon, on ? Color.WHITE : Ui.INK), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        box.addView(new IconView(a, icon, on ? Ui.ON : Ui.INK), new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         v.addView(box, dp(52), dp(46));
         TextView t = text(label, 11, Ui.INK);
         t.setGravity(Gravity.CENTER);

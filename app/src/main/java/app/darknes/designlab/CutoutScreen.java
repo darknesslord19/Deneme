@@ -131,7 +131,7 @@ final class CutoutScreen {
     /** Over the canvas: how far it is zoomed, what lies behind the picture, and the untouched original. */
     private void floating() {
         TextView zoom = Ui.text(a, "%100", 12);
-        zoom.setTextColor(Color.WHITE);
+        zoom.setTextColor(Ui.ON);
         zoom.setGravity(Gravity.CENTER);
         zoom.setPadding(s.dp(10), 0, s.dp(10), 0);
         zoom.setBackground(Ui.round(a, 0xD018241B, 15));
@@ -188,8 +188,8 @@ final class CutoutScreen {
         Runnable mark = () -> {
             for (int i = 0; i < cells.length; i++) {
                 cells[i].setBackground(Ui.round(a, mode == i ? TextUi.DEEP : TextUi.TILE, 16));
-                icons[i].setColorFilter(mode == i ? Color.WHITE : TextUi.INK);
-                names[i].setTextColor(mode == i ? Color.WHITE : TextUi.INK);
+                icons[i].setColorFilter(mode == i ? Ui.ON : TextUi.INK);
+                names[i].setTextColor(mode == i ? Ui.ON : TextUi.INK);
             }
         };
         for (int i : ORDER) {
@@ -257,7 +257,7 @@ final class CutoutScreen {
             options.addView(s.text("Konu otomatik bulunur. Kalan yerleri diğer araçlarla düzelt.", 12));
             TextView again = wide("Arka planı yeniden bul", this::auto);
             again.setBackground(Ui.round(a, TextUi.DEEP, 14));
-            again.setTextColor(Color.WHITE);
+            again.setTextColor(Ui.ON);
             LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, s.dp(44));
             ap.topMargin = s.dp(10);
             options.addView(again, ap);

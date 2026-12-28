@@ -61,7 +61,7 @@ final class PaperScreen {
         choice(in, "Kenar boşluğu", new String[]{"Yok", "5 mm", "10 mm", "20 mm"}, margin, i -> margin = i);
         LinearLayout go = Ui.row(a);
         go.setPadding(0, dp(18), 0, 0);
-        go.addView(big("Tasarım tuvali aç", Ui.GREEN, Color.WHITE, this::canvas), new LinearLayout.LayoutParams(0, dp(52), 1));
+        go.addView(big("Tasarım tuvali aç", Ui.GREEN, Ui.ON, this::canvas), new LinearLayout.LayoutParams(0, dp(52), 1));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(52), 1);
         p.leftMargin = dp(8);
         go.addView(big("Yazı belgesi aç", Ui.LIGHT, Ui.INK, this::document), p);
@@ -152,7 +152,7 @@ final class PaperScreen {
             TextView t = Ui.text(a, Paper.GROUPS[i], 13);
             t.setPadding(dp(14), dp(8), dp(14), dp(8));
             t.setBackground(i == group ? Ui.round(a, Ui.GREEN, 18) : Ui.border(a, 0, 18));
-            if (i == group) t.setTextColor(Color.WHITE);
+            if (i == group) t.setTextColor(Ui.ON);
             t.setOnClickListener(v -> { group = k; pick = 0; fill(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
             p.rightMargin = dp(6);

@@ -98,7 +98,7 @@ final class QuoteSheet {
 
     private int shade(float s, float l) {
         float[] h = new float[3];
-        ColorUtils.hsl(Ui.GREEN, h);
+        ColorUtils.hsl(Theme.fixed(Theme.chosen(a)) ? Ui.BG : Ui.GREEN, h);
         return ColorUtils.color(255, h[0], Math.min(1, h[1] * s), l);
     }
 
@@ -236,7 +236,7 @@ final class QuoteSheet {
 
     private void build() {
         root.removeAllViews();
-        int[] ground = !deep ? new int[]{Ui.BG, Ui.BG} : Theme.night ? new int[]{shade(.8f, .09f), shade(1, .23f)}
+        int[] ground = !deep ? new int[]{Ui.BG, Ui.BG} : Theme.fixed(Theme.chosen(a)) ? new int[]{Ui.BG, Ui.BAR} : Theme.night ? new int[]{shade(.8f, .09f), shade(1, .23f)}
                 : new int[]{shade(.7f, .93f), shade(.6f, .83f)};
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, ground);
         float r = dp(28);

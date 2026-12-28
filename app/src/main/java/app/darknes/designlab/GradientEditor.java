@@ -63,7 +63,7 @@ final class GradientEditor {
         no.setOnClickListener(v -> dialog.dismiss());
         head.addView(no);
         TextView yes = bold("Kaydet", 14);
-        yes.setTextColor(Color.WHITE);
+        yes.setTextColor(Ui.ON);
         yes.setGravity(Gravity.CENTER);
         yes.setBackground(Ui.round(c, Ui.GREEN, 22));
         yes.setOnClickListener(v -> { save.accept(g.value()); dialog.dismiss(); });

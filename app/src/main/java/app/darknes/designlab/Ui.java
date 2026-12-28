@@ -59,6 +59,8 @@ final class Ui {
     static int dp(Context c, float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
     static int CARD = 0xFFFFFFFF;
+    /** Writing and marks laid on the accent colour. */
+    static int ON = 0xFFFFFFFF;
 
     static GradientDrawable round(Context c, int color, float radius) {
         GradientDrawable g = new GradientDrawable();

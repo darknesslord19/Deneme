@@ -67,7 +67,7 @@ final class IconScreen {
         Runnable light = () -> {
             for (int i = 0; i < all.length; i++) {
                 all[i].setBackground(i == group[0] ? Ui.round(a, Ui.GREEN, 16) : Ui.border(a, Ui.CARD, 16));
-                all[i].setTextColor(i == group[0] ? Color.WHITE : Ui.INK);
+                all[i].setTextColor(i == group[0] ? Ui.ON : Ui.INK);
             }
         };
         for (int i = 0; i < all.length; i++) {
