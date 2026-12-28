@@ -15,7 +15,8 @@
     "https://arcanadrama.download/pr-feed/Wrt55Az31bkZaycCtX0Y6EbCo_T1mCDXB0umHFl_jbw/stremio/manifest.json",
     "https://raw.githubusercontent.com/kratoskrator/hdfilmcehennemi-nuvio/main/manifest.json",
     "https://raw.githubusercontent.com/kratoskrator/dizibox-nuvio/main/manifest.json",
-    "https://raw.githubusercontent.com/justemir84/nuvio-dexter-plugin/main/manifest.json"
+    "https://raw.githubusercontent.com/justemir84/nuvio-dexter-plugin/main/manifest.json",
+    "https://burhanb3.github.io/nuvio-tr-hd/manifest.json"
   ],
   "plugins": [
     "https://repo.bigbullapp.com/nuvio/manifest.json",
