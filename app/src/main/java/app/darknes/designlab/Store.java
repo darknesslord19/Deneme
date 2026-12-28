@@ -76,6 +76,8 @@ final class Store {
                     l.name = x.optString("name"); l.clip = x.optBoolean("clip"); l.backdrop = x.optBoolean("backdrop");
                     l.screenZoom = (float) x.optDouble("screenZoom", 1);
                     l.screenX = (float) x.optDouble("screenX", 0);
+                    l.screenWide = (float) x.optDouble("screenWide", 1);
+                    l.screenTall = (float) x.optDouble("screenTall", 1);
                     l.screenY = (float) x.optDouble("screenY", 0);
                     if (x.has("screen")) l.screen = BitmapFactory.decodeFile(new File(dir, new File(x.getString("screen")).getName()).getPath());
                     l.side = x.optInt("side");
@@ -147,7 +149,7 @@ final class Store {
                         x.put("image", name);
                     }
                     if (!l.device.isEmpty())
-                        x.put("device", l.device).put("screenZoom", l.screenZoom).put("screenX", l.screenX).put("screenY", l.screenY);
+                        x.put("device", l.device).put("screenZoom", l.screenZoom).put("screenWide", l.screenWide).put("screenTall", l.screenTall).put("screenX", l.screenX).put("screenY", l.screenY);
                     if (l.screen != null) {
                         String name = names.get(l.screen);
                         if (name == null) {

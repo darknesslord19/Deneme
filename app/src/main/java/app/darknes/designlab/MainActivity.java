@@ -282,7 +282,8 @@ public class MainActivity extends Activity {
                     });
                 gathered = null;
             }
-            else switch (group) {
+            else if (l.screen != null && !l.device.isEmpty() && !group.isEmpty()) tool("zoom", "Ekranı Ayarla", () -> ScreenFit.open(this, l));
+            if (!words) switch (group) {
                 case "":
                     if (!picture && l.device.isEmpty()) {
                         tool("palette", "Renk", () -> colourPanel(l));
@@ -290,7 +291,7 @@ public class MainActivity extends Activity {
                     }
                     if (!l.device.isEmpty()) {
                         tool("image", "Screen picture", () -> pickScreens(l));
-                        if (l.screen != null) tool("zoom", "Adjust screen", () -> ScreenFit.open(this, l));
+                        if (l.screen != null) tool("zoom", "Ekranı Ayarla", () -> ScreenFit.open(this, l));
                     } else if (picture && !frames().isEmpty()) tool("canvases", "Into screen", () -> intoScreen(l));
                     if (words) {
                         tool("edit", "Edit", () -> editText(l));
@@ -2611,6 +2612,7 @@ public class MainActivity extends Activity {
         l.w = frame.getWidth() * k;
         l.h = frame.getHeight() * k;
         insert(l);
+        if (shot != null) ScreenFit.open(this, l);
     }
 
     /** Puts a picture on a device's screen; the frame keeps its place and size. */
@@ -2618,6 +2620,7 @@ public class MainActivity extends Activity {
         l.screen = shot;
         l.screenZoom = 1;
         l.screenX = l.screenY = 0;
+        l.screenWide = l.screenTall = 1;
         l.image = Mockup.render(Mockup.find(l.device), shot, 1400);
     }
 
@@ -2631,7 +2634,7 @@ public class MainActivity extends Activity {
                 if (other != l && other.screen == null && next < shots.size()) fillScreen(other, shots.get(next++));
             redraw();
             refresh();
-            toast("Ekrana yerleştirildi. \"Ekranı Ayarla\" ile büyütüp kaydırabilirsin");
+            ScreenFit.open(this, l);
         });
     }
 
@@ -2641,6 +2644,7 @@ public class MainActivity extends Activity {
             editor.selected = l;
             redraw();
             refresh();
+            ScreenFit.open(this, l);
         });
     }
 
@@ -2649,6 +2653,7 @@ public class MainActivity extends Activity {
             editor.selected = l;
             redraw();
             refresh();
+            ScreenFit.open(this, l);
         });
     }
 

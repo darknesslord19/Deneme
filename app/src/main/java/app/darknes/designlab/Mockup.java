@@ -96,11 +96,26 @@ final class Mockup {
         return b;
     }
 
+    static Bitmap render(Object[] device, Bitmap shot, int longest, float zoom, float x, float y, float wide, float tall) {
+        stretch[0] = wide;
+        stretch[1] = tall;
+        try {
+            return render(device, shot, longest, zoom, x, y);
+        } finally {
+            stretch[0] = stretch[1] = 1;
+        }
+    }
+
+    /** Sideways and upward stretch for the picture being drawn (only on the screen thread). */
+    static final float[] stretch = {1, 1};
+
     /** Where the screenshot lands in a screen; also keeps the offsets (shares of the screen) in range. */
     static RectF place(RectF r, Bitmap shot, float zoom, float[] offset) {
         float k = Math.max(r.width() / shot.getWidth(), r.height() / shot.getHeight()) * zoom;
-        float w = shot.getWidth() * k, h = shot.getHeight() * k;
+        float w = shot.getWidth() * k * stretch[0], h = shot.getHeight() * k * stretch[1];
         float mx = Math.abs(w - r.width()) / 2 / r.width(), my = Math.abs(h - r.height()) / 2 / r.height();
+        mx = Math.max(.5f, mx);                  // the picture can be moved freely, also when it just fits
+        my = Math.max(.5f, my);
         offset[0] = Math.max(-mx, Math.min(mx, offset[0]));
         offset[1] = Math.max(-my, Math.min(my, offset[1]));
         float cx = r.centerX() + offset[0] * r.width(), cy = r.centerY() + offset[1] * r.height();

@@ -10,7 +10,7 @@ final class ScreenFit {
         Screen s = new Screen(a, "zoom", "Ekranı Ayarla");
         Object[] device = Mockup.find(l.device);
         float dw = (int) device[3], dh = (int) device[4];
-        float[] zoom = {l.screenZoom}, at = {l.screenX, l.screenY};
+        float[] zoom = {l.screenZoom}, at = {l.screenX, l.screenY}, size = {l.screenWide, l.screenTall};
         Runnable[] controls = new Runnable[1];
         View view = new View(a) {
             private final RectF glass = new RectF();
@@ -20,7 +20,10 @@ final class ScreenFit {
                 scale = Math.min(getWidth() / dw, getHeight() / dh) * .92f;
                 c.translate((getWidth() - dw * scale) / 2, (getHeight() - dh * scale) / 2);
                 c.scale(scale, scale);
+                Mockup.stretch[0] = size[0];
+                Mockup.stretch[1] = size[1];
                 Mockup.draw(c, device, l.screen, zoom[0], at[0], at[1], glass);
+                Mockup.stretch[0] = Mockup.stretch[1] = 1;
             }
 
             @Override public boolean onTouchEvent(MotionEvent e) {
@@ -54,23 +57,28 @@ final class ScreenFit {
             s.controls.removeAllViews();
             s.controls.addView(s.text("Resmi parmağınla sürükle, iki parmakla büyütüp küçült.", 12));
             s.slider("Yakınlık (%)", 30, 400, Math.round(zoom[0] * 100), v -> { zoom[0] = v / 100f; view.invalidate(); });
-            s.chips(new String[]{"Ekranı doldur", "Tamamını sığdır", "Üste hizala", "Ortala"}, i -> {
+            s.slider("Genişlik (%)", 40, 250, Math.round(size[0] * 100), v -> { size[0] = v / 100f; view.invalidate(); });
+            s.slider("Yükseklik (%)", 40, 250, Math.round(size[1] * 100), v -> { size[1] = v / 100f; view.invalidate(); });
+            s.chips(new String[]{"Tam oturt", "Ekranı doldur", "Tamamını sığdır", "Üste hizala"}, i -> {
                 RectF glass = new RectF();
                 Mockup.draw(new Canvas(), device, null, 1, 0, 0, glass);
-                float cover = Math.max(glass.width() / l.screen.getWidth(), glass.height() / l.screen.getHeight());
-                float contain = Math.min(glass.width() / l.screen.getWidth(), glass.height() / l.screen.getHeight());
-                if (i == 0) { zoom[0] = 1; at[0] = at[1] = 0; }
-                else if (i == 1) { zoom[0] = Math.max(.3f, contain / cover); at[0] = at[1] = 0; }
-                else if (i == 2) { at[1] = 100; Mockup.place(glass, l.screen, zoom[0], at); }
-                else at[0] = at[1] = 0;
+                float wide = glass.width() / l.screen.getWidth(), tall = glass.height() / l.screen.getHeight();
+                float cover = Math.max(wide, tall), contain = Math.min(wide, tall);
+                zoom[0] = i == 2 ? contain / cover : 1;
+                size[0] = i == 0 ? wide / cover : 1;              // stretched so the whole picture is the screen
+                size[1] = i == 0 ? tall / cover : 1;
+                at[0] = at[1] = 0;
+                if (i == 3) at[1] = Math.max(0, (l.screen.getHeight() * cover - glass.height()) / 2 / glass.height());
                 view.invalidate();
                 controls[0].run();
             });
         };
         controls[0].run();
         s.done = () -> {
-            Bitmap out = Mockup.render(device, l.screen, 1400, zoom[0], at[0], at[1]);
+            Bitmap out = Mockup.render(device, l.screen, 1400, zoom[0], at[0], at[1], size[0], size[1]);
             a.setScreen(l, out, zoom[0], at[0], at[1]);
+            l.screenWide = size[0];                          // after the undo point taken by setScreen
+            l.screenTall = size[1];
         };
         s.show();
     }

@@ -10,6 +10,7 @@ final class Layer {
     String device = "";                 // a device frame from Mockup, with its own screen picture
     Bitmap screen;
     float screenZoom = 1, screenX = 0, screenY = 0;   // offset as a share of the screen
+    float screenWide = 1, screenTall = 1;             // stretch of the picture, sideways and upwards
     Bitmap image;                       // null for a shape
     float cx = 540, cy = 540, w = 500, h = 500, angle = 0;
     int radius = 0, opacity = 100;
@@ -61,7 +62,7 @@ final class Layer {
 
     Layer copy() {
         Layer l = new Layer();
-        l.shape = shape; l.device = device; l.screen = screen; l.screenZoom = screenZoom; l.screenX = screenX; l.screenY = screenY; l.image = image; l.cx = cx; l.cy = cy; l.w = w; l.h = h; l.angle = angle;
+        l.shape = shape; l.device = device; l.screen = screen; l.screenZoom = screenZoom; l.screenX = screenX; l.screenY = screenY; l.screenWide = screenWide; l.screenTall = screenTall; l.image = image; l.cx = cx; l.cy = cy; l.w = w; l.h = h; l.angle = angle;
         l.spans = spans; l.wave = wave; l.tilt = tilt; l.innerOn = innerOn; l.innerColor = innerColor; l.innerBlur = innerBlur;
         l.innerX = innerX; l.innerY = innerY; l.innerAlpha = innerAlpha; l.stroke2Width = stroke2Width; l.stroke3Width = stroke3Width;
         l.stroke2 = stroke2.clone(); l.stroke3 = stroke3.clone();
