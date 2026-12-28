@@ -453,6 +453,7 @@ public class MainActivity extends Activity {
             tool("image", "Import", this::pick);
             tool("sticker", "Stickers", () -> Stickers.panel(this));
             tool("face", "Karakterler", () -> Characters.open(this));
+            tool("shapes", "İkon stüdyosu", () -> IconStudio.open(this));
             tool("draw", "Draw", () -> DrawScreen.open(this));
             tool("magic", "Efekt Fırçası", () -> EffectBrush.open(this));
             tool("bezier", "Pen", () -> MoreTools.bezier(this));
@@ -2213,8 +2214,8 @@ public class MainActivity extends Activity {
         card.setBackground(round(BAR, 24));
         card.setPadding(dp(8), dp(10), dp(8), dp(10));
         android.widget.PopupWindow popup = new android.widget.PopupWindow(card, dp(230), -2, true);
-        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji", "Yazı belgesi", "Davetiye", "Kartvizit", "Yazdır", "Araçlar", "Kağıt seç", "Karakterler"};
-        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile", "text", "sticker", "canvases", "export", "sliders", "resize", "face"};
+        String[] names = {"Metin", "Bugünün tarihi", "Çıkartma", "Şekiller", "Galeriden", "Emoji", "Yazı belgesi", "Davetiye", "Kartvizit", "Yazdır", "Araçlar", "Kağıt seç", "Karakterler", "İkon stüdyosu"};
+        String[] icons = {"text", "calendar", "sticker", "shapes", "image", "smile", "text", "sticker", "canvases", "export", "sliders", "resize", "face", "shapes"};
         for (int i = 0; i < names.length; i++) {
             final int k = i;
             LinearLayout line = row();
@@ -2244,7 +2245,8 @@ public class MainActivity extends Activity {
                 else if (k == 9) PrintScreen.open(this, page);
                 else if (k == 10) ProTools.open(this);
                 else if (k == 11) PaperScreen.open(this);
-                else Characters.open(this);
+                else if (k == 12) Characters.open(this);
+                else IconStudio.open(this);
             });
             card.addView(line, -1, -2);
         }
