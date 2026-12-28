@@ -26,6 +26,20 @@ internal object TurkishStreamRanker {
         "\\b(?:turkce|turkish|tur)\\b|\\bdublaj(?:li)?\\b|\\btr[ ._-]*(?:dub(?:bed)?|audio|ses)\\b|\\bses ?: ?tr\\b|🇹🇷"
     )
 
+    /**
+     * Turkish film and series sites. Their links rarely name a language, yet carry a Turkish dub or
+     * subtitles, so they count at least as subtitled and are not passed over for a foreign source.
+     */
+    private val turkishSitePattern = Regex(
+        "dizi|hdfilm|filmizle|filmmodu|filmmakinesi|filmizyon|jetfilm|kultfilm|sinema|sinewix|sinefy|" +
+            "selcukflix|webteizle|rectv|inatbox|animecix|cizgimax"
+    )
+
+    private fun rankSite(stream: Stream): Int {
+        val source = listOfNotNull(stream.addonName, stream.name).joinToString(" ").lowercase(Locale.ROOT)
+        return if (turkishSitePattern.containsMatchIn(source)) SUBTITLE else OTHER
+    }
+
     /** The best of what the labels claim, the listed subtitles and the probed playlist show. */
     fun rank(stream: Stream): Int = maxOf(
         rankText(
@@ -37,7 +51,8 @@ internal object TurkishStreamRanker {
             ).joinToString(" \n ")
         ),
         if (stream.subtitles.any { it.lang.lowercase(Locale.ROOT) in TURKISH_CODES }) SUBTITLE else OTHER,
-        TurkishHlsProbe.rankOf(stream.getStreamUrl())
+        TurkishHlsProbe.rankOf(stream.getStreamUrl()),
+        rankSite(stream)
     )
 
     fun rankText(text: String): Int {

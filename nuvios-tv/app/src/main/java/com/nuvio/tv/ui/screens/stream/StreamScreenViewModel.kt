@@ -78,7 +78,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val TAG = "StreamScreenViewModel"
-private const val ANY_LANGUAGE_AFTER_MS = 6_000L
+private const val ANY_LANGUAGE_AFTER_MS = 20_000L
 private const val SEARCH_OVERLAY_LIMIT_MS = 30_000L
 private const val DIRECT_AUTOPLAY_HARD_TIMEOUT_MS = 60_000L
 private const val STREAM_FILTER_PAGE_SIZE = 100
