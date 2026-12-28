@@ -423,7 +423,7 @@ public class MainActivity extends Activity {
             tool("quote", "Quotes", this::quotes);
             tool("text", "Yazı düzenleri", () -> Social.lettering(this));
             tool("read", "Read Text", () -> readText(Render.bitmap(page, 1600)));
-            tool("table", "Table", () -> MoreTools.table(this));
+            tool("table", "Table", () -> ToolStudio.table(this));
             tool("qr", "QR", () -> QrScreen.open(this));
         } else if (tab.equals("magic")) {
             tool("palette", "Palette", () -> PaletteScreen.open(this, Render.bitmap(page, 400)));
@@ -438,6 +438,7 @@ public class MainActivity extends Activity {
             tool("play", "Animasyon", () -> AnimScreen.open(this));
             tool("play", "GIF Studio", () -> MotionScreen.open(this));
             tool("magic", "AI Design", () -> AiScreen.open(this));
+            tool("magic", "AI Prompt", () -> ToolStudio.prompt(this));
         } else if (tab.equals("image")) {
             tool("image", "Görseller", () -> Pack.backgrounds(this));
             tool("palette", "Color", this::colourGround);
@@ -495,7 +496,7 @@ public class MainActivity extends Activity {
         tool("palette", "Renk", () -> colourPanel(l));
         tool("canvases", "Çoğalt", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
         tool("multi", "Daha fazla seç", () -> startMulti(l));
-        tool("magic", "AI Prompt", () -> AiScreen.open(this));
+        tool("magic", "AI Prompt", () -> ToolStudio.prompt(this));
         tool("front", "Öne getir", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
         tool("back", "Arkaya gönder", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(floor(page), l); redraw(); });
         tool("position", "Konum", () -> stepPanel(l));
@@ -2746,6 +2747,9 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton("İptal", null).show();
     }
+
+    /** The open canvas becomes this design (one undo step). */
+    void replaceLook(Page look) { putLook(look); }
 
     private void putLook(Page look) {
         page.snapshot();

@@ -310,38 +310,4 @@ final class MoreTools {
         return path;
     }
 
-    static void table(MainActivity a) {
-        LinearLayout v = new LinearLayout(a);
-        v.setOrientation(LinearLayout.VERTICAL);
-        EditText cells = new EditText(a);
-        cells.setHint(T.t("One row per line, cells separated by ;"));
-        cells.setText("Ürün;Fiyat\nKahve;40\nÇay;25");
-        v.addView(cells);
-        new Ask(a).setTitle("Tablo").setView(Ui.form(v))
-                .setPositiveButton("Ekle", (d, i) -> {
-                    String[] rows = cells.getText().toString().split("\n");
-                    int cols = 1;
-                    for (String r : rows) cols = Math.max(cols, r.split(";", -1).length);
-                    int cw = 260, ch = 80;
-                    Bitmap b = Bitmap.createBitmap(Math.min(2000, cols * cw), Math.min(2000, rows.length * ch), Bitmap.Config.ARGB_8888);
-                    Canvas c = new Canvas(b);
-                    c.drawColor(Color.WHITE);
-                    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    p.setTextSize(36);
-                    for (int y = 0; y < rows.length; y++) {
-                        String[] r = rows[y].split(";", -1);
-                        p.setStyle(Paint.Style.FILL);
-                        if (y == 0) { p.setColor(MainActivity.LIGHT); c.drawRect(0, 0, b.getWidth(), ch, p); }
-                        p.setColor(MainActivity.INK);
-                        for (int x = 0; x < r.length; x++) c.drawText(r[x], x * cw + 16, y * ch + 52, p);
-                    }
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(3);
-                    p.setColor(MainActivity.GREEN);
-                    for (int x = 0; x <= cols; x++) c.drawLine(x * cw, 0, x * cw, b.getHeight(), p);
-                    for (int y = 0; y <= rows.length; y++) c.drawLine(0, y * ch, b.getWidth(), y * ch, p);
-                    a.addImage(b, 800);
-                })
-                .setNegativeButton("İptal", null).show();
-    }
 }
