@@ -1,0 +1,4 @@
+- Film açılırken Türkçe dublaj, yoksa Türkçe altyazılı kaynak otomatik seçilir
+- Kaynaklar yavaş gelirse kaynak ekranına hemen düşülmez
+- Fragman kaynakları otomatik seçilmez
+- Telefonda ilerleme çubuğuyla sarma
