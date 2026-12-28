@@ -1,1 +1,1 @@
-Açılış ekranında arka resim geri geliyor, kaynak bekleme süresi kısaldı.
+Açılış ve hata ekranında denenen kaynağın adı yazar.

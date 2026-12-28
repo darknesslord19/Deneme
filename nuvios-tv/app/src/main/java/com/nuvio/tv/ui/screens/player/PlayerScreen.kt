@@ -1351,7 +1351,10 @@ fun PlayerScreen(
             message = if (uiState.isEpisodeAutoPlaySearching) {
                 stringResource(R.string.stream_finding_source).takeIf { uiState.showPlayerLoadingStatus }
             } else {
-                uiState.loadingMessage.takeIf { uiState.showPlayerLoadingStatus || uiState.isTorrentStream }
+                listOfNotNull(
+                    uiState.loadingMessage.takeIf { uiState.showPlayerLoadingStatus || uiState.isTorrentStream },
+                    denenenKaynak(uiState.currentStreamAddonName, uiState.currentStreamName, uiState.currentStreamUrl)
+                ).joinToString("\n").takeIf { it.isNotBlank() }
             },
             progress = uiState.loadingProgress.takeUnless { uiState.isEpisodeAutoPlaySearching },
             modifier = Modifier
@@ -1454,7 +1457,10 @@ fun PlayerScreen(
         // Error state
         if (uiState.error != null) {
             ErrorOverlay(
-                message = uiState.error!!,
+                message = listOfNotNull(
+                    uiState.error,
+                    denenenKaynak(uiState.currentStreamAddonName, uiState.currentStreamName, uiState.currentStreamUrl)
+                ).joinToString("\n"),
                 showPlayWithoutAudioAction = uiState.canPlayWithoutAudio,
                 onPlayWithoutAudio = { viewModel.onEvent(PlayerEvent.OnPlayWithoutAudio) },
                 showSwitchToMpvAction = uiState.showSwitchToMpvErrorAction &&
@@ -4976,4 +4982,14 @@ private fun PlayerBufferingIndicator(
             LoadingIndicator()
         }
     }
+}
+
+/** Açılmayan kaynağı ekran görüntüsünden tanımak için: eklenti, kaynak adı ve sunucu. */
+private fun denenenKaynak(eklenti: String?, ad: String?, url: String?): String? {
+    val sunucu = url?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }
+    return listOfNotNull(eklenti, ad?.replace('\n', ' ')?.take(60), sunucu)
+        .filter { it.isNotBlank() }
+        .distinct()
+        .joinToString(" · ")
+        .takeIf { it.isNotBlank() }
 }
