@@ -135,7 +135,7 @@ object StreamAutoPlaySelector {
     ): Stream? {
         // Trailers are dropped before anything else, so no matching rule can pick one.
         @Suppress("NAME_SHADOWING")
-        val streams = streams.filterNot(::isTrailerStream)
+        val streams = streams.filterNot { isTrailerStream(it) || EmbedPageSource.isWebPage(it.getStreamUrl()) }
         if (streams.isEmpty()) return null
 
         val effectiveSource = if (!AppFeaturePolicy.pluginsEnabled && source == StreamAutoPlaySource.ENABLED_PLUGINS_ONLY) {

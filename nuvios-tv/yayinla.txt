@@ -1,1 +1,1 @@
-Açılış ve hata ekranında denenen kaynağın adı yazar.
+Video yerine web sayfası veren kaynaklar atlanıyor; filmler daha hızlı açılır.
