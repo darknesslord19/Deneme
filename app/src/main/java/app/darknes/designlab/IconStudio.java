@@ -34,6 +34,12 @@ final class IconStudio {
         set.setTextZoom(100);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            // if the page's own process dies (low memory), close the studio instead of taking the app with it
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail gone) {
+                dialog.dismiss();
+                a.toast("İkon stüdyosu kapandı, tekrar açabilirsin");
+                return true;
+            }
         });
         web.addJavascriptInterface(this, "App");
         web.setFitsSystemWindows(true);

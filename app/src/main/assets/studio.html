@@ -609,24 +609,30 @@ const S=Object.assign({src:0,q:'',more:60,icon:0,tab:0,role:'b',round:54,size:10
 let own=null;
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const tone=(h,k,a=1)=>'rgba('+hex(h).map(v=>Math.round(k>0?v+(255-v)*k:v*(1+k))).join(',')+','+a+')';
-const N=720,SIDE=428,OFF=146,U=SIDE/100,LIGHT={tl:[-.55,-.83],t:[0,-1],tr:[.55,-.83]};
-const pool=[];const cv=i=>{if(!pool[i]){pool[i]=document.createElement('canvas');pool[i].width=pool[i].height=N}const g=pool[i].getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.shadowColor='transparent';g.clearRect(0,0,N,N);return g};
-const face=document.createElement('canvas');face.width=face.height=N;
+const LIGHT={tl:[-.55,-.83],t:[0,-1],tr:[.55,-.83]};
+/* everything is drawn at the size it is shown: K scales the pixel distances from the 720 design size */
+let N=720,K=1,SIDE=428,U=SIDE/100;
+const size=n=>{N=n;K=n/720;SIDE=428*K;U=SIDE/100};
+/* kept in memory, not on the graphics chip, so a long drawing never holds up the app's screen */
+const soft={willReadFrequently:true};
+const pool=[];const cv=i=>{if(!pool[i])pool[i]=document.createElement('canvas');if(pool[i].width!==N)pool[i].width=pool[i].height=N;const g=pool[i].getContext('2d',soft);g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;g.shadowColor='transparent';g.clearRect(0,0,N,N);return g};
+const face=document.createElement('canvas');face.width=face.height=720;
 /* draws one of our icons, 32 units wide, in the middle */
 const glyph=(pick,size=32)=>g=>{const box=pick.box,k=size*(box===24?1:1.12)/box,tmp=document.createElement('canvas');tmp.width=tmp.height=512;const c=tmp.getContext('2d'),z=512/box;c.scale(z,z);c.lineCap=c.lineJoin='round';
 for(const [d,w,erase,odd] of pick.parts){const path=new Path2D(d);c.globalCompositeOperation=erase?'destination-out':'source-over';c.fillStyle=c.strokeStyle='#fff';if(w){c.lineWidth=w;c.stroke(path)}else c.fill(path,odd?'evenodd':'nonzero')}
 g.drawImage(tmp,50-box*k/2,50-box*k/2,box*k,box*k)};
 const solid=v=>Array.isArray(v)?v[0]:v;
 /* a flat colour with the light falling across it, or one of the catalogue's gradients with the same light */
-function skin(v,span,a,b){const c=face.getContext('2d');if(!Array.isArray(v)){const q=c.createLinearGradient(N/2+LX[0]*SIDE*.62,N/2+LX[1]*SIDE*.62,N/2-LX[0]*SIDE*.62,N/2-LX[1]*SIDE*.62);q.addColorStop(0,tone(v,a));q.addColorStop(1,tone(v,b));return{base:q}}
+function skin(v,span,a,b){const c=face.getContext('2d',soft);if(!Array.isArray(v)){const q=c.createLinearGradient(N/2+LX[0]*SIDE*.62,N/2+LX[1]*SIDE*.62,N/2-LX[0]*SIDE*.62,N/2-LX[1]*SIDE*.62);q.addColorStop(0,tone(v,a));q.addColorStop(1,tone(v,b));return{base:q}}
 const sh=c.createLinearGradient(N/2+LX[0]*span/2,N/2+LX[1]*span/2,N/2-LX[0]*span/2,N/2-LX[1]*span/2),f=k=>k>0?'rgba(255,255,255,'+k+')':'rgba(0,0,0,'+(-k)+')';sh.addColorStop(0,f(a));sh.addColorStop(1,f(b));
 c.save();c.translate((N-span)/2,(N-span)/2);const m=window.paint(c,v,span,span,span/2,span/2,45);c.restore();return{base:m,shade:sh,span}}
 let LX=[0,-1];
 /* fills the whole of a canvas with a skin, keeping what is already its shape */
 function dress(g,k,mode){g.globalCompositeOperation=mode;g.save();if(k.span){g.translate((N-k.span)/2,(N-k.span)/2);g.fillStyle=k.base;g.fillRect(-(N-k.span)/2,-(N-k.span)/2,N,N);g.restore();g.globalCompositeOperation='source-atop';g.fillStyle=k.shade;g.fillRect(0,0,N,N)}else{g.fillStyle=k.base;g.fillRect(0,0,N,N);g.restore()}}
 function render(out,n,icon,st){
-LX=LIGHT[st.light];const span={s:170,a:SIDE,b:SIDE,m:SIDE};
-const L=LIGHT[st.light],D=(3+st.depth*.17),sh=st.shadow/100,gl=st.gloss/100,f=face.getContext('2d');f.clearRect(0,0,N,N);
+size(n);if(face.width!==N)face.width=face.height=N;
+LX=LIGHT[st.light];const span={s:170*K,a:SIDE,b:SIDE,m:SIDE};
+const L=LIGHT[st.light],D=(3+st.depth*.17)*K,sh=st.shadow/100,gl=st.gloss/100,f=face.getContext('2d',soft);f.clearRect(0,0,N,N);
 const grad=(g,a,b,r=SIDE*.62)=>{const q=g.createLinearGradient(N/2+L[0]*r,N/2+L[1]*r,N/2-L[0]*r,N/2-L[1]*r);q.addColorStop(0,a);q.addColorStop(1,b);return q};
 if(st.plate){const g=cv(6);dress(g,skin(st.bg,N,.07,-.1),'source-over');f.drawImage(g.canvas,0,0)}
 const bodyShape=rr(0,0,100,100,st.round/2);
@@ -641,15 +647,15 @@ function raised(m,color,o,sp=SIDE){const d=D*(o.low?.45:(o.h||1)),g0=o.g||[.08,-
 cast(f,m,-L[0]*d*1.7,-L[1]*d*1.7,d*3.2,'rgba(0,0,0,'+(.62*sh)+')');cast(f,m,-L[0]*d*.3,-L[1]*d*.3,d*.55,'rgba(0,0,0,'+(.65*sh)+')');
 if(o.across&&!Array.isArray(color)){const fill=f.createLinearGradient(N*.35,0,N*.68,0);fill.addColorStop(0,tone(color,.4));fill.addColorStop(.5,color);fill.addColorStop(1,tone(color,-.38));f.drawImage(paint(m,fill),0,0)}
 else{const g=cv(3);g.drawImage(m,0,0);const k=skin(color,sp,g0[0],g0[1]);if(k.span){const h=cv(6);dress(h,k,'source-over');g.globalCompositeOperation='source-in';g.drawImage(h.canvas,0,0)}else dress(g,k,'source-in');f.drawImage(g.canvas,0,0)}
-f.drawImage(sliver(m,L[0]*2.2,L[1]*2.2,grad(f,'rgba(0,0,0,.05)','rgba(0,0,0,.55)')),0,0);
-f.drawImage(sliver(m,-L[0]*5,-L[1]*5,'rgba(255,255,255,'+(.09*gl)+')',5),0,0);
-f.drawImage(sliver(m,-L[0]*1.7,-L[1]*1.7,grad(f,'rgba(255,255,255,'+(.78*gl)+')','rgba(255,255,255,'+(.06*gl)+')')),0,0)}
-function cut(m,color,o,sp=SIDE){const g0=o.g||[-.14,.03],d=o.thin?2:D;
+f.drawImage(sliver(m,L[0]*2.2*K,L[1]*2.2*K,grad(f,'rgba(0,0,0,.05)','rgba(0,0,0,.55)')),0,0);
+f.drawImage(sliver(m,-L[0]*5*K,-L[1]*5*K,'rgba(255,255,255,'+(.09*gl)+')',5*K),0,0);
+f.drawImage(sliver(m,-L[0]*1.7*K,-L[1]*1.7*K,grad(f,'rgba(255,255,255,'+(.78*gl)+')','rgba(255,255,255,'+(.06*gl)+')')),0,0)}
+function cut(m,color,o,sp=SIDE){const g0=o.g||[-.14,.03],d=o.thin?2*K:D;
 const inv=cv(2);inv.fillRect(0,0,N,N);inv.globalCompositeOperation='destination-out';inv.drawImage(m,0,0);
 const g=cv(5);dress(g,skin(color,sp,g0[0],g0[1]),'source-over');
 cast(g,inv.canvas,-L[0]*d*1.1,-L[1]*d*1.1,d*1.8,'rgba(0,0,0,'+(.9*sh)+')');g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);f.drawImage(g.canvas,0,0);
-f.drawImage(sliver(m,-L[0]*2.6,-L[1]*2.6,'rgba(0,0,0,.78)'),0,0);
-f.drawImage(sliver(m,L[0]*1.8,L[1]*1.8,grad(f,'rgba(255,255,255,'+(.04*gl)+')','rgba(255,255,255,'+(.72*gl)+')')),0,0)}
+f.drawImage(sliver(m,-L[0]*2.6*K,-L[1]*2.6*K,'rgba(0,0,0,.78)'),0,0);
+f.drawImage(sliver(m,L[0]*1.8*K,L[1]*1.8*K,grad(f,'rgba(255,255,255,'+(.04*gl)+')','rgba(255,255,255,'+(.72*gl)+')')),0,0)}
 /* the plate with the icon body */
 raised(body,st.b,{h:1.5,g:[.09,-.14]});
 const list=icon==='own'||typeof icon==='object'?[...seat(),{t:'own'}]:ICONS[icon][2];
@@ -658,19 +664,23 @@ for(const p of list){
   const c=m.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';c.drawImage(body,0,0);(st.mode>0?raised:cut)(m,st.s,{},span.s);continue}
  const seated=list[2]&&list[2].c==='f',m=mask(1,p.m,seated?list.indexOf(p)>2:!p.clipBody&&!p.still);
  if(p.clipBody||p.t==='flat'){const c=m.getContext('2d');c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='destination-in';c.drawImage(body,0,0)}
- const color=p.c==='f'?(st.see?st.bg:Array.isArray(st.b)?[tone0(st.b[0],-.12),tone0(st.b[1],-.12),st.b[2]]:tone0(st.b,-.12)):st[p.c],sp=seated&&list.indexOf(p)>2?span.s*st.size/100:p.c==='f'?230:SIDE;
- if(p.t==='flat'){f.save();f.globalAlpha=p.al??1;if(p.edge)cast(f,m,0,0,2,'rgba(0,0,0,.9)');const g0=p.g||[0,0];
-  if(p.blur)cast(f,m,0,0,p.blur*2,tone(solid(color),g0[0]));else if(Array.isArray(color)){const h=cv(6);dress(h,skin(color,sp,g0[0],g0[1]),'source-over');const g=cv(3);g.drawImage(m,0,0);g.globalCompositeOperation='source-in';g.drawImage(h.canvas,0,0);f.drawImage(g.canvas,0,0)}else f.drawImage(paint(m,grad(f,tone(color,g0[0]),tone(color,g0[1]))),0,0);f.restore();continue}
+ const color=p.c==='f'?(st.see?st.bg:Array.isArray(st.b)?[tone0(st.b[0],-.12),tone0(st.b[1],-.12),st.b[2]]:tone0(st.b,-.12)):st[p.c],sp=seated&&list.indexOf(p)>2?span.s*st.size/100:p.c==='f'?230*K:SIDE;
+ if(p.t==='flat'){f.save();f.globalAlpha=p.al??1;if(p.edge)cast(f,m,0,0,2*K,'rgba(0,0,0,.9)');const g0=p.g||[0,0];
+  if(p.blur)cast(f,m,0,0,p.blur*2*K,tone(solid(color),g0[0]));else if(Array.isArray(color)){const h=cv(6);dress(h,skin(color,sp,g0[0],g0[1]),'source-over');const g=cv(3);g.drawImage(m,0,0);g.globalCompositeOperation='source-in';g.drawImage(h.canvas,0,0);f.drawImage(g.canvas,0,0)}else f.drawImage(paint(m,grad(f,tone(color,g0[0]),tone(color,g0[1]))),0,0);f.restore();continue}
  let dn=p.t==='down';if(p.flip&&!p.fix&&st.mode<0)dn=p.t!=='down';
  (dn?cut:raised)(m,color,p,sp)}
 if(out.width!==n){out.width=out.height=n}const c=out.getContext('2d');c.clearRect(0,0,n,n);c.imageSmoothingQuality='high';c.drawImage(face,0,0,n,n)}
 const tone0=(h,k)=>'#'+hex(h).map(v=>Math.round(k>0?v+(255-v)*k:v*(1+k)).toString(16).padStart(2,'0')).join('');
 /* ---- screen ---- */
 const can=$('ikc');let timer=0;
-function draw(){cancelAnimationFrame(timer);timer=requestAnimationFrame(()=>render(can,720,S.icon,S));
+let rest=0;
+function draw(){cancelAnimationFrame(timer);clearTimeout(rest);timer=requestAnimationFrame(()=>render(can,360,S.icon,S));rest=setTimeout(()=>render(can,720,S.icon,S),260);
 $('ikSub').textContent=(S.icon==='own'?'Kendi ikonum':typeof S.icon==='object'?S.icon.name:ICONS[S.icon][0])+' · '+(S.mode>0?'kabartma':'oyma')}
 const SW=['#1d1d1e','#34312e','#5a252e','#c0392b','#e8843c','#e2b04a','#d8b98a','#bcc955','#426346','#1f7a6d','#2b6cb0','#222e48','#6b4fa8','#c35b8b','#ece5d8','#f4f6f9'];
 const thumbs={};
+let jobs=[],busy=0;
+function later(f){jobs.push(f);if(!busy)busy=setTimeout(next,16)}
+function next(){const f=jobs.shift();if(f)f();busy=jobs.length?setTimeout(next,16):0}
 function thumb(i){if(!thumbs[i]){const c=mk('canvas');c.width=c.height=150;render(c,150,i,Object.assign({},STYLES[0][1],{round:54,size:100,x:0,y:0,rot:0,plate:true,see:0}));thumbs[i]=c.toDataURL()}return thumbs[i]}
 function chip(row,text,on,fn){const b=mk('button','i-chip'+(on?' on':''),text);b.onclick=fn;row.appendChild(b)}
 function slider(body,label,key,min,max,unit=''){const card=mk('div','i-sl'),h=mk('div','i-sh'),v=mk('button','i-val'),row=mk('div','i-sr'),r=mk('input'),less=mk('button','i-step','−'),more=mk('button','i-step','+'),start=S[key];
@@ -680,7 +690,7 @@ const set=x=>{S[key]=Math.max(min,Math.min(max,Math.round(x)));show();draw()};
 r.oninput=()=>set(+r.value);less.onclick=()=>set(S[key]-1);more.onclick=()=>set(S[key]+1);v.title='Başa al';v.onclick=()=>set(BASE[key]??start);
 h.append(mk('span',0,label),v);row.append(less,r,more);card.append(h,row);body.appendChild(card);show()}
 const BASE={size:100,x:0,y:0,rot:0,depth:55,round:54};
-function panel(){const body=$('ikBody'),top=body.scrollTop;body.textContent='';
+function panel(){const body=$('ikBody'),top=body.scrollTop;body.textContent='';jobs=[];
 if(S.tab==0){const seg=mk('div','i-seg');['Hazır','Bizim ikonlar','Kütüphane'].forEach((t,i)=>{const b=mk('button',S.src==i?'on':'',t);b.onclick=()=>{S.src=i;S.q='';S.more=60;panel();$('ikBody').scrollTop=0};seg.appendChild(b)});body.appendChild(seg);
 if(S.src){if(S.src==2){const q=mk('input','i-q');q.type='search';q.placeholder=LIB.length+' ikonda ara (İngilizce: home, star, car)';q.value=S.q;q.setAttribute('aria-label','İkon ara');q.oninput=()=>{S.q=q.value.trim().toLowerCase();S.more=60;fill()};body.appendChild(q)}
 const g=mk('div','i-many'),more=mk('button','i-more','Daha fazla göster');body.append(g,more);
@@ -689,10 +699,10 @@ const b=mk('button',S.icon.name===pick.name&&S.icon.box===pick.box?'on':''),c=mk
 for(const [d,w,erase,odd] of pick.parts){const path=new Path2D(d);t.globalCompositeOperation=erase?'destination-out':'source-over';t.fillStyle=t.strokeStyle='#eef0e2';if(w){t.lineWidth=w;t.stroke(path)}else t.fill(path,odd?'evenodd':'nonzero')}
 b.appendChild(c);b.onclick=()=>{S.icon=pick;S.x=S.y=S.rot=0;S.size=100;[...g.children].forEach(e=>e.classList.toggle('on',e==b));draw()};g.appendChild(b)});more.style.display=all.length>S.more?'':'none'};
 more.onclick=()=>{S.more+=60;fill()};fill();body.scrollTop=top;return}
-const g=mk('div','i-grid');ICONS.forEach((x,i)=>{const b=mk('button','i-cell'+(S.icon===i?' on':'')),im=mk('img');im.src=thumb(i);im.alt='';b.append(im,mk('span',0,x[0]));b.onclick=()=>{S.icon=i;panel();draw()};g.appendChild(b)});
+const g=mk('div','i-grid');ICONS.forEach((x,i)=>{const b=mk('button','i-cell'+(S.icon===i?' on':'')),im=mk('img');im.alt='';if(thumbs[i])im.src=thumbs[i];else later(()=>im.src=thumb(i));b.append(im,mk('span',0,x[0]));b.onclick=()=>{S.icon=i;panel();draw()};g.appendChild(b)});
 const add=mk('button','i-cell add');add.append(mk('i',0,'+'),mk('span',0,'Kendi ikonum'));add.onclick=()=>App.pick();
 g.appendChild(add);body.appendChild(g)}
-if(S.tab==1){const g=mk('div','i-grid');STYLES.forEach(([name,v],i)=>{const b=mk('button','i-cell'),c=mk('canvas');c.width=c.height=150;render(c,150,S.icon,Object.assign({},S,{see:0},v,{plate:true}));if(Object.keys(v).every(k=>v[k]===S[k]))b.classList.add('on');b.append(c,mk('span',0,name));b.onclick=()=>{Object.assign(S,{see:0},v);panel();draw()};g.appendChild(b)});body.appendChild(g)}
+if(S.tab==1){const g=mk('div','i-grid');STYLES.forEach(([name,v],i)=>{const b=mk('button','i-cell'),c=mk('canvas');c.width=c.height=150;const look=Object.assign({},S,{see:0},v,{plate:true});later(()=>render(c,150,S.icon,look));if(Object.keys(v).every(k=>v[k]===S[k]))b.classList.add('on');b.append(c,mk('span',0,name));b.onclick=()=>{Object.assign(S,{see:0},v);panel();draw()};g.appendChild(b)});body.appendChild(g)}
 if(S.tab==2){const r=mk('div','i-row');[['bg','Zemin'],['b','Gövde'],['s','Sembol'],['a','Vurgu']].forEach(([k,n])=>chip(r,n,S.role==k,()=>{S.role=k;panel()}));body.appendChild(r);
 const role=S.role;catalog(body,S[role],true,v=>{S[role]=v;draw()});
 const t=mk('div','i-row');chip(t,'Tek renk yap',false,()=>{const c=hex(solid(S.b)),to=f=>'#'+c.map(v=>Math.round(f>0?v+(255-v)*f:v*(1+f)).toString(16).padStart(2,'0')).join('');S.bg=to(.06);S.s=to(.2);S.a=to(.75);S.m=to(-.35);panel();draw()});chip(t,S.plate?'Zemin açık':'Zemin saydam',!S.plate,()=>{S.plate=!S.plate;panel();draw()});body.appendChild(t)}
