@@ -16,7 +16,6 @@ final class EditorView extends View {
     java.util.function.BooleanSupplier bandAllowed = () -> true;
     private final android.graphics.RectF band = new android.graphics.RectF();
     private boolean waiting, banding;
-    private Layer measured;              // the layer last moved: its distances to the edges stay shown
     private SmartGrid.Result found;
     private int handle = 0;             // 0 none, 1 corner, 2 width, 3 height, 4 rotate
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -99,8 +98,10 @@ final class EditorView extends View {
         }
         if (selected == null) return;
         float x = sx(selected.cx), y = sy(selected.cy), w = selected.w * scale / 2 + pad(), h = selected.h * scale / 2 + pad();
-        if (selected == measured) distances(c);
-        if (moving) SmartGrid.result(c, found, left, top, scale, page.w, page.h, d);
+        if (moving) {
+            SmartGrid.result(c, found, left, top, scale, page.w, page.h, d);
+            margins(c);
+        }
         c.save();
         c.rotate(selected.angle, x, y);
         line(0xCCFFFFFF, 1.5f);
@@ -155,7 +156,6 @@ final class EditorView extends View {
                 for (Layer other : new java.util.ArrayList<>(in))
                     if (other.group == l.group) { in.add(l); break; }
         banding = waiting = false;
-        measured = null;
         multi = in.size() > 1 ? in : null;
         selected = in.size() == 1 ? in.get(0) : null;
         onChange.run();
@@ -203,31 +203,47 @@ final class EditorView extends View {
     }
 
     /** Blue lines from the layer to the four edges, each with its length in canvas pixels. */
-    private void distances(Canvas c) {
-        double a = Math.toRadians(selected.angle);
-        float cos = (float) Math.abs(Math.cos(a)), sin = (float) Math.abs(Math.sin(a));
-        float wide = (selected.w * cos + selected.h * sin) / 2, tall = (selected.w * sin + selected.h * cos) / 2;
-        float l = selected.cx - wide, r = selected.cx + wide, t = selected.cy - tall, u = selected.cy + tall;
-        span(c, 0, selected.cy, l, selected.cy, l);
-        span(c, r, selected.cy, page.w, selected.cy, page.w - r);
-        span(c, selected.cx, 0, selected.cx, t, t);
-        span(c, selected.cx, u, selected.cx, page.h, page.h - u);
+    /**
+     * The room left to the canvas edges while a layer is dragged. Each direction is judged alone: equal on both sides
+     * turns it the guide colour with a dashed line through the layer, otherwise it shows in the distance colour.
+     */
+    private void margins(Canvas c) {
+        if (!SmartGrid.on("distances")) return;
+        SmartGrid.Box m = box(selected, selected.cx, selected.cy);
+        float l = m.l(), r = page.w - m.r(), t = m.t(), u = page.h - m.b();
+        boolean across = Math.abs(l - r) < 1, down = Math.abs(t - u) < 1;
+        int centred = SmartGrid.num("guideColor"), off = SmartGrid.num("distanceColor");
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setStrokeWidth(1.2f * d);
+        p.setPathEffect(new DashPathEffect(new float[]{5 * d, 4 * d}, 0));
+        p.setColor(centred);
+        if (across) c.drawLine(sx(m.cx), sy(0), sx(m.cx), sy(page.h), p);     // centred left to right
+        if (down) c.drawLine(sx(0), sy(m.cy), sx(page.w), sy(m.cy), p);       // level top and bottom
+        p.setPathEffect(null);
+        span(c, p, across ? centred : off, 0, m.cy, m.l(), m.cy, l, !down);
+        span(c, p, across ? centred : off, m.r(), m.cy, page.w, m.cy, r, !down);
+        span(c, p, down ? centred : off, m.cx, 0, m.cx, m.t(), t, !across);
+        span(c, p, down ? centred : off, m.cx, m.b(), m.cx, page.h, u, !across);
     }
 
-    private void span(Canvas c, float x1, float y1, float x2, float y2, float length) {
+    /** One distance: a line with end ticks (left out where the dashed line already runs) and its number. */
+    private void span(Canvas c, Paint p, int color, float x1, float y1, float x2, float y2, float length, boolean solid) {
         if (length < 1) return;
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(0xFF2F80F6);
-        p.setStrokeWidth(1.2f * d);
-        c.drawLine(sx(x1), sy(y1), sx(x2), sy(y2), p);
+        float ax = sx(x1), ay = sy(y1), bx = sx(x2), by = sy(y2), tick = 4 * d;
+        boolean flat = y1 == y2;
+        p.setColor(color);
+        if (solid) c.drawLine(ax, ay, bx, by, p);
+        float ex = flat ? 0 : tick, ey = flat ? tick : 0;
+        if (x1 == 0 && flat || y1 == 0 && !flat) c.drawLine(ax - ex, ay - ey, ax + ex, ay + ey, p);
+        else c.drawLine(bx - ex, by - ey, bx + ex, by + ey, p);
         String words = String.valueOf(Math.round(length));
-        p.setTextSize(10.5f * d);
+        float size = SmartGrid.num("textSize") / 10f * d;
+        p.setTextSize(size);
         p.setTextAlign(Paint.Align.CENTER);
-        float mx = (sx(x1) + sx(x2)) / 2, my = (sy(y1) + sy(y2)) / 2, half = p.measureText(words) / 2 + 5 * d;
-        if (Math.hypot(sx(x2) - sx(x1), sy(y2) - sy(y1)) < 20 * d) return;
-        c.drawRoundRect(mx - half, my - 8 * d, mx + half, my + 8 * d, 5 * d, 5 * d, p);
-        p.setColor(Color.WHITE);
-        c.drawText(words, mx, my + 3.8f * d, p);
+        float mx = (ax + bx) / 2, my = (ay + by) / 2, half = p.measureText(words) / 2 + 5 * d;
+        c.drawRoundRect(mx - half, my - size * .8f, mx + half, my + size * .8f, 4 * d, 4 * d, p);
+        p.setColor(color == 0xFFFFFFFF || color == 0xFFFDE943 ? Color.BLACK : Color.WHITE);
+        c.drawText(words, mx, my + size * .36f, p);
     }
 
     private boolean ground(Layer l) { return l.w >= page.w - 1 && l.h >= page.h - 1; }
@@ -265,6 +281,9 @@ final class EditorView extends View {
             if (l != selected && l.visible && (selected.group == 0 || l.group != selected.group)) others.add(box(l, l.cx, l.cy));
         float reach = (1.5f + SmartGrid.num("strength") * .9f) * d / scale;
         found = SmartGrid.snap(box(selected, cx, cy), others, page.w, page.h, reach, grid);
+        // the middle of the canvas always catches, each direction by itself
+        if (Math.abs(found.cx - page.w / 2f) <= reach) found.cx = page.w / 2f;
+        if (Math.abs(found.cy - page.h / 2f) <= reach) found.cy = page.h / 2f;
         selected.cx = found.cx;
         selected.cy = found.cy;
     }
@@ -378,7 +397,6 @@ final class EditorView extends View {
                     selected.angle = Math.abs(angle - nearest) < 4 ? nearest % 360 : angle;
                 } else {
                     moving = true;
-                    measured = selected;
                     float ox = selected.cx, oy = selected.cy;
                     place(startX + (x - downX) / scale, startY + (y - downY) / scale);
                     if (selected.group != 0)

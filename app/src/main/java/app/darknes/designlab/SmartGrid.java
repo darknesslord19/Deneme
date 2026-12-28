@@ -345,7 +345,8 @@ final class SmartGrid {
         ink.setTypeface(Typeface.DEFAULT_BOLD);
         ink.setTextAlign(Paint.Align.CENTER);
         for (float[] g : r.gaps) {
-            boolean equal = g[5] == 1, across = g[1] == g[3];
+            if (g[5] != 1) continue;                 // only equal spacing between layers; edge room is drawn by the editor
+            boolean equal = true, across = g[1] == g[3];
             int color = equal ? num("guideColor") : num("distanceColor");
             Paint paint = stroke(color, 1.2f, 0, d);
             float x1 = left + g[0] * scale, y1 = top + g[1] * scale, x2 = left + g[2] * scale, y2 = top + g[3] * scale, tick = 4 * d;
