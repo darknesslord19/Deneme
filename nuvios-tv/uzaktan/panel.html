@@ -164,6 +164,7 @@ body.secim main{padding-bottom:130px}body.secim #bildirim{bottom:150px}
   <div class="satir" style="margin:0 0 12px">
     <input id="ara" type="search" placeholder="Listede ara">
     <button id="yenile">Yenile</button>
+    <button id="yedek">Yedeği geri yükle</button>
   </div>
   <ul id="liste"></ul>
   </div>
@@ -256,6 +257,12 @@ async function degistir(tur,islem,mesaj){
   await istek(API,{method:"PUT",body:JSON.stringify({message:"Panel: liste güncellendi",branch:DAL,sha,content:btoa(String.fromCharCode(...bayt))})});
   liste=veri; ciz(); bildir(mesaj,"tamam");
 }
+// Yedekteki adresleri açık sekmeye ekler; listede olanlar silinmez.
+$("yedek").onclick=()=>calistir(async()=>{
+  const d=await istek(API.replace("eklentiler.json","yedek.json")+"?ref="+DAL);
+  const y=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g,"")),c=>c.charCodeAt(0))));
+  await degistir(sekme,l=>[...l,...(y[sekme]||[]).filter(u=>!l.includes(u))],"Yedek geri yüklendi");
+});
 async function katOku(){
   const d=await istek(KAPI+"?ref="+DAL);
   return {veri:JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(d.content.replace(/\n/g,"")),c=>c.charCodeAt(0)))),sha:d.sha};
