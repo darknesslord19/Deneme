@@ -3,6 +3,7 @@ name: Nuvio TV APK
 on:
   push:
     branches: [nuvio-turkce-oncelik]
+    paths: ["nuvios-tv/**"]
   workflow_dispatch:
 
 permissions:
