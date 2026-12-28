@@ -25,6 +25,7 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.sp
@@ -410,19 +411,24 @@ private fun ModernCatalogRowItem(
         )
     }
 
+    // Top 10 kartı her ayarda yatay, altında isim ve yılla çizilir; odakta genişlemez
+    val top10 = (payload as? ModernPayload.Catalog)?.takeIf { it.sira != null }
+    val kartYuksekligi = if (top10 != null) portraitCatalogCardHeight * 0.82f else cardMetrics.height
+
     ModernCarouselCard(
         item = item,
-        useLandscapeOverlayTreatment = useLandscapePosters,
-        alwaysShowLandscapeClearlogo = alwaysShowLandscapeClearlogo,
-        showLabels = showLabels,
+        useLandscapeOverlayTreatment = useLandscapePosters && top10 == null,
+        alwaysShowLandscapeClearlogo = alwaysShowLandscapeClearlogo && top10 == null,
+        showLabels = showLabels || top10 != null,
+        top10Platform = top10?.platform,
         placeholderShimmerOffsetState = placeholderShimmerOffsetState,
         cardCornerRadius = posterCardCornerRadius,
-        cardWidth = cardMetrics.width,
-        cardHeight = cardMetrics.height,
+        cardWidth = if (top10 != null) kartYuksekligi * (16f / 9f) else cardMetrics.width,
+        cardHeight = kartYuksekligi,
         modifier = modifier,
-        focusedPosterBackdropExpandEnabled = effectiveExpandEnabled,
-        isBackdropExpanded = effectiveBackdropExpanded,
-        playTrailerInExpandedCard = playTrailerInExpandedCard,
+        focusedPosterBackdropExpandEnabled = effectiveExpandEnabled && top10 == null,
+        isBackdropExpanded = effectiveBackdropExpanded && top10 == null,
+        playTrailerInExpandedCard = playTrailerInExpandedCard && top10 == null,
         focusedPosterBackdropTrailerMuted = focusedPosterBackdropTrailerMuted,
         trailerPreviewUrl = trailerPreviewUrl,
         trailerPreviewAudioUrl = trailerPreviewAudioUrl,
@@ -1143,6 +1149,7 @@ private fun ModernCarouselCard(
     isInLibrary: Boolean,
     enrichedLogoUrl: String? = null,
     enrichedBackdropUrl: String? = null,
+    top10Platform: String? = null,
     focusRequester: FocusRequester,
     onFocused: () -> Unit,
     onFocusStateChanged: (Boolean) -> Unit = {},
@@ -1248,6 +1255,8 @@ private fun ModernCarouselCard(
     } else if (isCollectionFolder && !payload?.coverEmoji.isNullOrBlank()) {
         // Emoji cover folders: never fall back to backdrop for the card poster
         item.imageUrl
+    } else if ((item.payload as? ModernPayload.Catalog)?.sira != null) {
+        effectiveBackdropUrl ?: item.heroPreview.backdrop ?: item.imageUrl
     } else {
         item.imageUrl ?: item.heroPreview.poster ?: item.heroPreview.backdrop
     }
@@ -1472,7 +1481,11 @@ private fun ModernCarouselCard(
                 AsyncImage(
                     model = imageModel,
                     contentDescription = item.title,
-                    modifier = mediaLayerModifier,
+                    modifier = if ((item.payload as? ModernPayload.Catalog)?.sira != null) {
+                        Modifier.padding(start = cardHeight * 0.55f).fillMaxSize()
+                    } else {
+                        mediaLayerModifier
+                    },
                     placeholder = backgroundPainter,
                     error = backgroundPainter,
                     fallback = backgroundPainter,
@@ -1543,18 +1556,11 @@ private fun ModernCarouselCard(
             }
 
             (item.payload as? ModernPayload.Catalog)?.sira?.let { sira ->
-                Text(
-                    text = sira.toString(),
-                    fontSize = 40.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-                    color = androidx.compose.ui.graphics.Color.White,
-                    style = androidx.compose.ui.text.TextStyle(
-                        shadow = androidx.compose.ui.graphics.Shadow(
-                            color = androidx.compose.ui.graphics.Color.Black,
-                            blurRadius = 16f
-                        )
-                    ),
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp)
+                Top10Overlay(
+                    sira = sira,
+                    item = item,
+                    platform = top10Platform,
+                    cardHeight = cardHeight
                 )
             }
 
@@ -1723,3 +1729,88 @@ private class AnimatedWidthNode(var width: State<Dp>) : LayoutModifierNode, Modi
     override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurable: IntrinsicMeasurable, width: Int) =
         measurable.maxIntrinsicHeight(width)
 }
+
+private val TOP10_PANEL = Color(0xFF141418)
+
+/** Netflix tarzı Top 10 kartı: solda saydam sıra numarası ve bilgiler, sağ altta logo. */
+@Composable
+private fun BoxScope.Top10Overlay(
+    sira: Int,
+    item: ModernCarouselItem,
+    platform: String?,
+    cardHeight: Dp
+) {
+    val meta = item.metaPreview
+    val density = LocalDensity.current
+    val panel = cardHeight * 0.55f
+    // Boyutlar karta oranlı olsun diye sistemin yazı ölçeğinden bağımsız
+    fun yazi(oran: Float) = with(density) { (cardHeight * oran).toSp() }
+
+    // Panelden görsele yumuşak geçiş
+    Box(
+        modifier = Modifier.fillMaxSize().drawBehind {
+            val kenar = panel.toPx()
+            drawRect(color = TOP10_PANEL, size = androidx.compose.ui.geometry.Size(kenar, size.height))
+            drawRect(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(TOP10_PANEL, Color.Transparent),
+                    startX = kenar,
+                    endX = kenar + size.height * 0.4f
+                ),
+                topLeft = androidx.compose.ui.geometry.Offset(kenar, 0f),
+                size = androidx.compose.ui.geometry.Size(size.height * 0.4f, size.height)
+            )
+        }
+    )
+    // BasicText: tema rengi geçişli boyayı ezmesin
+    androidx.compose.foundation.text.BasicText(
+        text = sira.toString(),
+        maxLines = 1,
+        style = androidx.compose.ui.text.TextStyle(
+            brush = Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0.08f))
+            ),
+            fontSize = yazi(if (sira > 9) 0.52f else 0.66f),
+            fontWeight = FontWeight.Black,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+        ),
+        modifier = Modifier.align(Alignment.TopStart).width(panel)
+    )
+    Column(
+        modifier = Modifier.align(Alignment.BottomStart).width(panel).padding(bottom = cardHeight * 0.05f),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        @Composable
+        fun satir(metin: String, renk: Color) = Text(
+            text = metin,
+            color = renk,
+            fontSize = yazi(0.068f),
+            lineHeight = yazi(0.084f),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        meta?.genres?.firstOrNull()?.let { satir(it.uppercase(java.util.Locale("tr")), Color(0xFFFF8A8A)) }
+        meta?.releaseInfo?.takeIf { it.isNotBlank() }?.let { satir(it, Color.White) }
+        meta?.imdbRating?.takeIf { it > 0f }?.let { satir("★ " + String.format(java.util.Locale.US, "%.1f", it), Color.White) }
+        platform?.let { satir(it, Color.White) }
+    }
+    val logo = meta?.logo
+    if (!logo.isNullOrBlank()) {
+        AsyncImage(
+            model = logo,
+            contentDescription = item.title,
+            contentScale = ContentScale.Fit,
+            alignment = Alignment.BottomEnd,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 8.dp, bottom = 8.dp)
+                .width(cardHeight * 0.8f)
+                .height(cardHeight * 0.3f)
+        )
+    }
+}
+
+internal fun top10PlatformAdi(satirBasligi: String): String? =
+    listOf("Netflix", "Prime Video", "Disney+", "HBO Max", "Apple TV+", "TOD", "Exxen", "Gain", "BluTV", "Tabii", "MUBI")
+        .firstOrNull { satirBasligi.contains(it.removeSuffix("+"), ignoreCase = true) }

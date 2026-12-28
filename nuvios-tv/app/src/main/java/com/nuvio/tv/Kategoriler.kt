@@ -49,7 +49,8 @@ import org.json.JSONObject
 class Kategoriler @Inject constructor(
     @ApplicationContext private val context: Context,
     private val collections: CollectionsDataStore,
-    private val resolver: TmdbCollectionSourceResolver
+    private val resolver: TmdbCollectionSourceResolver,
+    private val tmdb: com.nuvio.tv.core.tmdb.TmdbMetadataService
 ) {
     /** Sıradaki her öğe ya bir klasör satırı (collectionId) ya da bir Top 10 rafıdır. */
     data class Satir(val collectionId: String? = null, val top10: CatalogRow? = null)
@@ -213,10 +214,27 @@ class Kategoriler @Inject constructor(
             addonId = if (top) TOP10 else RAF,
             catalogId = id,
             catalogName = satir.getString("ad"),
-            items = raf.items.take(if (top) 10 else 20) + tumuKarti(id, raf.items.first().type),
+            items = (if (top) zenginlestir(raf.items.take(10)) else raf.items.take(20)) +
+                tumuKarti(id, raf.items.first().type),
             hasMore = false,
             supportsSkip = false
         )
+    }
+
+    /** Top 10 kartında görünen tür, logo ve yazısız geniş görsel. Alınamazsa öğe olduğu gibi kalır. */
+    private suspend fun zenginlestir(ogeler: List<MetaPreview>): List<MetaPreview> = coroutineScope {
+        ogeler.map { oge ->
+            async {
+                val bilgi = runCatching {
+                    tmdb.fetchEnrichment(oge.id.removePrefix("tmdb:"), oge.type, "tr")
+                }.getOrNull() ?: return@async oge
+                oge.copy(
+                    genres = bilgi.genres,
+                    logo = bilgi.logo ?: oge.logo,
+                    background = bilgi.backdrop ?: oge.background
+                )
+            }
+        }.map { it.await() }
     }
 
     /** Raf sonundaki kart; kumandayla tam ekran listeyi açar. */
