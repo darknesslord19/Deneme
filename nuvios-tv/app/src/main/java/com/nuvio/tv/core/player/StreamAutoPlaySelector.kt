@@ -51,7 +51,7 @@ object StreamAutoPlaySelector {
     fun isFromAddon(group: AddonStreams, name: String): Boolean =
         group.addonName == name || group.streams.any { it.addonName == name }
 
-    private val trailerLabel = Regex("\\bfragman|\\btrailer\\b(?!\\s*park)|\\bteaser\\b", RegexOption.IGNORE_CASE)
+    private val trailerLabel = Regex("streailer|\\bfragman|\\btrailer\\b(?!\\s*park)|\\bteaser\\b", RegexOption.IGNORE_CASE)
 
     /** A YouTube video or a source labelled as a trailer: never picked automatically. */
     internal fun isTrailerStream(stream: Stream): Boolean {
@@ -59,7 +59,7 @@ object StreamAutoPlaySelector {
         return !stream.ytId.isNullOrBlank() ||
             link.contains("youtube.com/", ignoreCase = true) ||
             link.contains("youtu.be/", ignoreCase = true) ||
-            listOfNotNull(stream.name, stream.title).any { trailerLabel.containsMatchIn(it) }
+            listOfNotNull(stream.addonName, stream.name, stream.title).any { trailerLabel.containsMatchIn(it) }
     }
 
     private fun isPlayable(stream: Stream): Boolean {
@@ -133,6 +133,9 @@ object StreamAutoPlaySelector {
         bingeGroupOnly: Boolean = false,
         preferredAudioLanguage: String? = null
     ): Stream? {
+        // Trailers are dropped before anything else, so no matching rule can pick one.
+        @Suppress("NAME_SHADOWING")
+        val streams = streams.filterNot(::isTrailerStream)
         if (streams.isEmpty()) return null
 
         val effectiveSource = if (!AppFeaturePolicy.pluginsEnabled && source == StreamAutoPlaySource.ENABLED_PLUGINS_ONLY) {
@@ -151,7 +154,7 @@ object StreamAutoPlaySelector {
             StreamAutoPlaySource.INSTALLED_ADDONS_ONLY -> streams.filter { it.serverTarget != null || isAddonStream(it) }
             StreamAutoPlaySource.ENABLED_PLUGINS_ONLY -> streams.filter { !isAddonStream(it) }
         }
-        val filteredStreams = sourceScopedStreams.filterNot(::isTrailerStream).filter { stream ->
+        val filteredStreams = sourceScopedStreams.filter { stream ->
             if (stream.serverTarget != null) {
                 true
             } else if (isAddonStream(stream)) {
