@@ -78,13 +78,15 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val TAG = "StreamScreenViewModel"
-private const val ANY_LANGUAGE_AFTER_MS = 15_000L
+private const val ANY_LANGUAGE_AFTER_MS = 6_000L
 private const val SEARCH_OVERLAY_LIMIT_MS = 30_000L
 private const val DIRECT_AUTOPLAY_HARD_TIMEOUT_MS = 60_000L
 private const val STREAM_FILTER_PAGE_SIZE = 100
 
 @HiltViewModel
 class StreamScreenViewModel @Inject constructor(
+    private val artworkTmdbService: com.nuvio.tv.core.tmdb.TmdbService,
+    private val artworkMetadataService: com.nuvio.tv.core.tmdb.TmdbMetadataService,
     @ApplicationContext private val context: Context,
     private val streamRepository: StreamRepository,
     private val addonRepository: AddonRepository,
@@ -1379,11 +1381,20 @@ class StreamScreenViewModel @Inject constructor(
             val result = metaRepository.getMetaFromAllAddons(type = contentType, id = metaId)
                 .first { it !is NetworkResult.Loading }
 
-            if (result !is NetworkResult.Success) return@launch
+            if (result !is NetworkResult.Success) {
+                fillMissingArtwork(metaId)
+                return@launch
+            }
 
             val meta = result.data
             playbackMetaVideos = meta.videos
-            if (!requiresMetadataLookup) return@launch
+            if (!requiresMetadataLookup) {
+                _uiState.update {
+                    it.copy(backdrop = it.backdrop ?: meta.backdropUrl, logo = it.logo ?: meta.logo)
+                }
+                fillMissingArtwork(metaId)
+                return@launch
+            }
             val metaGenres = meta.genres.takeIf { it.isNotEmpty() }
                 ?.joinToString(" • ") { localizedGenreLabel(context, it) }
             val metaYear = meta.releaseInfo
@@ -1417,6 +1428,24 @@ class StreamScreenViewModel @Inject constructor(
                     )
                 }
             }
+            fillMissingArtwork(metaId)
+        }
+    }
+
+    /** Some titles arrive without a background picture or logo; TMDB usually has both. */
+    private suspend fun fillMissingArtwork(metaId: String) {
+        if (_uiState.value.backdrop != null && _uiState.value.logo != null) return
+        val art = runCatching {
+            val tmdbId = artworkTmdbService.ensureTmdbId(metaId.removePrefix("tmdb:"), contentType)
+                ?: return
+            artworkMetadataService.fetchEnrichment(
+                tmdbId,
+                com.nuvio.tv.domain.model.ContentType.fromString(contentType),
+                "tr"
+            )
+        }.getOrNull() ?: return
+        _uiState.update {
+            it.copy(backdrop = it.backdrop ?: art.backdrop, logo = it.logo ?: art.logo)
         }
     }
 

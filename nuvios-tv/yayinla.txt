@@ -1,1 +1,1 @@
-Açılmayan kaynakta takılı kalmaz: sıradakine geçer (10 kaynağa kadar).
+Açılış ekranında arka resim geri geliyor, kaynak bekleme süresi kısaldı.
