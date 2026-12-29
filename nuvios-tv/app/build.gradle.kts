@@ -516,6 +516,7 @@ dependencies {
     // Bounded-time matching for native stream profile rules.
     implementation(libs.re2j)
     implementation(libs.okhttp.logging)
+    implementation(libs.okhttp.dnsoverhttps)
     implementation(libs.moshi)
     ksp(libs.moshi.codegen)
 

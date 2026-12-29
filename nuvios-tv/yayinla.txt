@@ -1,1 +1,1 @@
-HDFilmCehennemi ve DiziBOX Nuvio eklentileri eklendi.
+Bazı ağlarda/TV kutularında kaynak aramayı yavaşlatan DNS sorunlarını aşmak için DNS-over-HTTPS desteği eklendi.
