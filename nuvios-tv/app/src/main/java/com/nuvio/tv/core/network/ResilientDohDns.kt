@@ -17,9 +17,12 @@ import java.util.concurrent.TimeUnit
  * custom "Private DNS" configured — which is why the same app can feel much
  * slower on TV than on phone on the very same network.
  *
- * This tries Cloudflare's DoH endpoint first, then Google's, and falls back
- * to plain system DNS if both fail or time out, so a broken/blocked DoH path
- * never makes things worse than before.
+ * This tries the device's own (system) DNS first — the normal, fast path for
+ * almost everyone — and only falls through to Cloudflare's then Google's DoH
+ * endpoint if system DNS fails. Some networks block or heavily throttle
+ * connections to 1.1.1.1/8.8.8.8 themselves, so trying DoH first made things
+ * slower, not faster, on those networks. Trying system DNS first means DoH
+ * only ever adds a resolver, never adds delay, for everyone else.
  */
 class ResilientDohDns private constructor(
     private val resolvers: List<Dns>
@@ -51,8 +54,8 @@ class ResilientDohDns private constructor(
             // endpoints themselves (their own IPs are hardcoded below so this
             // never needs a DNS lookup to get started).
             val bootstrapClient = OkHttpClient.Builder()
-                .connectTimeout(4, TimeUnit.SECONDS)
-                .readTimeout(4, TimeUnit.SECONDS)
+                .connectTimeout(3, TimeUnit.SECONDS)
+                .readTimeout(3, TimeUnit.SECONDS)
                 .build()
 
             val cloudflare = DnsOverHttps.Builder().client(bootstrapClient)
@@ -73,7 +76,7 @@ class ResilientDohDns private constructor(
                 .includeIPv6(false)
                 .build()
 
-            return ResilientDohDns(listOf(cloudflare, google, Dns.SYSTEM))
+            return ResilientDohDns(listOf(Dns.SYSTEM, cloudflare, google))
         }
     }
 }

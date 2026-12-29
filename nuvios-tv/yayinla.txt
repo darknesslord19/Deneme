@@ -1,1 +1,1 @@
-Bazı ağlarda/TV kutularında kaynak aramayı yavaşlatan DNS sorunlarını aşmak için DNS-over-HTTPS desteği eklendi.
+DNS düzeltmesi güncellendi: artık önce cihazın kendi DNS'i deneniyor, sorun olursa DoH'a geçiliyor (bazı telefonlarda filmlerin açılmamasına sebep olan gecikme giderildi).
