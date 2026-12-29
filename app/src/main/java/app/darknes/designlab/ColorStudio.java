@@ -106,14 +106,14 @@ final class ColorStudio {
                 Bitmap b = shaped(made, target.image);
                 if (RED_EYE.equals(tool)) a.replaceKeepingSize(target, b);
                 else {
-                    float x = target.cx, y = target.cy, w = target.w, h = target.h, turn = target.rotation;
+                    float x = target.cx, y = target.cy, w = target.w, h = target.h, turn = target.angle;
                     a.addImage(b, Math.max(w, h));
                     Layer l = a.page.layers.get(a.page.layers.size() - 1);
                     l.cx = x;
                     l.cy = y;
                     l.w = w;
                     l.h = h;
-                    l.rotation = turn;
+                    l.angle = turn;
                     a.redraw();
                 }
             }
