@@ -151,7 +151,25 @@ for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,gx=s[i-W+1]+2*s[i+1]+
 cache={base,e};return e}
 const near=(i,f)=>{const x=i%W;if(x>0)f(i-1);if(x<W-1)f(i+1);if(i>=W)f(i-W);if(i<W*H-W)f(i+W)};
 function grow(m,steps,ok){let q=[];for(let i=0;i<W*H;i++)if(m[i])q.push(i);for(let k=0;k<steps;k++){const n=[];for(const i of q)near(i,j=>{if(!m[j]&&ok(j)){m[j]=1;n.push(j)}});q=n}}
-function area(x,y){const e=edges(),sense=+$('.z-sense').value,gap=+$('.z-gap').value,limit=40+sense*4,wall=new Uint8Array(W*H);
+/* line drawings: the whole picture is cut into areas once, so a tap fills one area right up to its lines, with no white crumbs */
+let parts_=null;
+function drawing(){if(parts_&&parts_.base===base&&'ink'in parts_)return parts_.ink;let white=0,black=0;for(let i=0;i<W*H;i++){if(base[i]>225)white++;else if(base[i]<70)black++}
+parts_={base,ink:white>W*H*.45&&black<W*H*.25};return parts_.ink}
+function cut(gap,soft){const N=W*H,wall=new Uint8Array(N),slope=new Uint8Array(N);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;slope[i]=Math.min(255,Math.abs(base[i+1]-base[i-1])+Math.abs(base[i+W]-base[i-W]))}
+for(let i=0;i<N;i++)if(base[i]<150||(soft&&slope[i]>14))wall[i]=1;grow(wall,gap,()=>true);
+const reg=new Int32Array(N),seen=new Uint8Array(N);let n=0;for(let s=0;s<N;s++){if(wall[s]||seen[s])continue;const c=[s];seen[s]=1;for(let k=0;k<c.length;k++)near(c[k],j=>{if(!wall[j]&&!seen[j]){seen[j]=1;c.push(j)}});if(c.length>=60){n++;for(const i of c)reg[i]=n}}
+const level=new Uint8Array(N);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x;level[i]=(slope[i]*4+2*(slope[i-1]+slope[i+1]+slope[i-W]+slope[i+W])+slope[i-W-1]+slope[i-W+1]+slope[i+W-1]+slope[i+W+1])>>4}
+const bins=Array.from({length:256},()=>[]),head=new Int32Array(256);let at_=0;const push=i=>near(i,j=>{if(!reg[j]&&base[j]>=60)bins[Math.max(at_,level[j])].push(j,reg[i])});
+for(let i=0;i<N;i++)if(reg[i])push(i);for(at_=0;at_<256;at_++){const q=bins[at_];while(head[at_]<q.length){const i=q[head[at_]++],r=q[head[at_]++];if(!reg[i]){reg[i]=r;push(i)}}}
+return reg}
+function areas(){const gap=+$('.z-gap').value;drawing();if(parts_.gap===gap)return parts_.reg;
+/* faint edges count only when the background would otherwise pour into the figure */
+const corner=reg=>{let r=0;for(let d=8;d<60&&!r;d++)r=reg[d*W+d];let n=0;for(let i=0;i<W*H;i++)if(reg[i]==r)n++;return n/(W*H)};
+let reg=cut(gap,false);const faint=cut(gap,true);if(corner(reg)-corner(faint)>.12)reg=faint;parts_.gap=gap;parts_.reg=reg;return reg}
+function piece(x,y){const reg=areas(),m=new Uint8Array(W*H);let r=reg[y*W+x];
+for(let d=1;d<=14&&!r;d++)for(let dy=-d;dy<=d&&!r;dy++)for(let dx=-d;dx<=d;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&reg[Y*W+X]){r=reg[Y*W+X];break}}
+if(r)for(let i=0;i<W*H;i++)if(reg[i]==r)m[i]=1;return m}
+function area(x,y){if(drawing())return piece(x,y);const e=edges(),sense=+$('.z-sense').value,gap=+$('.z-gap').value,limit=40+sense*4,wall=new Uint8Array(W*H);
 for(let i=0;i<W*H;i++)if(e[i]>limit)wall[i]=1;
 const thick=wall.slice();grow(thick,gap,()=>true);
 let seed=y*W+x;if(thick[seed]){let best=-1;for(let r=1;r<=14&&best<0;r++)for(let dy=-r;dy<=r&&best<0;dy++)for(let dx=-r;dx<=r;dx++){const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H&&!thick[Y*W+X]){best=Y*W+X;break}}if(best>=0)seed=best}
