@@ -565,38 +565,43 @@
      "deger": "Shorts"
     }
    ]
-  },
-  {
-   "id": "kmy6tof1n",
-   "ad": "Dark Pro",
-   "tip": "klasor",
-   "klasorler": [
-    {
-     "id": "kmy6tof1n-ilk",
-     "ad": "Dark Pro",
-     "filtre": "ara",
-     "deger": "Animasyon"
-    },
-    {
-     "id": "kmy6vqa4v",
-     "ad": "Yestiskin",
-     "filtre": "ara",
-     "deger": "Yestiskin"
-    },
-    {
-     "id": "kmy6vqiqg",
-     "ad": "18+",
-     "filtre": "ara",
-     "deger": "18+"
-    },
-    {
-     "id": "kmy6vqog8",
-     "ad": "Erotik",
-     "filtre": "ara",
-     "deger": "Erotik"
-    }
-   ]
   }
  ],
- "ayarlarGizli": true
+ "ayarlarGizli": true,
+ "gizliSatirlar": [
+  {
+   "yer": 24,
+   "satir": {
+    "id": "kmy6tof1n",
+    "ad": "Dark Pro",
+    "tip": "klasor",
+    "klasorler": [
+     {
+      "id": "kmy6tof1n-ilk",
+      "ad": "Dark Pro",
+      "filtre": "ara",
+      "deger": "Animasyon"
+     },
+     {
+      "id": "kmy6vqa4v",
+      "ad": "Yestiskin",
+      "filtre": "ara",
+      "deger": "Yestiskin"
+     },
+     {
+      "id": "kmy6vqiqg",
+      "ad": "18+",
+      "filtre": "ara",
+      "deger": "18+"
+     },
+     {
+      "id": "kmy6vqog8",
+      "ad": "Erotik",
+      "filtre": "ara",
+      "deger": "Erotik"
+     }
+    ]
+   }
+  }
+ ]
 }
