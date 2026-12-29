@@ -164,7 +164,7 @@ body.secim main{padding-bottom:130px}body.secim #bildirim{bottom:150px}
   <div class="satir" style="margin:0 0 12px">
     <input id="ara" type="search" placeholder="Listede ara">
     <button id="yenile">Yenile</button>
-    <button id="yedekal">Yedekle</button>
+    <button id="yedekal">Telefona yedekle</button>
     <button id="yedek">Yedeği geri yükle</button>
   </div>
   <ul id="liste"></ul>
@@ -258,16 +258,15 @@ async function degistir(tur,islem,mesaj){
   await istek(API,{method:"PUT",body:JSON.stringify({message:"Panel: liste güncellendi",branch:DAL,sha,content:btoa(String.fromCharCode(...bayt))})});
   liste=veri; ciz(); bildir(mesaj,"tamam");
 }
-// Şu anki addons+plugins listesinin tamamını yedek.json'a yazar (üzerine yazar).
+// Eklenti, plugin ve kategorilerin tamamını tarihli tek dosya olarak telefona indirir; depodaki yedeğe dokunmaz.
 $("yedekal").onclick=()=>calistir(async()=>{
-  const {veri}=await oku();
-  const yUrl=API.replace("eklentiler.json","yedek.json");
-  let sha; try{sha=(await istek(yUrl+"?ref="+DAL)).sha}catch(e){sha=undefined}
-  const bayt=new TextEncoder().encode(JSON.stringify(veri,null,2)+"\n");
-  const govde={message:"Panel: yedek alındı",branch:DAL,content:btoa(String.fromCharCode(...bayt))};
-  if(sha) govde.sha=sha;
-  await istek(yUrl,{method:"PUT",body:JSON.stringify(govde)});
-  bildir("Yedek alındı","tamam");
+  const [l,k]=await Promise.all([oku(),katOku()]);
+  const t=new Date(), iki=n=>String(n).padStart(2,"0");
+  const ad="darktv-yedek-"+t.getFullYear()+"-"+iki(t.getMonth()+1)+"-"+iki(t.getDate())+"_"+iki(t.getHours())+"-"+iki(t.getMinutes())+".json";
+  const url=URL.createObjectURL(new Blob([JSON.stringify({addons:l.veri.addons,plugins:l.veri.plugins,kategoriler:k.veri},null,2)],{type:"application/json"}));
+  const a=document.createElement("a"); a.href=url; a.download=ad; document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  bildir("Yedek indiriliyor: "+ad,"tamam");
 });
 // Yedekteki adresleri açık sekmeye ekler; listede olanlar silinmez.
 $("yedek").onclick=()=>calistir(async()=>{
