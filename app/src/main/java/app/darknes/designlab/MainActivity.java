@@ -327,7 +327,10 @@ public class MainActivity extends Activity {
                     back();
                     onPicture(l, "enhance", "AI Büyüt", x -> AiTools.upscale(this, x));
                     onPicture(l, "heal", "Fotoğraf Onar", x -> AiTools.restore(this, x));
-                    onPicture(l, "palette", "Renklendir", x -> AiTools.colorize(this, x));
+                    onPicture(l, "palette", "Renklendir", x -> ColorStudio.open(this, ColorStudio.PHOTO, x));
+                    onPicture(l, "palette", "AI Renk", x -> AiTools.colorize(this, x));
+                    onPicture(l, "tint", "Çizim Boyama", x -> ColorStudio.open(this, ColorStudio.DRAWING, x));
+                    onPicture(l, "eye", "Kırmızı Göz", x -> ColorStudio.open(this, ColorStudio.RED_EYE, x));
                     onPicture(l, "heal", "AI Nesne Sil", x -> Studio.remove(this, x));
                     onPicture(l, "depth", "3D Fotoğraf", x -> AiTools.depth(this, x));
                     onPicture(l, "tint", "Çizim Efekti", x -> AiTools.cartoon(this, x));
@@ -337,6 +340,7 @@ public class MainActivity extends Activity {
                     onPicture(l, "face", "Makeup", x -> Retouch.makeup(this, x));
                     onPicture(l, "face", "Skin Retouch", x -> Studio.skin(this, x));
                     onPicture(l, "eye", "Eye Colour", x -> Studio.eyes(this, x));
+                    onPicture(l, "eye", "Kırmızı Göz", x -> ColorStudio.open(this, ColorStudio.RED_EYE, x));
                     onPicture(l, "heal", "Remove Object", x -> Studio.remove(this, x));
                     onPicture(l, "heal", "Healing Brush", x -> MoreTools.brush(this, x, "heal", "Healing Brush", new String[]{"Heal", "Restore"}));
                     tool("copy", "Clone Stamp", () -> Retouch.clone(this));
@@ -439,6 +443,9 @@ public class MainActivity extends Activity {
             tool("play", "GIF Studio", () -> MotionScreen.open(this));
             tool("magic", "AI Design", () -> AiScreen.open(this));
             tool("magic", "AI Prompt", () -> ToolStudio.prompt(this));
+            tool("palette", "Renklendir", () -> ColorStudio.open(this, ColorStudio.PHOTO, null));
+            tool("tint", "Çizim Boyama", () -> ColorStudio.open(this, ColorStudio.DRAWING, null));
+            tool("eye", "Kırmızı Göz", () -> ColorStudio.open(this, ColorStudio.RED_EYE, null));
         } else if (tab.equals("image")) {
             tool("image", "Görseller", () -> Pack.backgrounds(this));
             tool("palette", "Color", this::colourGround);

@@ -11,6 +11,7 @@ import com.google.mlkit.vision.face.FaceLandmark;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -216,6 +217,46 @@ final class AiRun {
         float g = -.969256f * x + 1.875991f * y + .041556f * z;
         float bl = .055648f * x - .204043f * y + 1.057311f * z;
         return byteOf(curve(Math.max(0, r))) << 16 | byteOf(curve(Math.max(0, g))) << 8 | byteOf(curve(Math.max(0, bl)));
+    }
+
+    /** Which part each pixel of a 256 x 256 copy is: 0 background, 1 hair, 2 body, 3 face, 4 clothes, 5 other. */
+    static String parts(Context c, Bitmap source) throws Exception {
+        Models.Model m = Models.tool("parts");
+        int n = 256;
+        Bitmap small = Bitmap.createScaledBitmap(source, n, n, true);
+        int[] px = pixels(small);
+        synchronized (Models.class) {
+            OrtEnvironment env = OrtEnvironment.getEnvironment();
+            OrtSession session = Models.session(env, Models.file(c, m), m.id);
+            String name = session.getInputNames().iterator().next();
+            long[] want = ((ai.onnxruntime.TensorInfo) session.getInputInfo().get(name).getInfo()).getShape();
+            boolean planar = want.length == 4 && want[1] == 3;
+            FloatBuffer in = buffer(3 * n * n);
+            if (planar) for (int k = 0; k < 3; k++) for (int v : px) in.put((v >> (16 - 8 * k) & 255) / 255f);
+            else for (int v : px) for (int k = 0; k < 3; k++) in.put((v >> (16 - 8 * k) & 255) / 255f);
+            in.rewind();
+            long[] shape = planar ? new long[]{1, 3, n, n} : new long[]{1, n, n, 3};
+            try (OnnxTensor t = OnnxTensor.createTensor(env, in, shape);
+                 OrtSession.Result result = session.run(Collections.singletonMap(name, t))) {
+                OnnxTensor o = (OnnxTensor) result.get(0);
+                long[] got = o.getInfo().getShape();
+                FloatBuffer out = o.getFloatBuffer();
+                boolean first = got.length == 4 && got[1] == 6;
+                char[] map = new char[n * n];
+                for (int i = 0; i < n * n; i++) {
+                    int best = 0;
+                    float most = -Float.MAX_VALUE;
+                    for (int k = 0; k < 6; k++) {
+                        float v = out.get(first ? k * n * n + i : i * 6 + k);
+                        if (v > most) { most = v; best = k; }
+                    }
+                    map[i] = (char) ('0' + best);
+                }
+                return new String(map);
+            } finally {
+                Models.rest();
+            }
+        }
     }
 
     static Bitmap colorize(Context c, Bitmap source, float strength) throws Exception {

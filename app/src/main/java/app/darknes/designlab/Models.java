@@ -55,6 +55,11 @@ final class Models {
                     "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx",
                     "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8", 320, IMAGENET, IMAGENET_D, 40, 100, "feather")};
 
+    /** Tells hair, skin and clothes apart for automatic colouring (Google MediaPipe, ONNX conversion). */
+    static final Model PARTS = new Model("parts", "Portre parçaları", "Saç, ten, kıyafet ve arka planı ayırır", "Portre", "Apache 2.0", 16454497L,
+            "https://huggingface.co/FreeHugsForRobots/ps-skin-seg/resolve/main/selfie_multiclass_256x256.onnx",
+            "13961350bb2099688eb96182ffe26f24eb12c77b1df278a2ec95bbdc923136e1", 0, null, null, 85, 90, "face");
+
     /** Models of the photo tools. Sizes and hashes are those listed where each file is published. */
     static final Model[] TOOLS = {
             new Model("esrgan", "Real-ESRGAN", "AI piksel artırma", "Büyütme", "BSD-3", 4866420L,
@@ -74,6 +79,7 @@ final class Models {
                     "1faef5301d78db7dda502fe59966957ec4b79dd64e16f03ed96913c7a4eb68d6", 0, null, null, 95, 30, "heal")};
 
     static Model tool(String id) {
+        if (id.equals(PARTS.id)) return PARTS;
         for (Model m : TOOLS) if (m.id.equals(id)) return m;
         throw new IllegalArgumentException(id);
     }
