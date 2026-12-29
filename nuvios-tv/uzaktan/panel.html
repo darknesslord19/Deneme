@@ -45,6 +45,7 @@ select{font:inherit;color:var(--yazi);background:#0d1019;border:1px solid var(--
 #kategoriler input{margin-top:10px}#kategoriler .kart{padding:12px}
 .bas{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.bas b{flex:1;min-width:130px}
 .bas button{padding:6px 10px;font-size:13px}
+#kliste>.kart>.bas>b{min-width:calc(100% - 40px)}#kliste>.kart>.bas>button{flex:1}#kgizli{margin-top:12px}
 .ic{margin:8px 0 0 6px;padding-left:10px;border-left:2px solid var(--kenar)}.ic .bas{margin-top:8px}.ic b{font-weight:500}
 .anahtar{justify-content:space-between;margin:0 0 14px;color:var(--yazi)}
 .anahtar input{appearance:none;flex:none;width:52px;height:30px;padding:0;border-radius:99px;background:#2a3044;position:relative;cursor:pointer}
@@ -189,6 +190,7 @@ body.secim main{padding-bottom:130px}body.secim #bildirim{bottom:150px}
     </form></dialog>
     <p class="soluk ipucu">Sıralamak için bir kategoriye 10 saniye basılı tut, sonra yukarı aşağı sürükle.</p>
     <div id="kliste"></div>
+    <div id="kgizli"></div>
     <h2 style="margin:22px 4px 10px">Eklenti katalogları <button type="button" id="kat-getir" style="float:right;font-size:13px;padding:6px 12px">Yenile</button></h2>
     <div id="eklist"></div>
   </div>
@@ -298,11 +300,35 @@ function baslik(oge,satirId){
     const ad=await sor({baslik:"Adı değiştir",metin:oge.ad,tamam:"Kaydet",tur:"yaz",deger:oge.ad});
     if(ad) calistir(()=>katDegistir(s=>{const o=bul(s).find(x=>x.id===oge.id); if(o)o.ad=ad},"Ad değişti"));
   });
+  if(!satirId) dugme("Gizle",async()=>{
+    if(await sor({baslik:"Gizlensin mi?",metin:'"'+oge.ad+'" uygulamada görünmez, silinmez.',tamam:"Gizle"})) kategoriGizle(oge.id);
+  });
   dugme("Sil",async()=>{
     if(await sor({baslik:"Silinsin mi?",metin:'"'+oge.ad+'" kaldırılacak.',tamam:"Sil",tur:"sil"}))
       calistir(()=>katDegistir(s=>{const l=bul(s), i=l.findIndex(x=>x.id===oge.id); if(i>=0)l.splice(i,1)},"Silindi"));
   },"tehlike");
   return d;
+}
+// Gizlenen kategori "gizliSatirlar"a taşınır; uygulama yalnız "satirlar"ı okuduğu için görünmez. "yer" eski sırasıdır.
+function kategoriGizle(id){
+  secili.kat.delete(id); topluCiz();
+  calistir(()=>katDegistir((s,veri)=>{
+    const i=s.findIndex(x=>x.id===id); if(i<0) return;
+    const g=veri.gizliSatirlar=veri.gizliSatirlar||[]; g.push({yer:i,satir:s.splice(i,1)[0]});
+  },"Gizlendi"));
+}
+function kategoriGoster(id){
+  calistir(()=>katDegistir((s,veri)=>{
+    const g=veri.gizliSatirlar||[], i=g.findIndex(x=>x.satir.id===id); if(i<0) return;
+    const {yer,satir}=g.splice(i,1)[0]; s.splice(Math.min(yer,s.length),0,satir);
+  },"Artık görünecek"));
+}
+function gizliCiz(){
+  const g=kat.gizliSatirlar||[];
+  $("kgizli").replaceChildren(...(g.length?[el("p","soluk","Gizli kategoriler")]:[]),...g.map(({satir})=>{
+    const k=el("div","kart"), d=el("div","bas"), ad=el("b","",satir.ad), b=el("button","","Göster");
+    ad.style.opacity=.5; b.type="button"; b.onclick=()=>kategoriGoster(satir.id); d.append(ad,b); k.append(d); return k;
+  }));
 }
 const acik=new Set();
 let bulunan=null; // eklentilerin manifestlerinden okunan kataloglar
@@ -364,6 +390,7 @@ function ekCiz(){
   $("eklist").replaceChildren(...kutular);
 }
 function katCiz(){
+  gizliCiz();
   $("s-kategoriler").textContent=kat.satirlar.length;
   $("ayarlar-acik").checked=!kat.ayarlarGizli;
   $("kliste").replaceChildren(...kat.satirlar.map(s=>{
