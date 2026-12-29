@@ -5,13 +5,13 @@ import android.util.Log
 import com.nuvio.tv.core.plugin.PluginManager
 import com.nuvio.tv.domain.repository.AddonRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.net.HttpURLConnection
-import java.net.URL
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONObject
 
 /**
@@ -22,7 +22,8 @@ import org.json.JSONObject
 class RemoteSources @Inject constructor(
     @ApplicationContext context: Context,
     private val addons: AddonRepository,
-    private val plugins: PluginManager
+    private val plugins: PluginManager,
+    private val httpClient: OkHttpClient
 ) {
     private val prefs = context.getSharedPreferences("uzaktan_eklentiler", Context.MODE_PRIVATE)
 
@@ -64,15 +65,26 @@ class RemoteSources @Inject constructor(
         prefs.edit().putStringSet("plugins", kept).apply()
     }
 
+    /** Up to 3 denemeyle alır; her deneme, ağın yavaş/aksak olduğu durumlar için kendi DNS yoluna sahip paylaşılan istemciyi kullanır. */
     private fun download(): String {
-        val connection = URL("$LIST_URL?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 15_000
-        return try {
-            connection.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            connection.disconnect()
+        var lastError: Exception? = null
+        repeat(3) { attempt ->
+            try {
+                val request = Request.Builder()
+                    .url("$LIST_URL?t=${System.currentTimeMillis()}")
+                    .header("Cache-Control", "no-cache")
+                    .build()
+                httpClient.newCall(request).execute().use { response ->
+                    val body = response.body?.string()
+                    if (response.isSuccessful && !body.isNullOrBlank()) return body
+                    lastError = java.io.IOException("HTTP ${response.code}")
+                }
+            } catch (e: Exception) {
+                lastError = e
+            }
+            if (attempt < 2) Thread.sleep(1_000L * (attempt + 1))
         }
+        throw lastError ?: java.io.IOException("Liste alınamadı")
     }
 
     private fun JSONObject.urls(key: String): Set<String>? = optJSONArray(key)?.let { array ->
