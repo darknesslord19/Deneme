@@ -77,7 +77,7 @@ final class Settings {
             head.addView(Icons.view(a, "creation", Ui.ACCENT), dp(a, 32), dp(a, 32));
             LinearLayout names = column(a);
             names.setPadding(dp(a, 14), 0, 0, 0);
-            names.addView(bold(a, "DesignLab v3.47", 17, Color.WHITE));
+            names.addView(bold(a, "DesignLab v3.48", 17, Color.WHITE));
             names.addView(text(a, "DarknesLord", 13, Theme.deep(0xFFD5E3CF)));
             head.addView(names);
             in.addView(head);
@@ -432,6 +432,65 @@ final class Settings {
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText model = field(a, in, "Model adı", Keys.model(a, v));
         EditText url = v.id.equals("custom") ? field(a, in, "https://… adresi (OpenAI uyumlu)", Keys.url(a, v)) : null;
+        // the list of models and a live check, so that it is clear whether the key works
+        TextView state = text(a, old.isEmpty() ? "Anahtarı yazıp bağlantıyı test edebilirsin" : "Kayıtlı anahtar var · test edebilirsin", 12, grey());
+        state.setPadding(0, dp(a, 8), 0, dp(a, 4));
+        LinearLayout tools = row(a);
+        TextView list = chip(a, "Modelleri getir", false), test = chip(a, "Bağlantıyı test et", false);
+        tools.addView(list, new LinearLayout.LayoutParams(0, dp(a, 40), 1));
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(a, 40), 1);
+        tp.leftMargin = dp(a, 8);
+        tools.addView(test, tp);
+        in.addView(tools);
+        in.addView(state);
+        View.OnClickListener check = x -> {
+            boolean wantList = x == list;
+            String typed = key.getText().toString().trim();
+            String k = typed.isEmpty() ? old : typed;
+            String address = url == null ? v.url : url.getText().toString().trim();
+            String name = model.getText().toString().trim();
+            if (name.isEmpty()) name = v.model;
+            if (k.isEmpty() || !address.startsWith("https://")) { state.setText(k.isEmpty() ? "Önce anahtarı yaz" : "Adres https:// ile başlamalı"); return; }
+            state.setTextColor(grey());
+            state.setText(wantList ? "Modeller alınıyor…" : name + " deneniyor…");
+            list.setEnabled(false);
+            test.setEnabled(false);
+            String chosen = name;
+            new Thread(() -> {
+                java.util.List<String> found = null;
+                Exception problem = null;
+                long begun = SystemClock.elapsedRealtime();
+                try {
+                    if (wantList) found = AiScreen.models(address, k);
+                    else AiScreen.ask(address, chosen, k, "Reply with the word OK.", "Reply with the word OK.");
+                } catch (Exception e) {
+                    problem = e;
+                }
+                java.util.List<String> names = found;
+                Exception failed = problem;
+                long took = SystemClock.elapsedRealtime() - begun;
+                a.runOnUiThread(() -> {
+                    if (a.isDestroyed()) return;
+                    list.setEnabled(true);
+                    test.setEnabled(true);
+                    if (failed != null) {
+                        state.setTextColor(0xFFE0706A);
+                        state.setText("✗ Çalışmıyor: " + AiScreen.explain(failed));
+                    } else if (names == null) {
+                        state.setTextColor(0xFF6FBF73);
+                        state.setText("✓ Çalışıyor: " + chosen + " (" + String.format(java.util.Locale.ROOT, "%.1f", took / 1000f) + " sn). Kaydet'e bas.");
+                    } else if (names.isEmpty()) state.setText("Bu anahtarla kullanılabilir model bulunamadı");
+                    else {
+                        state.setTextColor(0xFF6FBF73);
+                        state.setText("✓ Anahtar geçerli · " + names.size() + " model");
+                        String[] items = names.toArray(new String[0]);
+                        new Ask(a).setTitle("Model seç").setItems(items, (d, i) -> model.setText(items[i])).show();
+                    }
+                });
+            }).start();
+        };
+        list.setOnClickListener(check);
+        test.setOnClickListener(check);
         AlertDialog.Builder b = new Ask(a).setTitle(v.name).setView(Ui.form(in))
                 .setPositiveButton("Kaydet", (d, w) -> {
                     String typed = key.getText().toString().trim(), name = model.getText().toString().trim();

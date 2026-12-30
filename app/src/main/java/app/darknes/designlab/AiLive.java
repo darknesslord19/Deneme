@@ -141,8 +141,8 @@ final class AiLive {
             } catch (Exception e) {
                 a.runOnUiThread(() -> {
                     if (mine != run || a.isDestroyed()) return;
-                    a.toast("Olmadı: " + e.getMessage());
                     finish();
+                    AiScreen.failed(a, e);
                 });
             }
         }).start();

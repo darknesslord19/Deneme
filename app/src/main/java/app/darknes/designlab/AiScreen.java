@@ -37,6 +37,13 @@ final class AiScreen {
                 .setNegativeButton("İptal", null).show();
     }
 
+    static void failed(MainActivity a, Exception e) {
+        if (a.isDestroyed()) return;
+        new Ask(a).setTitle("Tasarlanamadı").setMessage(explain(e))
+                .setPositiveButton("AI ayarları", (d, w) -> Settings.keys(a))
+                .setNegativeButton("Kapat", null).show();
+    }
+
     private static EditText field(MainActivity a, LinearLayout box, String hint, String value, int type) {
         EditText e = new EditText(a);
         e.setHint(hint);
@@ -57,7 +64,7 @@ final class AiScreen {
                 Page made = read(ask(address, model, key, prompt));
                 a.runOnUiThread(() -> preview(a, made));
             } catch (Exception e) {
-                a.runOnUiThread(() -> a.toast("Olmadı: " + e.getMessage()));
+                a.runOnUiThread(() -> failed(a, e));
             }
         }).start();
     }
@@ -91,13 +98,80 @@ final class AiScreen {
         byte[] buf = new byte[8192];
         for (int n; in != null && (n = in.read(buf)) > 0; ) all.write(buf, 0, n);
         String text = all.toString("UTF-8");
-        if (code >= 300 || code < 200) throw new Exception("sunucu " + code + " " + text.substring(0, Math.min(120, text.length())));
+        if (code >= 300 || code < 200) throw new Refused(code, text);
         JSONObject r = new JSONObject(text);
-        if (!anthropic) return r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+        if (!anthropic) {
+            JSONObject first = r.getJSONArray("choices").getJSONObject(0);
+            String said = first.getJSONObject("message").optString("content", "");
+            if (said.isEmpty()) throw new Exception("Model boş yanıt verdi (" + first.optString("finish_reason", "?") + "). Başka bir model seç.");
+            return said;
+        }
         JSONArray parts = r.getJSONArray("content");
         for (int i = 0; i < parts.length(); i++)
             if (parts.getJSONObject(i).optString("type").equals("text")) return parts.getJSONObject(i).getString("text");
         throw new Exception("boş yanıt");
+    }
+
+    /** A status other than success, with what the service said about it. */
+    static final class Refused extends Exception {
+        final int code;
+        Refused(int code, String body) {
+            super(reason(body));
+            this.code = code;
+        }
+    }
+
+    private static String reason(String body) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"message\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(body);
+        String said = m.find() ? m.group(1).replace("\\n", " ").replace("\\\"", "\"") : body.trim();
+        return said.substring(0, Math.min(200, said.length()));
+    }
+
+    /** Why it failed, in words that say what to do. */
+    static String explain(Exception e) {
+        if (e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException) return "İnternete bağlanılamadı.";
+        if (e instanceof java.net.SocketTimeoutException) return "Yanıt gelmedi (zaman aşımı). Tekrar dene ya da daha hızlı bir model seç.";
+        if (!(e instanceof Refused)) return String.valueOf(e.getMessage());
+        int code = ((Refused) e).code;
+        String why = code == 401 || code == 403 ? "Anahtar kabul edilmedi."
+                : code == 400 && String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT).contains("api key") ? "Anahtar geçersiz."
+                : code == 404 ? "Bu model bulunamadı. \"Modelleri getir\" ile listeden seç."
+                : code == 429 ? "Kota doldu ya da çok sık istek gitti. Biraz bekle ya da daha küçük bir model (lite) seç."
+                : code >= 500 ? "Servis şu an yoğun, biraz sonra tekrar dene."
+                : "İstek reddedildi.";
+        return why + "\n\nSunucu " + code + ": " + e.getMessage();
+    }
+
+    /** The chat models this key may use, newest names first. */
+    static java.util.List<String> models(String address, String key) throws Exception {
+        boolean anthropic = address.contains("anthropic");
+        String list = anthropic ? address.replace("/v1/messages", "/v1/models?limit=100") : address.replace("/chat/completions", "/models");
+        if (list.equals(address)) throw new Exception("Bu adresten model listesi alınamıyor");
+        HttpURLConnection c = (HttpURLConnection) new URL(list).openConnection();
+        c.setInstanceFollowRedirects(false);
+        c.setConnectTimeout(20_000);
+        c.setReadTimeout(30_000);
+        if (anthropic) {
+            c.setRequestProperty("x-api-key", key);
+            c.setRequestProperty("anthropic-version", "2023-06-01");
+        } else c.setRequestProperty("authorization", "Bearer " + key);
+        int code = c.getResponseCode();
+        InputStream in = code < 300 ? c.getInputStream() : c.getErrorStream();
+        ByteArrayOutputStream all = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        for (int n; in != null && (n = in.read(buf)) > 0 && all.size() < 4_000_000; ) all.write(buf, 0, n);
+        String text = all.toString("UTF-8");
+        if (code >= 300 || code < 200) throw new Refused(code, text);
+        JSONArray data = new JSONObject(text).getJSONArray("data");
+        java.util.List<String> found = new java.util.ArrayList<>();
+        for (int i = 0; i < data.length(); i++) {
+            String id = data.getJSONObject(i).optString("id");
+            if (id.startsWith("models/")) id = id.substring(7);
+            if (!id.isEmpty() && !id.matches("(?i).*(embed|tts|whisper|audio|image|imagen|veo|lyria|dall|moderation|realtime|live|aqa|transcribe|video|robotics).*"))
+                found.add(id);
+        }
+        java.util.Collections.sort(found, java.util.Collections.reverseOrder());
+        return found;
     }
 
     private static int color(String s, int other) {
