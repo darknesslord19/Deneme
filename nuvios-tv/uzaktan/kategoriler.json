@@ -291,21 +291,21 @@
    "sirala": "populer"
   },
   {
-   "id": "korku",
-   "ad": "Korku",
-   "tip": "raf",
-   "tur": "film",
-   "filtre": "tur",
-   "deger": "27",
-   "sirala": "populer"
-  },
-  {
    "id": "bilimkurgu",
    "ad": "Bilim Kurgu",
    "tip": "raf",
    "tur": "film",
    "filtre": "tur",
    "deger": "878",
+   "sirala": "populer"
+  },
+  {
+   "id": "korku",
+   "ad": "Korku",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "27",
    "sirala": "populer"
   },
   {
