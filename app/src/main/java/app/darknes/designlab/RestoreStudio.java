@@ -18,7 +18,7 @@ import java.util.List;
 final class RestoreStudio {
     private static final int CRACKS = 0, PAINT = 1, FACE = 2, COLOR = 3, UP = 4, TONE = 5;
     private static final String[] NAMES = {"Çatlak ve leke", "Boyayıp sil", "Yüz onarma", "Renklendirme", "AI büyütme", "Netlik ve ton"};
-    private static final String[] NOTES = {"Otomatik bulur", "Üstünü boya, silinsin", "GFPGAN", "DDColor", "Real-ESRGAN", "Kontrast ve keskinlik"};
+    private static final String[] NOTES = {"Otomatik", "Elle boya", "GFPGAN", "DDColor", "Real-ESRGAN", "Kontrast"};
     private static final String[] MODEL = {null, null, "gfpgan", "ddcolor", "esrgan", null};
     private static final long[] ROOM = {0, 0, 1_000_000_000L, 700_000_000L, 400_000_000L, 0};
 
@@ -87,29 +87,39 @@ final class RestoreStudio {
         c.addView(size);
         TextView all = s.button("✨  Tek dokunuşla onar", true, this::everything);
         c.addView(all, -1, -2);
-        for (int row = 0; row < 3; row++) {
+        // three in a row, so that every control is on the screen at once. The space above a row belongs
+        // to the row: a top margin inside a vertically centred row pushes the card out of its bottom
+        for (int row = 0; row < 2; row++) {
             LinearLayout line = s.row();
-            for (int i = 0; i < 2; i++) {
-                int k = row * 2 + i;
+            for (int i = 0; i < 3; i++) {
+                int k = row * 3 + i;
                 LinearLayout card = s.column();
-                card.setPadding(s.dp(12), s.dp(10), s.dp(12), s.dp(10));
-                titles[k] = s.text(NAMES[k], 13);
+                card.setGravity(Gravity.CENTER);
+                card.setPadding(s.dp(4), s.dp(8), s.dp(4), s.dp(8));
+                titles[k] = s.text(NAMES[k], 12);
                 titles[k].setTypeface(Typeface.DEFAULT_BOLD);
+                titles[k].setGravity(Gravity.CENTER);
+                titles[k].setMaxLines(2);
                 card.addView(titles[k]);
-                TextView note = s.text(NOTES[k], 11);
+                TextView note = s.text(NOTES[k], 10);
                 note.setAlpha(.65f);
+                note.setGravity(Gravity.CENTER);
+                note.setSingleLine();
                 card.addView(note);
                 card.setOnClickListener(v -> tap(k));
+                card.setMinimumHeight(s.dp(62));
                 cards[k] = card;
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-                p.setMargins(i == 0 ? 0 : s.dp(4), s.dp(8), i == 0 ? s.dp(4) : 0, 0);
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
+                p.leftMargin = i == 0 ? 0 : s.dp(6);
                 line.addView(card, p);
             }
-            c.addView(line);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.topMargin = s.dp(6);
+            c.addView(line, lp);
         }
         LinearLayout big = s.row();
         TextView label = s.text("Büyütme", 12);
-        big.addView(label, s.dp(90), -2);
+        big.addView(label, s.dp(68), -2);
         for (int i = 0; i < 2; i++) {
             int k = i;
             twice[i] = s.button(i == 0 ? "2x" : "4x", false, () -> { times = k == 0 ? 2 : 4; refresh(); });
@@ -118,16 +128,17 @@ final class RestoreStudio {
             big.addView(twice[i], p);
         }
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
-        bp.topMargin = s.dp(10);
+        bp.topMargin = s.dp(8);
         c.addView(big, bp);
+        TextView back = s.button("Sıfırla", false, () -> {
+            if (!busy && now.done != 0) push(new State(original, 0));
+        });
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -2, 1);
+        rp.leftMargin = s.dp(6);
+        big.addView(back, rp);
         s.slider("Yüz ve renk gücü", 20, 100, power, p -> power = p);
         s.slider("Çatlak hassasiyeti", 20, 100, sense, p -> sense = p);
-        c.addView(s.button("Sıfırla", false, () -> {
-            if (!busy && now.done != 0) push(new State(original, 0));
-        }), -1, -2);
-
         View sheet = (View) s.controls.getParent();
-        sheet.getLayoutParams().height = a.getResources().getDisplayMetrics().heightPixels / 2;
         s.doneButton().setText("Uygula");
         s.headButton("undo", () -> {
             if (busy || past.isEmpty()) return;
@@ -137,6 +148,11 @@ final class RestoreStudio {
         s.done = this::apply;
         s.dialog.setOnDismissListener(d -> { closed = true; stopped = true; });
         refresh();
+        // as tall as the controls are, but never so tall that the photo disappears (then they scroll)
+        android.util.DisplayMetrics screen = a.getResources().getDisplayMetrics();
+        c.measure(View.MeasureSpec.makeMeasureSpec(screen.widthPixels, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        sheet.getLayoutParams().height = Math.min(c.getMeasuredHeight(), Math.round(screen.heightPixels * .6f));
         s.show();
     }
 
