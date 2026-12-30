@@ -60,6 +60,7 @@ final class RestoreStudio {
     private void show() {
         stage = new Compare();
         s.work.addView(stage);
+        ((LinearLayout.LayoutParams) s.work.getLayoutParams()).setMargins(s.dp(8), s.dp(8), s.dp(8), s.dp(8));
         cover = s.column();
         cover.setGravity(Gravity.CENTER);
         cover.setPadding(s.dp(24), s.dp(24), s.dp(24), s.dp(24));
@@ -118,27 +119,36 @@ final class RestoreStudio {
             c.addView(line, lp);
         }
         LinearLayout big = s.row();
-        TextView label = s.text("Büyütme", 12);
-        big.addView(label, s.dp(68), -2);
         for (int i = 0; i < 2; i++) {
             int k = i;
             twice[i] = s.button(i == 0 ? "2x" : "4x", false, () -> { times = k == 0 ? 2 : 4; refresh(); });
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
-            p.leftMargin = s.dp(6);
+            p.leftMargin = i == 0 ? 0 : s.dp(6);
             big.addView(twice[i], p);
         }
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
         bp.topMargin = s.dp(8);
         c.addView(big, bp);
+        s.into = tune;
+        s.slider("Yüz ve renk gücü", 20, 100, power, p -> power = p);
+        s.slider("Çatlak hassasiyeti", 20, 100, sense, p -> sense = p);
+        s.into = c;
+        tune.setVisibility(View.GONE);
+        c.addView(tune);
         TextView back = s.button("Sıfırla", false, () -> {
             if (!busy && now.done != 0) push(new State(original, 0));
         });
+        LinearLayout tune = s.column();
+        TextView more = s.button("Ayarlar", false, () -> {
+            tune.setVisibility(tune.getVisibility() == View.GONE ? View.VISIBLE : View.GONE);
+            fit();
+        });
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(0, -2, 1);
+        mp.leftMargin = s.dp(6);
+        big.addView(more, mp);
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -2, 1);
         rp.leftMargin = s.dp(6);
         big.addView(back, rp);
-        s.slider("Yüz ve renk gücü", 20, 100, power, p -> power = p);
-        s.slider("Çatlak hassasiyeti", 20, 100, sense, p -> sense = p);
-        View sheet = (View) s.controls.getParent();
         s.doneButton().setText("Uygula");
         s.headButton("undo", () -> {
             if (busy || past.isEmpty()) return;
@@ -148,12 +158,18 @@ final class RestoreStudio {
         s.done = this::apply;
         s.dialog.setOnDismissListener(d -> { closed = true; stopped = true; });
         refresh();
-        // as tall as the controls are, but never so tall that the photo disappears (then they scroll)
-        android.util.DisplayMetrics screen = a.getResources().getDisplayMetrics();
-        c.measure(View.MeasureSpec.makeMeasureSpec(screen.widthPixels, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        sheet.getLayoutParams().height = Math.min(c.getMeasuredHeight(), Math.round(screen.heightPixels * .6f));
+        fit();
         s.show();
+    }
+
+    /** The sheet is as tall as what it shows, never more than half the screen (then it scrolls). */
+    private void fit() {
+        android.util.DisplayMetrics screen = a.getResources().getDisplayMetrics();
+        View sheet = (View) s.controls.getParent();
+        s.controls.measure(View.MeasureSpec.makeMeasureSpec(screen.widthPixels, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        sheet.getLayoutParams().height = Math.min(s.controls.getMeasuredHeight(), screen.heightPixels / 2);
+        sheet.requestLayout();
     }
 
     private void push(State next) {
@@ -374,7 +390,7 @@ final class RestoreStudio {
 
         @Override protected void onDraw(Canvas c) {
             Bitmap after = now.picture;
-            float gap = s.dp(10);
+            float gap = s.dp(4);
             float k = Math.min((getWidth() - 2 * gap) / after.getWidth(), (getHeight() - 2 * gap) / after.getHeight());
             float w = after.getWidth() * k, h = after.getHeight() * k;
             box.set((getWidth() - w) / 2, (getHeight() - h) / 2, (getWidth() + w) / 2, (getHeight() + h) / 2);
