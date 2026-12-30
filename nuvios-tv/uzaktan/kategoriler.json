@@ -418,6 +418,15 @@
    ]
   },
   {
+   "id": "kmyaa0fug",
+   "ad": "Animasyon",
+   "filtre": "ara",
+   "deger": "Animasyon",
+   "tip": "raf",
+   "tur": "film",
+   "sirala": "populer"
+  },
+  {
    "id": "temalar",
    "ad": "Temalar",
    "tip": "klasor",
@@ -513,15 +522,6 @@
      "deger": "desert island"
     }
    ]
-  },
-  {
-   "id": "kmyaa0fug",
-   "ad": "Animasyon",
-   "filtre": "ara",
-   "deger": "Animasyon",
-   "tip": "raf",
-   "tur": "film",
-   "sirala": "populer"
   },
   {
    "id": "kmy6hw7s7",
