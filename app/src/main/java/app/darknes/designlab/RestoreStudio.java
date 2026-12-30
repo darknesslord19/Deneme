@@ -129,12 +129,6 @@ final class RestoreStudio {
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
         bp.topMargin = s.dp(8);
         c.addView(big, bp);
-        s.into = tune;
-        s.slider("Yüz ve renk gücü", 20, 100, power, p -> power = p);
-        s.slider("Çatlak hassasiyeti", 20, 100, sense, p -> sense = p);
-        s.into = c;
-        tune.setVisibility(View.GONE);
-        c.addView(tune);
         TextView back = s.button("Sıfırla", false, () -> {
             if (!busy && now.done != 0) push(new State(original, 0));
         });
@@ -149,6 +143,12 @@ final class RestoreStudio {
         LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -2, 1);
         rp.leftMargin = s.dp(6);
         big.addView(back, rp);
+        s.into = tune;
+        s.slider("Yüz ve renk gücü", 20, 100, power, p -> power = p);
+        s.slider("Çatlak hassasiyeti", 20, 100, sense, p -> sense = p);
+        s.into = c;
+        tune.setVisibility(View.GONE);
+        c.addView(tune);
         s.doneButton().setText("Uygula");
         s.headButton("undo", () -> {
             if (busy || past.isEmpty()) return;
