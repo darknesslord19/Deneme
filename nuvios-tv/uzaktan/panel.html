@@ -114,6 +114,11 @@ body.secim main{padding-bottom:170px}body.secim #bildirim{bottom:190px}
 .ana,.sekmeler button[aria-selected=true],#onay-tamam,.secildi .daire{background:linear-gradient(120deg,var(--g1),var(--g2))!important;border-color:transparent!important;color:var(--ust)!important}
 dialog.kirmizi #onay-tamam{background:#e5404f!important;color:#fff!important}
 .sekmeler button[aria-selected=true] .sayi{background:#0009;color:#fff}
+/* İkonu üstte, yazısı altta araç düğmeleri */
+.araclar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 18px}
+.araclar button{background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:500;line-height:1.25}
+.araclar i{width:62px;height:62px;border-radius:20px;display:grid;place-items:center;background:var(--dug);border:1px solid var(--kenar);color:var(--vurgu)}
+.araclar svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* Kategori listesi */
 .bolum{display:flex;gap:8px;align-items:center;margin:4px 0 12px}.bolum h2{flex:1;margin:0 4px;font-size:18px}.bolum .ana{border-radius:12px}
 #kategoriler #kara{margin:0;border-radius:14px}
@@ -215,11 +220,11 @@ temaUygula();
       <button class="ana">Ekle</button>
     </div>
   </form>
-  <div class="satir" style="margin:0 0 12px;flex-wrap:wrap">
-    <input id="ara" type="search" placeholder="Listede ara" style="flex:1 0 100%">
-    <button id="yenile" style="flex:1 1 auto">Yenile</button>
-    <button id="yedekal" style="flex:1 1 auto">Telefona yedekle</button>
-    <button id="yedek" style="flex:1 1 auto">Yedeği geri yükle</button>
+      <input id="ara" type="search" placeholder="Listede ara">
+  <div class="araclar">
+    <button type="button" id="yenile"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4L3 9.5M3 4v5.5h5.5M4 13a8 8 0 0 0 14.5 4l2.5-2.5M21 20v-5.5h-5.5"/></svg></i>Yenile</button>
+    <button type="button" id="yedekal"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></i>Telefona yedekle</button>
+    <button type="button" id="yedek"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3.5 2"/></svg></i>Yedeği geri yükle</button>
   </div>
   <ul id="liste"></ul>
   </div>
