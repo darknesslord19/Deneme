@@ -136,13 +136,6 @@
      "deger": "GAIN"
     },
     {
-     "id": "puhu",
-     "ad": "puhu",
-     "gorsel": "puhu",
-     "filtre": "platform",
-     "deger": "puhutv"
-    },
-    {
      "id": "blutv",
      "ad": "BluTV",
      "gorsel": "blutv",
