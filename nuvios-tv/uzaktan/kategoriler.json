@@ -603,5 +603,47 @@
     ]
    }
   }
+ ],
+ "kataloglar": [
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "series",
+   "id": "top"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "Türkçe",
+   "id": "recent"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "movie",
+   "id": "top"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "series",
+   "id": "anime"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "YouTube",
+   "id": "youtube_series"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "YouTube",
+   "id": "youtube_movies"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "YouTube",
+   "id": "youtube_videos"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "AI",
+   "id": "ai"
+  }
  ]
 }
