@@ -278,9 +278,11 @@ final class Studio {
 
     // ---------- remove an object or repair a crack ----------
 
-    static void remove(MainActivity a, Layer l) {
+    static void remove(MainActivity a, Layer l) { remove(a, l.image, made -> a.replaceKeepingSize(l, made)); }
+
+    static void remove(MainActivity a, Bitmap from, java.util.function.Consumer<Bitmap> keep) {
         Screen s = new Screen(a, "heal", "Nesne Sil / Onar");
-        Bitmap[] work = {Fx.fitInside(l.image, 1400).copy(Bitmap.Config.ARGB_8888, true)};
+        Bitmap[] work = {Fx.fitInside(from, 1400).copy(Bitmap.Config.ARGB_8888, true)};
         int w = work[0].getWidth(), h = work[0].getHeight();
         byte[] mask = new byte[w * h];
         int[] size = {30};
@@ -390,7 +392,7 @@ final class Studio {
             v.bitmap = work[0];
             v.invalidate();
         });
-        s.done = () -> { if (changed[0] && !busy[0]) a.replaceKeepingSize(l, work[0]); };
+        s.done = () -> { if (changed[0] && !busy[0]) keep.accept(work[0]); };
         s.show();
     }
 

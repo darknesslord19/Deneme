@@ -98,21 +98,7 @@ final class AiTools {
         work(a, "Renklendirme", p -> AiRun.colorize(a, src, 1), made -> put(a, l, made), "Renklendirilemedi.");
     }
 
-    private static void faces(MainActivity a, Layer l) {
-        if (!ready(a, "gfpgan", 1_000_000_000L)) return;
-        Bitmap src = l.image;
-        work(a, "Yüz onarma", p -> AiRun.faces(a, src, .9f), made -> put(a, l, made), "Fotoğrafta yüz bulunamadı.");
-    }
-
-    static void restore(MainActivity a, Layer l) {
-        String[] names = {"Yüzleri onar", "Çizik ve yırtıkları boyayıp sil", "Netleştir ve büyüt", "Renklendir"};
-        new Ask(a).setTitle("Fotoğraf Onar").setItems(names, (d, k) -> {
-            if (k == 0) faces(a, l);
-            else if (k == 1) Studio.remove(a, l);
-            else if (k == 2) upscale(a, l);
-            else colorize(a, l);
-        }).show();
-    }
+    static void restore(MainActivity a, Layer l) { RestoreStudio.open(a, l); }
 
     static void cartoon(MainActivity a, Layer l) {
         Bitmap src = l.image;

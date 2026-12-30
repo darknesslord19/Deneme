@@ -331,7 +331,7 @@ public class MainActivity extends Activity {
                 case "AI Araçları":
                     back();
                     onPicture(l, "enhance", "AI Büyüt", x -> AiTools.upscale(this, x));
-                    onPicture(l, "heal", "Fotoğraf Onar", x -> AiTools.restore(this, x));
+                    onPicture(l, "heal", "Onarım Stüdyosu", x -> AiTools.restore(this, x));
                     onPicture(l, "palette", "Renklendir", x -> ColorStudio.open(this, ColorStudio.PHOTO, x));
                     onPicture(l, "palette", "AI Renk", x -> AiTools.colorize(this, x));
                     onPicture(l, "tint", "Çizim Boyama", x -> ColorStudio.open(this, ColorStudio.DRAWING, x));
@@ -449,6 +449,7 @@ public class MainActivity extends Activity {
             tool("magic", "DesignLab AI", () -> AiLive.open(this));
             tool("magic", "AI Design", () -> AiScreen.open(this));
             tool("magic", "AI Prompt", () -> ToolStudio.prompt(this));
+            tool("heal", "Onarım Stüdyosu", this::restorePhoto);
             tool("palette", "Renklendir", () -> ColorStudio.open(this, ColorStudio.PHOTO, null));
             tool("tint", "Çizim Boyama", () -> ColorStudio.open(this, ColorStudio.DRAWING, null));
             tool("eye", "Kırmızı Göz", () -> ColorStudio.open(this, ColorStudio.RED_EYE, null));
@@ -3550,6 +3551,14 @@ public class MainActivity extends Activity {
 
     private void quotes() {
         QuoteSheet.open(this, this::addText);
+    }
+
+    /** The repair screen on the chosen picture, or else on the topmost one. */
+    private void restorePhoto() {
+        Layer l = editor.selected != null && editor.selected.image != null ? editor.selected : null;
+        for (int i = page.layers.size() - 1; l == null && i >= 0; i--)
+            if (page.layers.get(i).image != null && page.layers.get(i).visible) l = page.layers.get(i);
+        RestoreStudio.open(this, l);
     }
 
     void addImage(Bitmap b, float longest) {
