@@ -327,6 +327,15 @@
    "sirala": "populer"
   },
   {
+   "id": "kmya9xs6s",
+   "ad": "Fantastik",
+   "filtre": "ara",
+   "deger": "Fantastik",
+   "tip": "raf",
+   "tur": "film",
+   "sirala": "populer"
+  },
+  {
    "id": "turler",
    "ad": "Türler",
    "tip": "klasor",
@@ -407,15 +416,6 @@
      "dizideger": "99"
     }
    ]
-  },
-  {
-   "id": "kmya9xs6s",
-   "ad": "Fantastik",
-   "filtre": "ara",
-   "deger": "Fantastik",
-   "tip": "raf",
-   "tur": "film",
-   "sirala": "populer"
   },
   {
    "id": "temalar",
