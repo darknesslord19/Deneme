@@ -282,21 +282,21 @@
    "sirala": "yeni"
   },
   {
-   "id": "aksiyon",
-   "ad": "Aksiyon",
-   "tip": "raf",
-   "tur": "film",
-   "filtre": "tur",
-   "deger": "28",
-   "sirala": "populer"
-  },
-  {
    "id": "kmyaa0fug",
    "ad": "Animasyon",
    "filtre": "ara",
    "deger": "Animasyon",
    "tip": "raf",
    "tur": "film",
+   "sirala": "populer"
+  },
+  {
+   "id": "aksiyon",
+   "ad": "Aksiyon",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "28",
    "sirala": "populer"
   },
   {
