@@ -22,6 +22,43 @@
                 <data android:mimeType="application/x-zip-compressed" />
                 <data android:mimeType="application/x-plp" />
                 <data android:mimeType="application/plp" />
+                <!-- Telegram calls files it does not know plain text -->
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- whatever type a sender claims, a path ending in a project extension is ours;
+                 the pattern matcher stops at the first dot, so each extra dot needs its own line -->
+            <intent-filter android:label="DesignLab">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.plp" />
+                <data android:pathPattern=".*\\..*\\.plp" />
+                <data android:pathPattern=".*\\..*\\..*\\.plp" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.plp" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.plp" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.plp" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\.plp" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.plp" />
+                <data android:pathPattern=".*\\.PLP" />
+                <data android:pathPattern=".*\\..*\\.PLP" />
+                <data android:pathPattern=".*\\..*\\..*\\.PLP" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.PLP" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.PLP" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.PLP" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\.PLP" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.PLP" />
+                <data android:pathPattern=".*\\.design" />
+                <data android:pathPattern=".*\\..*\\.design" />
+                <data android:pathPattern=".*\\..*\\..*\\.design" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.design" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\.design" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\.design" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\.design" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.design" />
             </intent-filter>
         </activity>
     </application>
