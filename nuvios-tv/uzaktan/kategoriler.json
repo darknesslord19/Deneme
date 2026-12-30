@@ -291,21 +291,21 @@
    "sirala": "populer"
   },
   {
-   "id": "bilimkurgu",
-   "ad": "Bilim Kurgu",
-   "tip": "raf",
-   "tur": "film",
-   "filtre": "tur",
-   "deger": "878",
-   "sirala": "populer"
-  },
-  {
    "id": "kmyaa0fug",
    "ad": "Animasyon",
    "filtre": "ara",
    "deger": "Animasyon",
    "tip": "raf",
    "tur": "film",
+   "sirala": "populer"
+  },
+  {
+   "id": "bilimkurgu",
+   "ad": "Bilim Kurgu",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "878",
    "sirala": "populer"
   },
   {
