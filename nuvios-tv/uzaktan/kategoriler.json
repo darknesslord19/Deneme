@@ -318,21 +318,21 @@
    "sirala": "populer"
   },
   {
-   "id": "dram",
-   "ad": "Dram",
-   "tip": "raf",
-   "tur": "film",
-   "filtre": "tur",
-   "deger": "18",
-   "sirala": "populer"
-  },
-  {
    "id": "kmya9xs6s",
    "ad": "Fantastik",
    "filtre": "ara",
    "deger": "Fantastik",
    "tip": "raf",
    "tur": "film",
+   "sirala": "populer"
+  },
+  {
+   "id": "dram",
+   "ad": "Dram",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "18",
    "sirala": "populer"
   },
   {
