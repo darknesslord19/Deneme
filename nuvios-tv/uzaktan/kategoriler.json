@@ -336,6 +336,15 @@
    "sirala": "populer"
   },
   {
+   "id": "kmyaa0fug",
+   "ad": "Animasyon",
+   "filtre": "ara",
+   "deger": "Animasyon",
+   "tip": "raf",
+   "tur": "film",
+   "sirala": "populer"
+  },
+  {
    "id": "turler",
    "ad": "Türler",
    "tip": "klasor",
@@ -416,15 +425,6 @@
      "dizideger": "99"
     }
    ]
-  },
-  {
-   "id": "kmyaa0fug",
-   "ad": "Animasyon",
-   "filtre": "ara",
-   "deger": "Animasyon",
-   "tip": "raf",
-   "tur": "film",
-   "sirala": "populer"
   },
   {
    "id": "temalar",
