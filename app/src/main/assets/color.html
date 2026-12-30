@@ -522,4 +522,22 @@ cv.onpointerup=e=>{if(!pts.has(e.pointerId))return;if(!pinch){start();if(busy&&u
 cv.onpointercancel=e=>{wait=null;clearTimeout(timer);if(busy&&up)up(e);busy=false;pts.delete(e.pointerId);if(!pts.size)pinch=null};
 for(const c of['.z-open','.b-open','.r-open'])root.querySelector(c)?.addEventListener('click',()=>zoomTo(1))}
 })();</script>
-<script>window.open_=(tool,url)=>{show(tool);if(url)({cz:loadCz,bo:loadBo,kg:loadKg})[tool](url)}</script></body></html>
+<style>
+#cz,#bo,#kg{background:var(--bg,#333620)!important;color:var(--ink,#f1f2e6)!important}
+html,body{background:var(--bg,#333620)!important}
+#cz .p-panel,#bo .p-panel,#kg .p-panel{background:var(--bar,#3f4228)!important}
+#cz .p-stage,#bo .p-stage,#kg .p-stage{background:var(--stage,#26281a)!important}
+.p-two button,.p-top button:not(.ico),.ico>i{background:var(--chip,#4b4e34)!important;color:var(--ink,#f1f2e6)!important}
+.p-two button.on,.p-nav button.on i,#cz .p-panel button.ico.on>i,#bo .p-panel button.ico.on>i,#kg .p-panel button.ico.on>i,#cz .p-panel button.ico.ok>i,#bo .p-panel button.ico.ok>i,#kg .p-panel button.ico.ok>i{background:var(--light,#6a6d3e)!important;box-shadow:inset 0 0 0 1.5px var(--main,#d9dc9a)!important}
+.p-two button,.p-nav button i{box-shadow:none}
+.ico,.ico small,.p-nav button,.p-two button,.p-panel label,.p-panel span,.p-top b{color:var(--ink,#f1f2e6)!important}
+.p-top .ico.ok>i{background:var(--main,#d9dc9a)!important;color:var(--on,#23250f)!important}
+.p-top .ico.ok>i svg{fill:var(--on,#23250f)!important}
+.ico>i svg,.p-nav svg{fill:currentColor}
+.p-stage .p-zoom button{background:var(--bar,#3f4228)!important}
+.p-zoom svg{fill:var(--ink,#f1f2e6)!important}
+.p-hint,.p-cov,.p-ba,.p-ba *,.p-zoom span{color:#fff!important}
+.p-ba svg{fill:#fff!important}
+#cz .p-dt.on,#bo .p-dt.on,.p-sw.on u{box-shadow:0 0 0 2px var(--main,#a8c7fa)!important}
+.p-panel input[type=range]{accent-color:var(--main,#a8c7fa)!important}
+</style><script>window.theme=(bg,bar,chip,light,main,ink,stage,on)=>{const v={bg,bar,chip,light,main,ink,stage,on};for(const k in v)document.documentElement.style.setProperty('--'+k,v[k])}</script><script>window.open_=(tool,url)=>{show(tool);if(url)({cz:loadCz,bo:loadBo,kg:loadKg})[tool](url)}</script></body></html>

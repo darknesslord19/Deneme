@@ -10,6 +10,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.util.Base64;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -45,7 +46,7 @@ final class ColorStudio {
                         .setPositiveButton("Çık", (d, w) -> dismiss()).setNegativeButton("Kal", null).show();
             }
         };
-        web.setBackgroundColor(0xFF333620);
+        web.setBackgroundColor(Ui.BAR);
         WebSettings set = web.getSettings();
         set.setJavaScriptEnabled(true);
         set.setBlockNetworkLoads(true);
@@ -54,6 +55,7 @@ final class ColorStudio {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
             @Override public void onPageFinished(WebView v, String url) {
                 String picture = l == null || l.image == null ? "" : encode(l.image);
+                v.evaluateJavascript(themeScript(), null);
                 v.evaluateJavascript("window.open_('" + tool + "','" + picture + "')", null);
             }
             @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail gone) {
@@ -66,13 +68,28 @@ final class ColorStudio {
         web.setFitsSystemWindows(true);
         dialog.setContentView(web);
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setStatusBarColor(0xFF333620);
-            dialog.getWindow().setNavigationBarColor(0xFF333620);
-            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF333620));
+            dialog.getWindow().setStatusBarColor(Ui.BAR);
+            dialog.getWindow().setNavigationBarColor(Ui.BAR);
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Ui.BAR));
+            if (pale(Ui.BG)) dialog.getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
         dialog.setOnDismissListener(d -> web.destroy());
         web.loadUrl("file:///android_asset/color.html");
         dialog.show();
+    }
+
+    private static boolean pale(int c) {
+        return Color.red(c) * .3f + Color.green(c) * .59f + Color.blue(c) * .11f > 150;
+    }
+
+    private static String hex(int c) { return "'" + String.format("#%06x", c & 0xFFFFFF) + "'"; }
+
+    /** The chosen theme's colours: screen, bar, tile, chosen tile, main colour, writing, picture ground, writing on the main colour. */
+    private static String themeScript() {
+        return "window.theme(" + hex(Ui.BAR) + ',' + hex(Ui.BAR) + ',' + hex(Ui.CHIP) + ',' + hex(Ui.LIGHT) + ','
+                + hex(Ui.GREEN) + ',' + hex(Ui.INK) + ',' + hex(Ui.BG) + ','
+                + hex(pale(Ui.GREEN) ? 0xFF15170F : Color.WHITE) + ")";
     }
 
     private static String encode(Bitmap b) {
