@@ -506,6 +506,15 @@
    ]
   },
   {
+   "id": "kmya9xs6s",
+   "ad": "Fantastik",
+   "filtre": "ara",
+   "deger": "Fantastik",
+   "tip": "raf",
+   "tur": "film",
+   "sirala": "populer"
+  },
+  {
    "id": "kmy6hw7s7",
    "ad": "DarkTV Filmler",
    "tip": "klasor",
@@ -584,15 +593,6 @@
      "deger": "Zombi"
     }
    ]
-  },
-  {
-   "id": "kmya9xs6s",
-   "ad": "Fantastik",
-   "filtre": "ara",
-   "deger": "Fantastik",
-   "tip": "raf",
-   "tur": "film",
-   "sirala": "populer"
   }
  ],
  "ayarlarGizli": true,
