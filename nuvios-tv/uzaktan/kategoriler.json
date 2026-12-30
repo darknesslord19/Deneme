@@ -652,12 +652,12 @@
   {
    "addon": "org.izlelan.catalog",
    "tur": "YouTube",
-   "id": "youtube_movies"
+   "id": "youtube_videos"
   },
   {
    "addon": "org.izlelan.catalog",
    "tur": "YouTube",
-   "id": "youtube_videos"
+   "id": "youtube_movies"
   },
   {
    "addon": "org.izlelan.catalog",
