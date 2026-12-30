@@ -64,12 +64,13 @@ public class MainActivity extends Activity {
         if (saved.isEmpty()) pages.add(page = new Page());
         else { pages.addAll(saved); page = pages.get(0); }
         Autosaves.opened(pages);
+        if (b == null) incoming = opened(getIntent());
         if (b != null && running) { build(); return; }      // rebuilt for a new look: nothing to ask
         running = true;
         boolean unfinished = false;
         for (Page one : pages) unfinished |= !one.layers.isEmpty();
         long saved_at = new java.io.File(getFilesDir(), "project/project.json").lastModified();
-        boolean ask = unfinished;
+        boolean ask = unfinished && incoming == null;
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         Splash opening = new Splash(this);
@@ -86,6 +87,7 @@ public class MainActivity extends Activity {
                 getWindow().setNavigationBarColor(BAR);
                 if (ask) Cinema.restore(this, saved_at);
                 Cinema.tourOnce(this);
+                openIncoming();
             });
         }, Splash.LENGTH);
     }
@@ -2378,7 +2380,7 @@ public class MainActivity extends Activity {
 
     private void menu(View anchor) {
         Settings.menu(this, anchor,
-                new String[]{"Kaydet / Paylaş", "İkonlar", "Projelerim", "Dosya aç (.design, .psd)", "Adobe dosyası ekle",
+                new String[]{"Kaydet / Paylaş", "İkonlar", "Projelerim", "Dosya aç (.design, .psd, .plp)", "Adobe dosyası ekle",
                         "DesignLab klasörü", "Tuval boyutu", "Katmanları grupla", T.t("New canvas"), T.t("Clear canvas"), "Otomatik kaydı kurtar", "Ayarlar"},
                 new String[]{"export-variant", "shape-outline", "folder-outline", "folder-open-outline", "file-import-outline",
                         "folder-outline", "resize", "layers-outline", "plus-box-outline", "trash-can-outline", "backup-restore", "cog-outline"},
@@ -2875,6 +2877,18 @@ public class MainActivity extends Activity {
             if (request == 21) {
                 int n = Design.restore(this, in);
                 toast(n > 0 ? n + " proje geri yüklendi: Projelerim'e bak" : "Bu dosyada proje bulunamadı");
+                return;
+            }
+            String named = "";
+            try (android.database.Cursor q = getContentResolver().query(uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (q != null && q.moveToFirst() && q.getString(0) != null) named = q.getString(0).toLowerCase(java.util.Locale.ROOT);
+            } catch (Exception ignored) {}
+            if (named.endsWith(".plp")) {
+                Plp.Result made = Plp.read(in);
+                ArrayList<Page> one = new ArrayList<>();
+                one.add(made.page);
+                openPages(one);
+                toast(made.skipped == 0 ? "PixelLab projesi açıldı" : "PixelLab projesi açıldı, " + made.skipped + " öğe aktarılamadı");
                 return;
             }
             java.io.BufferedInputStream b = new java.io.BufferedInputStream(in);
@@ -3932,6 +3946,29 @@ public class MainActivity extends Activity {
             clock.postDelayed(this, 60_000);
         }
     };
+
+    private Uri incoming;                 // a project tapped elsewhere, waiting for the editor
+
+    private Uri opened(Intent i) {
+        boolean again = i == null || (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        return again || !Intent.ACTION_VIEW.equals(i.getAction()) ? null : i.getData();
+    }
+
+    private void openIncoming() {
+        Uri uri = incoming;
+        if (uri == null || editor == null) return;
+        incoming = null;
+        fileChosen(20, uri);
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        Uri uri = opened(i);
+        if (uri == null) return;
+        incoming = uri;
+        openIncoming();                   // during the opening animation it waits for its end
+    }
 
     @Override protected void onResume() {
         super.onResume();

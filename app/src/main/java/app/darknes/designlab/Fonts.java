@@ -52,6 +52,28 @@ final class Fonts {
         return out;
     }
 
+    /** The file name a font out of a project is kept under: the same bytes always give the same name. */
+    static String kept(String name, byte[] bytes) {
+        String end = bytes.length > 4 && bytes[0] == 'O' && bytes[1] == 'T' ? ".otf" : ".ttf";
+        return name.replace('/', '_') + " " + Integer.toHexString(java.util.Arrays.hashCode(bytes)) + end;
+    }
+
+    /** Keeps a font that came inside a project; false when it is not a readable font. */
+    static boolean keep(String name, byte[] bytes) {
+        if (bytes.length > 40_000_000) return false;
+        File to = new File(dir, kept(name, bytes));
+        if (to.exists()) return true;
+        File part = new File(to.getPath() + ".part");
+        try (OutputStream out = new FileOutputStream(part)) {
+            out.write(bytes);
+        } catch (Exception e) {
+            part.delete();
+            return false;
+        }
+        if (!readable(part) || !part.renameTo(to)) { part.delete(); return false; }
+        return true;
+    }
+
     static String key(String file) { return PREFIX + file; }
 
     static String label(String file) { return file.substring(0, file.lastIndexOf('.')); }
