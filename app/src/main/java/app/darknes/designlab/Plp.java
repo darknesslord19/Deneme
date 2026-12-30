@@ -5,8 +5,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.*;
 import java.util.HashMap;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
+import java.util.zip.DataFormatException;
+import java.util.zip.Inflater;
 
 /**
  * Opens a PixelLab project (.plp): a zip with data.plab (JSON) and the pictures and fonts under res/.
@@ -20,26 +20,70 @@ final class Plp {
         int skipped;
     }
 
+    /*
+     * The zip is read through its own directory. PixelLab writes names such as "/res/u3a7", which
+     * Android 14's ZipInputStream refuses; no name here is ever used as a path on disk.
+     */
     private static Map entries(InputStream in) throws IOException {
+        ByteArrayOutputStream whole = new ByteArrayOutputStream();
+        byte[] part = new byte[65536];
+        for (int n; (n = in.read(part)) > 0; ) {
+            if (whole.size() + n > 80_000_000) throw new IOException("Proje çok büyük");
+            whole.write(part, 0, n);
+        }
+        byte[] z = whole.toByteArray();
+        int end = z.length - 22;
+        while (end >= 0 && end >= z.length - 65557 && u32(z, end) != 0x06054b50L) end--;
+        if (end < 0 || u32(z, end) != 0x06054b50L) throw new IOException("Proje dosyası eksik veya bozuk");
+        int count = u16(z, end + 10);
+        if (count > 600) throw new IOException("Proje çok büyük");
         Map all = new Map();
         long total = 0;
-        try (ZipInputStream zip = new ZipInputStream(in)) {
-            byte[] part = new byte[65536];
-            for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
-                if (e.isDirectory()) continue;
-                if (all.size() >= 600) throw new IOException("Proje çok büyük");
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
-                for (int n; (n = zip.read(part)) > 0; ) {
-                    total += n;
-                    if (total > 160_000_000L) throw new IOException("Proje çok büyük");
-                    out.write(part, 0, n);
-                }
-                String name = e.getName();
-                all.put(name.substring(name.lastIndexOf('/') + 1), out.toByteArray());    // only the last part is used
+        try {
+            int at = (int) u32(z, end + 16);
+            for (int i = 0; i < count; i++) {
+                if (u32(z, at) != 0x02014b50L) break;
+                int method = u16(z, at + 10), packed = (int) u32(z, at + 20), nameLength = u16(z, at + 28);
+                long size = u32(z, at + 24);
+                int local = (int) u32(z, at + 42);
+                String name = new String(z, at + 46, nameLength, "UTF-8");
+                at += 46 + nameLength + u16(z, at + 30) + u16(z, at + 32);
+                if (name.endsWith("/")) continue;
+                total += size;
+                if (total > 160_000_000L) throw new IOException("Proje çok büyük");
+                int from = local + 30 + u16(z, local + 26) + u16(z, local + 28);
+                byte[] out;
+                if (method == 0) out = java.util.Arrays.copyOfRange(z, from, from + packed);
+                else if (method == 8) out = inflate(z, from, packed, (int) size);
+                else continue;
+                all.put(name.substring(name.lastIndexOf('/') + 1), out);
             }
+        } catch (IndexOutOfBoundsException | IllegalArgumentException | NegativeArraySizeException | DataFormatException e) {
+            throw new IOException("Proje dosyası eksik veya bozuk");
         }
         return all;
     }
+
+    private static byte[] inflate(byte[] z, int from, int packed, int size) throws DataFormatException {
+        Inflater inflater = new Inflater(true);
+        try {
+            inflater.setInput(z, from, packed);
+            byte[] out = new byte[size];
+            int done = 0;
+            while (done < size) {
+                int n = inflater.inflate(out, done, size - done);
+                if (n == 0) throw new DataFormatException("short");
+                done += n;
+            }
+            return out;
+        } finally {
+            inflater.end();
+        }
+    }
+
+    private static int u16(byte[] b, int at) { return (b[at] & 255) | (b[at + 1] & 255) << 8; }
+
+    private static long u32(byte[] b, int at) { return u16(b, at) | (long) u16(b, at + 2) << 16; }
 
     private static final class Map extends HashMap<String, byte[]> {}
 
