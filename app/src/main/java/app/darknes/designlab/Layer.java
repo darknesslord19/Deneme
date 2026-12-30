@@ -53,6 +53,7 @@ final class Layer {
     int back = 0, backRound = 20;       // colour behind the words, 0 = none
     int side = 0;                       // colour of the 3D sides, 0 = taken from the outline or fill
 
+    String echo = "";                   // depth made of repeats, see Echo
     String spans = "";                  // letters given their own look, see Spans
     int wave = 0, tilt = 0;             // letters riding up and down, and leaning, one by one
     boolean innerOn = false;            // coloured inner shadow
@@ -77,7 +78,7 @@ final class Layer {
         l.blend = blend; l.inner = inner; l.bevel = bevel; l.light = light;
         l.justify = justify; l.vertical = vertical; l.underline = underline; l.keyX = keyX; l.keyY = keyY; l.skewY = skewY; l.rotX = rotX; l.rotY = rotY;
         l.soft = soft; l.drop3d = drop3d; l.drop3dAngle = drop3dAngle; l.back = back; l.backRound = backRound; l.mirrorGap = mirrorGap; l.mirrorAlpha = mirrorAlpha; l.mirrorLength = mirrorLength;
-        l.side = side; l.name = name; l.clip = clip; l.backdrop = backdrop;
+        l.side = side; l.echo = echo; l.name = name; l.clip = clip; l.backdrop = backdrop;
         return l;
     }
 }

@@ -63,12 +63,16 @@ final class AiScreen {
     }
 
     private static String ask(String address, String model, String key, String prompt) throws Exception {
+        return ask(address, model, key, prompt, RULES);
+    }
+
+    static String ask(String address, String model, String key, String prompt, String rules) throws Exception {
         boolean anthropic = address.contains("anthropic");
         JSONArray messages = new JSONArray();
-        if (!anthropic) messages.put(new JSONObject().put("role", "system").put("content", RULES));
+        if (!anthropic) messages.put(new JSONObject().put("role", "system").put("content", rules));
         messages.put(new JSONObject().put("role", "user").put("content", prompt));
         JSONObject body = new JSONObject().put("model", model).put("messages", messages);
-        if (anthropic) body.put("system", RULES).put("max_tokens", 4000);
+        if (anthropic) body.put("system", rules).put("max_tokens", 4000);
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
         c.setInstanceFollowRedirects(false);                 // the key goes only to the typed address
         c.setRequestMethod("POST");
@@ -101,10 +105,16 @@ final class AiScreen {
     }
 
     private static Page read(String answer) throws Exception {
+        return read(answer, 1080, 1080);
+    }
+
+    static Page read(String answer, int wide, int tall) throws Exception {
         int from = answer.indexOf('{'), to = answer.lastIndexOf('}');
         if (from < 0 || to < from) throw new Exception("yanıtta tasarım yok");
         JSONObject j = new JSONObject(answer.substring(from, to + 1));
         Page page = new Page();
+        page.w = wide;
+        page.h = tall;
         JSONArray bg = j.optJSONArray("bg");
         if (bg != null && bg.length() > 0) {
             int first = color(bg.getString(0), Color.WHITE);
@@ -115,6 +125,7 @@ final class AiScreen {
             JSONObject o = layers.getJSONObject(i);
             Layer l = new Layer();
             l.shape = o.optString("type", "square");
+            l.name = o.optString("name", "");
             int c = color(o.optString("color"), 0xFF222222);
             l.fill = o.has("color2") ? new int[]{c, color(o.optString("color2"), c), 2} : new int[]{c};
             if (l.shape.equals("text")) {
@@ -122,13 +133,14 @@ final class AiScreen {
                 if (l.text.isEmpty()) continue;
                 l.bold = o.optBoolean("bold", true);
                 Render.fit(l, (float) Math.max(12, Math.min(300, o.optDouble("size", 60))));
-                if (l.w > 1040) { l.h *= 1040 / l.w; l.w = 1040; }
+                float widest = wide - 40;
+                if (l.w > widest) { l.h *= widest / l.w; l.w = widest; }
             } else {
                 l.w = (float) Math.max(4, Math.min(1600, o.optDouble("w", 300)));
                 l.h = (float) Math.max(4, Math.min(1600, o.optDouble("h", 300)));
             }
-            l.cx = (float) o.optDouble("cx", 540);
-            l.cy = (float) o.optDouble("cy", 540);
+            l.cx = (float) o.optDouble("cx", wide / 2.0);
+            l.cy = (float) o.optDouble("cy", tall / 2.0);
             l.angle = (float) o.optDouble("angle", 0);
             l.radius = o.optInt("radius", 0);
             l.opacity = Math.max(0, Math.min(100, o.optInt("opacity", 100)));

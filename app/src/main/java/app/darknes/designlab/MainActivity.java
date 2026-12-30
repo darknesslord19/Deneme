@@ -224,6 +224,7 @@ public class MainActivity extends Activity {
     private void refresh() {
         editor.guide = 0;
         editor.shadowOf = null;
+        editor.echoOf = null;
         if (editor.selected != null && !page.layers.contains(editor.selected)) editor.selected = null;
         tools.removeAllViews();
         if (editor.multi != null) {
@@ -265,6 +266,7 @@ public class MainActivity extends Activity {
                 tool("edit", "Düzenle", () -> editText(l));
                 tool("text", "Yazı tipi", () -> fontPanel(l));
                 tool("palette", "Renk", () -> colourPanel(l));
+                tool("blend", "Blend", () -> Echo.panel(this, l));
                 tool("glow", "Parlak yazı", () -> shinePanel(l));
                 tool("size", "Boyut", () -> sizePanel(l));
                 tool("nudge", "Hassas Taşı", () -> nudgePanel(l));
@@ -288,6 +290,7 @@ public class MainActivity extends Activity {
                     if (!picture && l.device.isEmpty()) {
                         tool("palette", "Renk", () -> colourPanel(l));
                         tool("stroke", "Kontur", () -> strokePanel(l));
+                        tool("blend", "Blend", () -> Echo.panel(this, l));
                     }
                     if (!l.device.isEmpty()) {
                         tool("image", "Screen picture", () -> pickScreens(l));
@@ -441,6 +444,7 @@ public class MainActivity extends Activity {
             tool("image", "Panorama", () -> Combine.panorama(this));
             tool("play", "Animasyon", () -> AnimScreen.open(this));
             tool("play", "GIF Studio", () -> MotionScreen.open(this));
+            tool("magic", "DesignLab AI", () -> AiLive.open(this));
             tool("magic", "AI Design", () -> AiScreen.open(this));
             tool("magic", "AI Prompt", () -> ToolStudio.prompt(this));
             tool("palette", "Renklendir", () -> ColorStudio.open(this, ColorStudio.PHOTO, null));
@@ -501,6 +505,7 @@ public class MainActivity extends Activity {
         tool("trash", "Sil", this::remove);
         tool("text", "Yazı tipi", () -> fontPanel(l));
         tool("palette", "Renk", () -> colourPanel(l));
+        tool("blend", "Blend", () -> Echo.panel(this, l));
         tool("canvases", "Çoğalt", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
         tool("multi", "Daha fazla seç", () -> startMulti(l));
         tool("magic", "AI Prompt", () -> ToolStudio.prompt(this));
@@ -1377,6 +1382,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (AiLive.back()) return;
         if (textMode && panel.getChildCount() == 0) {       // back leaves the lettering screen first
             textMode = false;
             refresh();
@@ -1411,6 +1417,7 @@ public class MainActivity extends Activity {
     LinearLayout open(String title) {
         editor.guide = 0;
         editor.shadowOf = null;
+        editor.echoOf = null;
         stickers = false;
         panel.removeAllViews();
         page.snapshot();
@@ -1441,6 +1448,21 @@ public class MainActivity extends Activity {
         panel.addView(sv, -1, -2);
         redraw();
         return body;
+    }
+
+    void closeStage() { closePanel(); }
+
+    /** The space under the canvas, emptied for DesignLab AI. */
+    LinearLayout stagePanel() {
+        editor.echoOf = null;
+        editor.shadowOf = null;
+        stickers = false;
+        panel.removeAllViews();
+        toolScroll.setVisibility(View.GONE);
+        tabs.setVisibility(View.GONE);
+        dock.setVisibility(View.GONE);
+        quick.setVisibility(View.GONE);
+        return panel;
     }
 
     private void closePanel() {
@@ -2263,7 +2285,7 @@ public class MainActivity extends Activity {
         popup.showAsDropDown(anchor, -dp(4), dp(6));
     }
 
-    private void addCanvas() {
+    void addCanvas() {
         Page p = new Page();
         pages.add(p);
         show(p);
@@ -3004,6 +3026,10 @@ public class MainActivity extends Activity {
         if (result != RESULT_OK || data == null) return;
         if (editor == null) {   // the phone closed us while the file picker was open: wait for the screen to be built
             new Handler(getMainLooper()).postDelayed(() -> { if (!isDestroyed()) onActivityResult(request, result, data); }, 1500);
+            return;
+        }
+        if (request == 91) {
+            AiLive.heard(this, data);
             return;
         }
         if (request == 31) {

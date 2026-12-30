@@ -41,6 +41,8 @@ final class EditorView extends View {
 
     @Override protected void onDraw(Canvas c) {
         drawEditor(c);
+        drawEcho(c);
+        drawCursor(c);
         if (multi != null && !multi.isEmpty()) {
             line(0xFF3B82F6, 1.5f);
             android.graphics.RectF all = around(multi);
@@ -58,10 +60,59 @@ final class EditorView extends View {
         }
     }
 
+    Layer echoOf;                         // while set, the far end of its Blend can be dragged
+    Runnable echoMoved;
+    private boolean echoDrag;
+    boolean frozen;                       // the AI is placing layers: fingers are ignored
+    float[] cursor, box;                  // its pointer and the frame it is pulling, in page pixels
     Layer shadowOf;                       // while set, a finger on the canvas drags this layer's shadow
     private float shadowX, shadowY, shadowFromX, shadowFromY;
 
     int guide;                            // edge margin shown as a dashed frame while placing a layer
+
+    private void drawEcho(Canvas c) {
+        if (echoOf == null || !page.layers.contains(echoOf) || echoOf.echo.isEmpty()) return;
+        Echo.Set v = Echo.Set.of(echoOf.echo);
+        float x = sx(echoOf.cx), y = sy(echoOf.cy), ex = sx(echoOf.cx + v.endX(echoOf)), ey = sy(echoOf.cy + v.endY(echoOf));
+        line(0xFF6EA8FF, 2);
+        c.drawLine(x, y, ex, ey, paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0xFF6EA8FF);
+        c.drawCircle(ex, ey, 9 * d, paint);
+        line(Color.WHITE, 2);
+        c.drawCircle(ex, ey, 9 * d, paint);
+    }
+
+    private void drawCursor(Canvas c) {
+        if (cursor == null) return;
+        if (box != null) {
+            android.graphics.RectF r = new android.graphics.RectF(sx(box[0]), sy(box[1]), sx(box[2]), sy(box[3]));
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0x222F8CFF);
+            c.drawRect(r, paint);
+            line(0xFF2F8CFF, 1.5f);
+            c.drawRect(r, paint);
+        }
+        float x = sx(cursor[0]), y = sy(cursor[1]);
+        android.graphics.Path arrow = new android.graphics.Path();
+        float[][] points = {{0, 0}, {0, 19}, {5, 14.5f}, {8.5f, 22}, {12.5f, 20}, {9, 13}, {15, 13}};
+        for (int i = 0; i < points.length; i++) {
+            if (i == 0) arrow.moveTo(x, y);
+            else arrow.lineTo(x + points[i][0] * d, y + points[i][1] * d);
+        }
+        arrow.close();
+        line(Color.WHITE, 2.5f);
+        c.drawPath(arrow, paint);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(Ui.ACCENT);
+        c.drawPath(arrow, paint);
+        paint.setTextSize(11 * d);
+        paint.setTextAlign(Paint.Align.LEFT);
+        float wide = paint.measureText("DesignLab AI");
+        c.drawRoundRect(x + 12 * d, y + 22 * d, x + 28 * d + wide, y + 41 * d, 10 * d, 10 * d, paint);
+        paint.setColor(Ui.ON);
+        c.drawText("DesignLab AI", x + 20 * d, y + 35.5f * d, paint);
+    }
 
     private void drawEditor(Canvas c) {
         scale = Math.min((getWidth() - 6 * d) / page.w, (getHeight() - 6 * d) / page.h);
@@ -326,6 +377,25 @@ final class EditorView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (frozen) return true;
+        if (echoOf != null && page.layers.contains(echoOf) && !echoOf.echo.isEmpty()) {
+            Echo.Set v = Echo.Set.of(echoOf.echo);
+            int what = e.getActionMasked();
+            if (what == MotionEvent.ACTION_DOWN)
+                echoDrag = Math.hypot(e.getX() - sx(echoOf.cx + v.endX(echoOf)), e.getY() - sy(echoOf.cy + v.endY(echoOf))) < 26 * d;
+            if (echoDrag) {
+                if (what == MotionEvent.ACTION_MOVE) {
+                    v.dx = Math.max(-150, Math.min(150, Math.round(((e.getX() - left) / scale - echoOf.cx) / echoOf.w * 100)));
+                    v.dy = Math.max(-150, Math.min(150, Math.round(((e.getY() - top) / scale - echoOf.cy) / (echoOf.h * 3) * 100)));
+                    echoOf.echo = v.save();
+                    invalidate();
+                } else if (what != MotionEvent.ACTION_DOWN) {
+                    echoDrag = false;
+                    if (echoMoved != null) echoMoved.run();
+                }
+                return true;
+            }
+        }
         if (shadowOf != null && page.layers.contains(shadowOf)) {
             if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 shadowX = e.getX(); shadowY = e.getY(); shadowFromX = shadowOf.dx; shadowFromY = shadowOf.dy;

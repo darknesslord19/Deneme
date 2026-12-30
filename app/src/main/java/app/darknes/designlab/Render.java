@@ -439,6 +439,7 @@ final class Render {
             c.restore();
             return;
         }
+        if (!l.echo.isEmpty() && l.image == null) { Echo.draw(c, l, scale); return; }
         if (l.inner > 0 || l.bevel > 0) {
             Layer flat = l.copy();
             flat.image = Fx.styled(l);
