@@ -593,6 +593,15 @@
      "deger": "Zombi"
     }
    ]
+  },
+  {
+   "id": "kmyaa0fug",
+   "ad": "Animasyon",
+   "filtre": "ara",
+   "deger": "Animasyon",
+   "tip": "raf",
+   "tur": "film",
+   "sirala": "populer"
   }
  ],
  "ayarlarGizli": true,
