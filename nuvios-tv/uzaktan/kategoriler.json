@@ -318,21 +318,21 @@
    "sirala": "populer"
   },
   {
-   "id": "komedi",
-   "ad": "Komedi",
-   "tip": "raf",
-   "tur": "film",
-   "filtre": "tur",
-   "deger": "35",
-   "sirala": "populer"
-  },
-  {
    "id": "kmyaa0fug",
    "ad": "Animasyon",
    "filtre": "ara",
    "deger": "Animasyon",
    "tip": "raf",
    "tur": "film",
+   "sirala": "populer"
+  },
+  {
+   "id": "komedi",
+   "ad": "Komedi",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "35",
    "sirala": "populer"
   },
   {
