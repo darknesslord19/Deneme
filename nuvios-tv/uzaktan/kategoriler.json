@@ -300,15 +300,6 @@
    "sirala": "populer"
   },
   {
-   "id": "dram",
-   "ad": "Dram",
-   "tip": "raf",
-   "tur": "film",
-   "filtre": "tur",
-   "deger": "18",
-   "sirala": "populer"
-  },
-  {
    "id": "korku",
    "ad": "Korku",
    "tip": "raf",
@@ -324,6 +315,15 @@
    "tur": "film",
    "filtre": "tur",
    "deger": "878",
+   "sirala": "populer"
+  },
+  {
+   "id": "dram",
+   "ad": "Dram",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "18",
    "sirala": "populer"
   },
   {
