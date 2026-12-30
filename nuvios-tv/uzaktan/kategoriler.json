@@ -515,6 +515,15 @@
    ]
   },
   {
+   "id": "kmyaa0fug",
+   "ad": "Animasyon",
+   "filtre": "ara",
+   "deger": "Animasyon",
+   "tip": "raf",
+   "tur": "film",
+   "sirala": "populer"
+  },
+  {
    "id": "kmy6hw7s7",
    "ad": "DarkTV Filmler",
    "tip": "klasor",
@@ -593,15 +602,6 @@
      "deger": "Zombi"
     }
    ]
-  },
-  {
-   "id": "kmyaa0fug",
-   "ad": "Animasyon",
-   "filtre": "ara",
-   "deger": "Animasyon",
-   "tip": "raf",
-   "tur": "film",
-   "sirala": "populer"
   }
  ],
  "ayarlarGizli": true,
