@@ -32,7 +32,7 @@ final class Render {
             big.setScale(1000, 1000);
             Path all = null;
             for (int i = found != null ? 2 : 1; i < shape.length; i++) {
-                Path part = SvgPath.parse(shape[i].substring(1));
+                Path part = SvgPath.parse(found != null ? Smooth.of(shape[i].substring(1)) : shape[i].substring(1));
                 part.transform(big);
                 if (all == null) all = part;
                 else all.op(part, shape[i].charAt(0) == '-' ? Path.Op.DIFFERENCE : Path.Op.UNION);

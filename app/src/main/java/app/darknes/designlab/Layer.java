@@ -18,6 +18,8 @@ final class Layer {
     int[] stroke = {0xFF000000};
     int strokeWidth = 0;
     int strokeStyle = 0, strokePos = 0, strokeShape = 0;   // see Stroke
+    int strokeAlpha = 100;              // the outline's own opacity
+    boolean strokeSharp = false;        // pointed corners instead of round ones
     boolean shadow = false, visible = true, locked = false;
     int shadowColor = 0xFF000000, blur = 18, dx = 0, dy = 10;
     int shadowClear = 30;               // transparency of the shadow, 0..100
@@ -70,7 +72,7 @@ final class Layer {
         l.radius = radius; l.opacity = opacity; l.fill = fill.clone(); l.stroke = stroke.clone();
         l.strokeWidth = strokeWidth; l.shadow = shadow; l.visible = visible; l.locked = locked;
         l.shadowColor = shadowColor; l.shadowClear = shadowClear; l.blur = blur; l.dx = dx; l.dy = dy;
-        l.text = text; l.font = font; l.glyphs = glyphs; l.fontName = fontName; l.outline = outline; l.strokeStyle = strokeStyle; l.strokePos = strokePos; l.strokeShape = strokeShape; l.depth = depth; l.bold = bold; l.reflection = reflection;
+        l.text = text; l.font = font; l.glyphs = glyphs; l.fontName = fontName; l.outline = outline; l.strokeStyle = strokeStyle; l.strokePos = strokePos; l.strokeShape = strokeShape; l.strokeAlpha = strokeAlpha; l.strokeSharp = strokeSharp; l.depth = depth; l.bold = bold; l.reflection = reflection;
         l.thick = thick; l.cells = cells; l.glow = glow; l.glowColor = glowColor; l.glowPower = glowPower;
         l.anim = anim; l.animSpeed = animSpeed; l.padL = padL; l.padT = padT; l.padR = padR; l.padB = padB; l.mask = mask; l.maskOut = maskOut; l.maskSize = maskSize;
         l.erased = erased; l.mesh = mesh; l.fold = fold; l.foldShift = foldShift; l.foldShade = foldShade; l.warp = warp; l.bend = bend; l.group = group;

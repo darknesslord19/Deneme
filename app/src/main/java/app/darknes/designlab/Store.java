@@ -66,7 +66,7 @@ final class Store {
                     l.mirrorGap = x.optInt("mirrorGap", 4); l.mirrorAlpha = x.optInt("mirrorAlpha", 55); l.mirrorLength = x.optInt("mirrorLength", 60);
                     l.blend = x.optString("blend", "Normal"); l.inner = x.optInt("inner");
                     l.bevel = x.optInt("bevel"); l.light = x.optInt("light", 135);
-                    l.glyphs = x.optString("glyphs"); l.fontName = x.optString("fontName"); l.outline = x.optString("outline"); l.strokeStyle = x.optInt("strokeStyle");
+                    l.glyphs = x.optString("glyphs"); l.fontName = x.optString("fontName"); l.outline = x.optString("outline"); l.strokeStyle = x.optInt("strokeStyle"); l.strokeAlpha = x.optInt("strokeAlpha", 100); l.strokeSharp = x.optBoolean("strokeSharp");
                     l.strokePos = x.optInt("strokePos"); l.strokeShape = x.optInt("strokeShape");
                     if (x.has("image")) {
                         l.image = BitmapFactory.decodeFile(new File(dir, new File(x.getString("image")).getName()).getPath());
@@ -122,7 +122,7 @@ final class Store {
                             .put("visible", l.visible).put("locked", l.locked)
                             .put("bold", l.bold).put("reflection", l.reflection)
                             .put("shadowColor", l.shadowColor).put("shadowClear", l.shadowClear).put("blur", l.blur).put("dx", l.dx).put("dy", l.dy)
-                            .put("glyphs", l.glyphs).put("fontName", l.fontName).put("outline", l.outline).put("strokeStyle", l.strokeStyle).put("strokePos", l.strokePos).put("strokeShape", l.strokeShape).put("blend", l.blend).put("inner", l.inner).put("bevel", l.bevel).put("light", l.light);
+                            .put("glyphs", l.glyphs).put("fontName", l.fontName).put("outline", l.outline).put("strokeStyle", l.strokeStyle).put("strokePos", l.strokePos).put("strokeShape", l.strokeShape).put("strokeAlpha", l.strokeAlpha).put("strokeSharp", l.strokeSharp).put("blend", l.blend).put("inner", l.inner).put("bevel", l.bevel).put("light", l.light);
                     x.put("side", l.side);
                     x.put("spans", l.spans).put("wave", l.wave).put("tilt", l.tilt).put("innerOn", l.innerOn).put("innerColor", l.innerColor)
                             .put("innerBlur", l.innerBlur).put("innerX", l.innerX).put("innerY", l.innerY).put("innerAlpha", l.innerAlpha)

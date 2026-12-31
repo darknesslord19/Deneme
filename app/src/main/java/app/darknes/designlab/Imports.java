@@ -218,7 +218,7 @@ final class Imports {
         Path unit = new Path();
         sum.transform(m, unit);
         StringBuilder b = new StringBuilder();
-        float[] pts = unit.approximate(.0012f);                 // {fraction, x, y}…
+        float[] pts = unit.approximate(.0003f);                 // {fraction, x, y}…
         float lastF = -1, lastX = 0, lastY = 0;
         for (int i = 0; i + 2 < pts.length; i += 3) {
             float f = pts[i], x = pts[i + 1], y = pts[i + 2];

@@ -6,7 +6,9 @@ import java.util.WeakHashMap;
 
 /** Outline styles for shapes, text and pictures. The line follows the layer's own edge. */
 final class Stroke {
-    static final String[] STYLES = {"Düz", "Gradyan", "Şeritli", "Noktalar", "Kesik", "Noktalı", "Pürüzlü"};
+    static final String[] STYLES = {"Düz", "Gradyan", "Şeritli", "Noktalar", "Kesik", "Noktalı", "Pürüzlü",
+            "Çift", "Yumuşak", "Neon", "Çift ton", "Üçlü", "Kalın + ince", "İnce + kalın", "Oluk", "Sırt", "Eğim",
+            "Krom", "Altın", "Gökkuşağı"};     // new ones go at the end: projects keep the number
     static final String[] PLACES = {"Dış", "İç", "Orta"};
     static final String[] MARKS = {"Daire", "Kare", "Elmas", "Yıldız", "Kalp", "Çiçek"};
 
@@ -17,8 +19,9 @@ final class Stroke {
         if (w <= 0) return;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeJoin(Paint.Join.ROUND);
-        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(l.strokeSharp ? Paint.Join.MITER : Paint.Join.ROUND);
+        p.setStrokeCap(l.strokeSharp ? Paint.Cap.BUTT : Paint.Cap.ROUND);
+        alpha = alpha * l.strokeAlpha / 100;
         int[] colors = l.stroke;
         if (l.strokeStyle == 1 && colors.length < 2) colors = new int[]{colors[0], 0xFFFFFFFF, 2};
         Render.paintColors(p, colors, l.w + w * 2, l.h + w * 2);
@@ -28,6 +31,10 @@ final class Stroke {
         boolean marks = l.strokeStyle == 3 || l.strokeStyle == 5;
         if (marks) {
             marks(c, l, edge, p);
+            return;
+        }
+        if (l.strokeStyle >= 7) {
+            rich(c, l, edge, p, alpha);
             return;
         }
         c.save();
@@ -46,6 +53,115 @@ final class Stroke {
         }
         c.drawPath(edge, p);
         c.restore();
+    }
+
+    /**
+     * The styles made of several lines. They are painted as ever narrower strokes over each other on a sheet
+     * of their own, so that a gap can be cut out again and the whole line fades as one.
+     */
+    private static void rich(Canvas c, Layer l, Path edge, Paint p, int alpha) {
+        float w = l.strokeWidth, deep = l.strokePos == 2 ? w / 2 : w;
+        int one = l.stroke[0] | 0xFF000000;
+        int two = l.stroke.length > 1 ? l.stroke[1] | 0xFF000000 : mix(one, lum(one) > .55f ? 0xFF000000 : 0xFFFFFFFF, .55f);
+        int dark = mix(one, 0xFF000000, .5f), light = mix(one, 0xFFFFFFFF, .55f);
+        RectF box = new RectF();
+        edge.computeBounds(box, true);
+        box.inset(-w * 4 - 8, -w * 4 - 8);
+        c.saveLayerAlpha(box, alpha);
+        if (l.strokePos == 0) c.clipOutPath(edge);
+        else if (l.strokePos == 1) c.clipPath(edge);
+        p.setShader(null);
+        p.setColor(one);
+        switch (l.strokeStyle) {
+            case 7: bands(c, edge, p, deep, new float[]{1, .66f, .34f}, new int[]{one, 0, one}); break;
+            case 8:
+                p.setMaskFilter(new BlurMaskFilter(Math.max(1, deep * .45f), BlurMaskFilter.Blur.NORMAL));
+                p.setStrokeWidth(deep * 1.6f);
+                c.drawPath(edge, p);
+                break;
+            case 9: {
+                int tube = lum(one) < .15f ? 0xFF00E5FF : one;
+                p.setColor(tube);
+                p.setMaskFilter(new BlurMaskFilter(Math.max(1, deep * .8f), BlurMaskFilter.Blur.NORMAL));
+                p.setStrokeWidth(deep * 2);
+                c.drawPath(edge, p);
+                c.drawPath(edge, p);
+                p.setMaskFilter(null);
+                p.setColor(mix(tube, 0xFFFFFFFF, .7f));
+                p.setStrokeWidth(deep * .7f);
+                c.drawPath(edge, p);
+                break;
+            }
+            case 10: bands(c, edge, p, deep, new float[]{1, .5f}, new int[]{two, one}); break;
+            case 11: bands(c, edge, p, deep, new float[]{1, .8f, .6f, .4f, .2f}, new int[]{one, 0, one, 0, one}); break;
+            case 12: bands(c, edge, p, deep, new float[]{1, .8f, .6f}, new int[]{one, 0, one}); break;
+            case 13: bands(c, edge, p, deep, new float[]{1, .4f, .2f}, new int[]{one, 0, one}); break;
+            case 14: bands(c, edge, p, deep, new float[]{1, .66f, .34f}, new int[]{light, dark, light}); break;
+            case 15: bands(c, edge, p, deep, new float[]{1, .66f, .34f}, new int[]{dark, light, dark}); break;
+            case 16: {
+                float[] at = new float[10];
+                int[] col = new int[10];
+                for (int i = 0; i < 10; i++) {
+                    at[i] = 1 - i / 10f;
+                    col[i] = mix(dark, light, i / 9f);
+                }
+                bands(c, edge, p, deep, at, col);
+                break;
+            }
+            default: {
+                RectF r = new RectF();
+                edge.computeBounds(r, true);
+                if (l.strokeStyle == 19) p.setShader(new SweepGradient(r.centerX(), r.centerY(),
+                        new int[]{0xFFFF004D, 0xFFFF9A00, 0xFFF5F500, 0xFF18E05A, 0xFF00D5FF, 0xFF3D4BFF, 0xFFC820FF, 0xFFFF004D}, null));
+                else p.setShader(new LinearGradient(r.left - w, r.top - w, r.right + w, r.bottom + w,
+                        l.strokeStyle == 17 ? new int[]{0xFF5B6470, 0xFFF4F7FA, 0xFF8A939F, 0xFFFFFFFF, 0xFF4A525D, 0xFFD5DCE4, 0xFF6C7581}
+                                : new int[]{0xFF8A6014, 0xFFFFE9A6, 0xFFC9961F, 0xFFFFF4C8, 0xFFA87818, 0xFFF3CF62, 0xFF7C5410},
+                        null, Shader.TileMode.CLAMP));
+                p.setStrokeWidth(deep * 2);
+                c.drawPath(edge, p);
+            }
+        }
+        c.restore();
+    }
+
+    /** Strokes from the widest inwards; colour 0 cuts a gap. */
+    private static void bands(Canvas c, Path edge, Paint p, float deep, float[] share, int[] colour) {
+        for (int i = 0; i < share.length; i++) {
+            if (colour[i] == 0) p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+            else {
+                p.setXfermode(null);
+                p.setColor(colour[i]);
+            }
+            p.setStrokeWidth(deep * 2 * share[i]);
+            c.drawPath(edge, p);
+        }
+        p.setXfermode(null);
+    }
+
+    private static float lum(int c) {
+        return (.299f * Color.red(c) + .587f * Color.green(c) + .114f * Color.blue(c)) / 255;
+    }
+
+    private static int mix(int a, int b, float k) {
+        return Color.rgb(Math.round(Color.red(a) * (1 - k) + Color.red(b) * k), Math.round(Color.green(a) * (1 - k) + Color.green(b) * k),
+                Math.round(Color.blue(a) * (1 - k) + Color.blue(b) * k));
+    }
+
+    /** A little sample of one style, for the list to choose from. */
+    static Bitmap sample(int style, int size) {
+        Bitmap b = Bitmap.createBitmap(size, size * 2 / 3, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        Layer l = new Layer();
+        l.w = size * .66f;
+        l.h = size * .34f;
+        l.strokeStyle = style;
+        l.strokePos = 2;
+        l.strokeWidth = Math.max(4, size / 9);
+        l.stroke = style == 1 || style == 2 || style == 10 ? new int[]{0xFFC9C9D4, 0xFF5C6070, 2} : new int[]{0xFFC9C9D4};
+        Path edge = Render.path("square", l.w, l.h, 40);
+        c.translate(size / 2f, size / 3f);
+        draw(c, l, edge, 255);
+        return b;
     }
 
     /** Small shapes placed evenly along the edge. */
