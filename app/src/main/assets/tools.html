@@ -6,7 +6,7 @@
 <div class="a-box"><textarea placeholder="Ne yapsın? Örn: %30 indirim afişi" aria-label="İstek"></textarea><div class="a-tools"><div class="x-row"><button class="x-chip a-where"></button><button class="x-chip a-size"></button><button class="x-chip a-photo">Fotoğrafını ekle</button></div><button class="a-send" aria-label="Gönder">➤</button></div></div>
 <div class="a-note">Çevrimdışı mod bu cihazda çalışır: mesajın ve tasarımın hiçbir yere gönderilmez.</div>
 <div class="a-ov a-form"><div class="x-grab"></div><div class="x-head"><button class="a-rnd a-back" aria-label="Geri">←</button><div><b></b><small>Yerleri doldur, sonra oluştur</small></div></div><div class="x-body"></div><div class="x-foot x-btns"><button class="ok a-make">✦ Tasarımı oluştur</button></div></div>
-<div class="a-ov a-live"><div class="a-stage"><canvas></canvas><div class="a-cur"><span>DesignLab AI</span></div></div>
+<div class="a-ov a-live"><div class="a-stage"><canvas></canvas><div class="a-sel"></div><div class="a-cur"><span>DesignLab AI</span></div></div>
 <div class="a-prog"><div class="top"><div><b>DesignLab AI</b><small class="a-doing"></small><small class="a-made"></small></div><button class="a-rnd a-pause" aria-label="Duraklat">⏸</button><button class="a-rnd a-cancel" aria-label="Vazgeç">✕</button></div><div class="a-tools" style="margin-top:8px"><input class="a-say" placeholder="Fikrin mi değişti? Buraya yaz" aria-label="Değişiklik"><button class="a-send a-again" aria-label="Gönder">➤</button></div></div>
 <div class="a-result a-prog"><b>Önizleme: henüz tasarımında değil</b><small class="a-info"></small><div class="x-btns" style="margin:8px 0"><button class="ok a-accept">Kabul et</button><button class="a-discard">Vazgeç</button></div><div class="x-row"><button class="x-chip a-fix" data-m="yeni renkler">Yeni renkler</button><button class="x-chip a-fix" data-m="ortala">Toparla</button><button class="x-chip a-fix" data-m="başlığı büyüt">Başlık büyük</button><button class="x-chip a-fix" data-m="noktaları sil">Noktaları sil</button></div><div class="a-tools" style="margin-top:8px"><input class="a-say" placeholder="Olmadı mı? Neyi değiştireyim" aria-label="Değişiklik"><button class="a-send a-change" aria-label="Gönder">➤</button></div></div></div>
 <div class="a-dlg"><div></div><button class="x-chip">Tamam</button></div></section>
@@ -45,7 +45,7 @@
 .a-note{font-size:10.5px;color:#aeb3bd;padding:6px 16px 9px}
 .a-ov{position:absolute;inset:0;background:#1b1d21;display:none;flex-direction:column;z-index:5}.a-ov.on{display:flex}
 .a-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#24272d;position:relative;overflow:hidden}.a-stage canvas{max-width:92%;max-height:92%}
-.a-cur{position:absolute;pointer-events:none;transition:left .25s,top .25s}.a-cur:before{content:"➤";display:block;transform:rotate(-125deg);color:#8fd08f;font-size:18px;width:18px}.a-cur span{background:#3f7a43;border-radius:10px;padding:2px 8px;font-size:10px;margin-left:12px;white-space:nowrap}
+.a-cur{position:absolute;pointer-events:none;z-index:2}.a-sel{position:absolute;display:none;pointer-events:none;border:1.5px solid #c9c9d4;background:rgba(201,201,212,.14);border-radius:2px}.a-cur:before{content:"➤";display:block;transform:rotate(-125deg);color:#c9c9d4;font-size:18px;width:18px}.a-cur span{display:inline-block;background:#c9c9d4;color:#1b1d21;font-weight:600;border-radius:10px;padding:2px 8px;font-size:10px;margin-left:12px;white-space:nowrap}
 .a-prog{padding:10px 12px;background:#24272d;border-radius:20px 20px 0 0}.a-prog .top{display:flex;gap:10px;align-items:center}.a-prog .top div{flex:1}.a-prog small{display:block;color:#aeb3bd;font-size:11px}
 #ap .a-rnd{width:34px;height:34px;border-radius:50%;background:#353b45}#ap .a-say{flex:1;min-width:0;border:1px solid #666d79;border-radius:22px;padding:9px 14px;outline:0}
 .a-dlg{position:absolute;inset:30px 22px;background:#2a2e35;border-radius:24px;z-index:8;display:none;flex-direction:column;padding:18px}.a-dlg.on{display:flex}.a-dlg div{overflow:auto;flex:1;font-size:12.5px;line-height:1.5}.a-dlg h4{color:#a8c7fa;margin:12px 0 4px}
@@ -296,11 +296,28 @@ if(/topla|düzenle|ortala/.test(t)){d.L.forEach(l=>{if(['text','line','badge','p
 return notes.length?{d,notes}:null}
 /* ---- live drawing ---- */
 const stage=$('.a-stage'),cv=$('.a-stage canvas'),cur=$('.a-cur'),prog=$('.a-prog'),result=$('.a-result');
-function point(l,s){const b=cv.getBoundingClientRect(),a=stage.getBoundingClientRect(),x=l.x??design.W*(l.type=='frame'?.9:.5),y=l.y??design.H*(l.type=='frame'?.1:.5);cur.style.left=(b.left-a.left+x/design.W*b.width)+'px';cur.style.top=(b.top-a.top+y/design.H*b.height)+'px'}
-function run(d,label){before=design;design=d;done=0;paused=false;t0=Date.now();$('.a-live').classList.add('on');result.style.display='none';prog.style.display='';cur.style.display='';$('.a-pause').textContent='⏸';clearInterval(timer);
-timer=setInterval(()=>{if(paused)return;if(done>=design.L.length){clearInterval(timer);cur.style.display='none';prog.style.display='none';result.style.display='';$('.a-info').textContent='Katman: '+design.L.length+' · '+((Date.now()-t0)/1000).toFixed(1)+' sn · '+label;return}
-const l=design.L[done];point(l);done++;paint(cv,design,done,900);$('.a-doing').textContent='Yapılıyor: '+l.name;$('.a-made').textContent='Eklenen katman: '+done},260);paint(cv,design,0,900)}
-function stop(back){clearInterval(timer);if(back)design=before;$('.a-live').classList.remove('on')}
+const sel=$('.a-sel');let job=null;
+/* what a layer covers, in the design's own units */
+function area(l,d){if(l.type=='bg')return[0,0,d.W,d.H];if(l.type=='frame')return[l.m,l.m,d.W-2*l.m,d.H-2*l.m];
+if(l.type=='circle'||l.type=='photo')return[l.x-l.r,l.y-l.r,2*l.r,2*l.r];let w=l.w,h=l.h;if(l.type=='line')h=l.w*.06;
+if(l.type=='text'||l.type=='badge'){h=l.s*1.4;w=Math.min(d.W*.86,l.s*.62*String(l.t).length+l.s)}if(l.angle)[w,h]=[h,w];return[l.x-w/2,l.y-h/2,w,h]}
+/* design units to places on the stage, kept inside the picture */
+function onStage(x,y){const b=cv.getBoundingClientRect(),a=stage.getBoundingClientRect();return[b.left-a.left+Math.max(0,Math.min(1,x/design.W))*b.width,b.top-a.top+Math.max(0,Math.min(1,y/design.H))*b.height]}
+const at=(p)=>{cur.style.left=p[0]+'px';cur.style.top=p[1]+'px';cur.querySelector('span').style.marginLeft=p[0]>stage.clientWidth-96?'-76px':'12px'};
+/* time that stops while paused, so the cursor can be watched at its own pace */
+function tween(ms,f,me){return new Promise((ok,no)=>{let gone=0,last=null;const step=now=>{if(job!==me)return no();if(last!=null&&!paused)gone+=now-last;last=now;const k=Math.min(1,gone/ms);f(k<.5?2*k*k:1-Math.pow(2-2*k,2)/2);k<1?requestAnimationFrame(step):ok()};requestAnimationFrame(step)})}
+async function play(me,label){let here=[stage.clientWidth*.82,stage.clientHeight*.9];at(here);
+for(let i=0;i<design.L.length;i++){const l=design.L[i],[x,y,w,h]=area(l,design);$('.a-doing').textContent='Yapılıyor: '+l.name;$('.a-made').textContent='Eklenen katman: '+i+'/'+design.L.length;
+const from=here,p=onStage(x,y),q=onStage(x+w,y+h);
+await tween(650,k=>at([from[0]+(p[0]-from[0])*k,from[1]+(p[1]-from[1])*k]),me);
+const full=l.a;sel.style.display='block';
+await tween(750,k=>{const now=[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k];at(now);Object.assign(sel.style,{left:p[0]+'px',top:p[1]+'px',width:(now[0]-p[0])+'px',height:(now[1]-p[1])+'px'});
+l.a=(full??1)*k;paint(cv,design,i+1,900);if(full===undefined)delete l.a;else l.a=full},me);
+$('.a-made').textContent='Eklenen katman: '+(i+1)+'/'+design.L.length;await tween(250,()=>{},me);sel.style.display='none';here=q}
+cur.style.display='none';prog.style.display='none';result.style.display='';$('.a-info').textContent='Katman: '+design.L.length+' · '+((Date.now()-t0)/1000).toFixed(1)+' sn · '+label}
+function run(d,label){before=design;design=d;done=0;paused=false;t0=Date.now();$('.a-live').classList.add('on');result.style.display='none';prog.style.display='';cur.style.display='';sel.style.display='none';$('.a-pause').textContent='⏸';
+$('.a-doing').textContent='Hazırlanıyor…';$('.a-made').textContent='';paint(cv,design,0,900);const me=job={};play(me,label).catch(()=>{})}
+function stop(back){job=null;sel.style.display='none';if(back)design=before;$('.a-live').classList.remove('on')}
 function send(text){const m=text.trim();if(!m)return;const k=kindOf(m),ch=design&&(where!='Yeni tuval'||!k)?change(m):null;
 if(ch){run(ch.d,ch.notes.join(', '));return}
 if(!k){note('Bunu anlayamadım. Çevrimdışı mod hazır kurallarla çalışır: bayram, indirim, doğum günü, restoran, logo, küçük resim; ya da "zemin mavi", "başlığı büyüt".');return}
