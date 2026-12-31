@@ -70,22 +70,33 @@ final class Fx2 {
             float top = i == 0 ? -reach : -l.h / 2 + i * step, end = i == bands - 1 ? reach : -l.h / 2 + (i + 1) * step;
             c.save();
             c.translate(l.cx, l.cy);
-            c.rotate(l.angle);
+            c.rotate(l.angle + l.foldAngle);
             c.clipRect(-reach, top, reach, end);
             c.saveLayer(null, null);
             c.save();
             c.translate(i % 2 == 0 ? -shift : shift, 0);
-            c.rotate(-l.angle);
+            c.rotate(-l.angle - l.foldAngle);
             c.translate(-l.cx, -l.cy);
             Render.layer(c, plain, scale);
             c.restore();
             if (i % 2 == 1) {
                 float from = -l.h / 2 + i * step;
-                shade.setShader(new LinearGradient(0, from, 0, from + step, (l.foldShade * 255 / 100) << 24,
-                        (l.foldShade * 60 / 100) << 24, Shader.TileMode.CLAMP));
+                shade.setShader(new LinearGradient(0, from, 0, from + Math.max(1, step * l.foldHeight / 100f), (l.foldShade * 255 / 100) << 24,
+                        l.foldHeight >= 100 ? (l.foldShade * 60 / 100) << 24 : 0, Shader.TileMode.CLAMP));
                 c.drawRect(-reach, from, reach, from + step, shade);
             }
             c.restore();
+            c.restore();
+        }
+        if (l.foldNotch > 0) {                              // bites out of both sides where the paper turns
+            Paint bite = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bite.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
+            c.save();
+            c.translate(l.cx, l.cy);
+            c.rotate(l.angle + l.foldAngle);
+            float r = Math.min(step * .5f, l.w * .12f) * l.foldNotch / 100f;
+            for (int i = 1; i < bands; i++)
+                for (int side = -1; side <= 1; side += 2) c.drawCircle(side * (l.w / 2 + shift * .5f), -l.h / 2 + i * step, r + shift * .5f, bite);
             c.restore();
         }
     }

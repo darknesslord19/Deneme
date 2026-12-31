@@ -17,19 +17,19 @@ final class Workshop {
     private final MainActivity a;
     private final Layer layer;
     private final Dialog d;
-    private final Bitmap base;          // the layer alone, upright, with room around it
-    private final float scale;          // bitmap pixels per page unit
+    final Bitmap base;          // the layer alone, upright, with room around it
+    final float scale;          // bitmap pixels per page unit
     private Bitmap shown;
-    private View preview;
-    private final LinearLayout controls;
+    View preview;
+    final LinearLayout controls;
     private final RectF at = new RectF();
-    private Touch touch;
-    private Over over;
+    Touch touch;
+    Over over;
 
-    private interface Touch { void on(int action, float x, float y); }
-    private interface Over { void draw(Canvas c, float k); }
+    interface Touch { void on(int action, float x, float y); }
+    interface Over { void draw(Canvas c, float k); }
 
-    private Workshop(MainActivity a, Layer l, String title) {
+    Workshop(MainActivity a, Layer l, String title) {
         this.a = a;
         this.layer = l;
         Layer flat = l.copy();
@@ -103,14 +103,14 @@ final class Workshop {
         Press.watch(d.getWindow());
     }
 
-    private void show() {
+    void show() {
         Press.show(d);
         Window w = d.getWindow();
         w.setStatusBarColor(Ui.BG);
         w.setLayout(-1, -1);
     }
 
-    private void paint(Bitmap b) {
+    void paint(Bitmap b) {
         shown = b;
         preview.invalidate();
     }
@@ -143,7 +143,7 @@ final class Workshop {
 
     // ---------- small controls ----------
 
-    private void chips(String[] names, int selected, IntConsumer pick) {
+    void chips(String[] names, int selected, IntConsumer pick) {
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout row = Ui.row(a);
@@ -166,37 +166,37 @@ final class Workshop {
         controls.addView(hs);
     }
 
-    private void slider(String label, int min, int max, int value, IntConsumer set) {
+    void slider(String label, int min, int max, int value, IntConsumer set) {
         controls.addView(Ui.slider(a, label, min, max, value, set::accept));
     }
 
-    private void note(String s) {
+    void note(String s) {
         TextView t = Ui.text(a, s, 12);
         t.setPadding(0, Ui.dp(a, 4), 0, Ui.dp(a, 4));
         controls.addView(t);
     }
 
-    private void colours(String label, int now, IntConsumer set) {
+    void colours(String label, int now, IntConsumer set) {
         controls.addView(Ui.text(a, label, 13));
         controls.addView(Ui.colors(a, new int[]{now}, false, c -> set.accept(c[0])));
     }
 
     // ---------- pixels ----------
 
-    private static int[] pixels(Bitmap b) {
+    static int[] pixels(Bitmap b) {
         int[] px = new int[b.getWidth() * b.getHeight()];
         b.getPixels(px, 0, b.getWidth(), 0, 0, b.getWidth(), b.getHeight());
         return px;
     }
 
-    private static Bitmap bitmap(int[] px, int w, int h) {
+    static Bitmap bitmap(int[] px, int w, int h) {
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         b.setPixels(px, 0, w, 0, 0, w, h);
         return b;
     }
 
     /** The colour between four pixels, weighted by how solid they are. */
-    private static int sample(int[] s, int w, int h, float x, float y) {
+    static int sample(int[] s, int w, int h, float x, float y) {
         int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y);
         float fx = x - x0, fy = y - y0, al = 0, r = 0, g = 0, bl = 0;
         for (int i = 0; i < 4; i++) {
@@ -214,19 +214,19 @@ final class Workshop {
         return Math.min(255, (int) (al + .5f)) << 24 | (int) (r / al) << 16 | (int) (g / al) << 8 | (int) (bl / al);
     }
 
-    private static int inkOf(Bitmap b) {
+    static int inkOf(Bitmap b) {
         for (int c : pixels(b)) if ((c >>> 24) > 200) return c | 0xFF000000;
         return 0xFF222222;
     }
 
-    private static int mix(int a, int b, float t) {
+    static int mix(int a, int b, float t) {
         int out = 0;
         for (int s = 0; s <= 24; s += 8) out |= (int) ((a >>> s & 255) * (1 - t) + (b >>> s & 255) * t + .5f) << s;
         return out;
     }
 
     /** The base painted in one colour. */
-    private Bitmap tinted(int colour) {
+    Bitmap tinted(int colour) {
         Bitmap b = Bitmap.createBitmap(base.getWidth(), base.getHeight(), Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         c.drawBitmap(base, 0, 0, null);

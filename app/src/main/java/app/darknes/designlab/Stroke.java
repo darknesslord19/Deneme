@@ -228,7 +228,7 @@ final class Stroke {
     }
 
     /** Walks the pixel borders between opaque and clear; result spans -0.5..0.5. */
-    private static Path trace(Bitmap b) {
+    static Path trace(Bitmap b) {
         int w = b.getWidth(), h = b.getHeight();
         int[] px = Fx.pixels(b);
         java.util.HashMap<Long, ArrayList<int[]>> from = new java.util.HashMap<>();

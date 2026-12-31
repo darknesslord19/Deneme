@@ -11,7 +11,7 @@ final class EditorView extends View {
     Runnable onChange = () -> {};
     boolean grid;
     private float scale = 1, left, top, downX, downY, startX, startY, startW, startH;
-    private boolean moving, saved;
+    private boolean moving, saved, held;
     // a rectangle dragged from an empty spot picks everything it touches
     java.util.function.BooleanSupplier bandAllowed = () -> true;
     private final android.graphics.RectF band = new android.graphics.RectF();
@@ -376,8 +376,22 @@ final class EditorView extends View {
         return px >= 0 && py >= 0 && px < l.image.getWidth() && py < l.image.getHeight() && l.image.getPixel(px, py) >>> 24 > 16;
     }
 
+    /** The box of the chosen layer on screen, or null while there is nothing to hang a menu on. */
+    android.graphics.RectF resting() {
+        Layer l = selected;
+        if (l == null || !l.visible || multi != null || frozen || echoOf != null || shadowOf != null
+                || held && (saved || banding) || !page.layers.contains(l)) return null;
+        SmartGrid.Box b = box(l, l.cx, l.cy);
+        return new android.graphics.RectF(sx(l.cx - b.w / 2), sy(l.cy - b.h / 2), sx(l.cx + b.w / 2), sy(l.cy + b.h / 2));
+    }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (frozen) return true;
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { held = true; saved = false; }
+        else if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+            held = false;
+            postInvalidate();                                   // one more frame, so the menu comes back
+        }
         if (echoOf != null && page.layers.contains(echoOf) && !echoOf.echo.isEmpty()) {
             Echo.Set v = Echo.Set.of(echoOf.echo);
             int what = e.getActionMasked();

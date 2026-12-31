@@ -44,6 +44,7 @@ final class Layer {
     int maskSize = 100;
     String erased = "", mesh = "";      // see Fx2
     int fold = 0, foldShift = 25, foldShade = 45;
+    int foldNotch = 0, foldHeight = 100, foldAngle = 0;
     int group = 0;                     // layers with the same number move together
     String blend = "Normal";
     int inner = 0, bevel = 0, light = 135;
@@ -75,7 +76,7 @@ final class Layer {
         l.text = text; l.font = font; l.glyphs = glyphs; l.fontName = fontName; l.outline = outline; l.strokeStyle = strokeStyle; l.strokePos = strokePos; l.strokeShape = strokeShape; l.strokeAlpha = strokeAlpha; l.strokeSharp = strokeSharp; l.depth = depth; l.bold = bold; l.reflection = reflection;
         l.thick = thick; l.cells = cells; l.glow = glow; l.glowColor = glowColor; l.glowPower = glowPower;
         l.anim = anim; l.animSpeed = animSpeed; l.padL = padL; l.padT = padT; l.padR = padR; l.padB = padB; l.mask = mask; l.maskOut = maskOut; l.maskSize = maskSize;
-        l.erased = erased; l.mesh = mesh; l.fold = fold; l.foldShift = foldShift; l.foldShade = foldShade; l.warp = warp; l.bend = bend; l.group = group;
+        l.erased = erased; l.mesh = mesh; l.fold = fold; l.foldShift = foldShift; l.foldShade = foldShade; l.foldNotch = foldNotch; l.foldHeight = foldHeight; l.foldAngle = foldAngle; l.warp = warp; l.bend = bend; l.group = group;
         l.track = track; l.leading = leading; l.align = align; l.slant = slant; l.wrap = wrap;
         l.blend = blend; l.inner = inner; l.bevel = bevel; l.light = light;
         l.justify = justify; l.vertical = vertical; l.underline = underline; l.keyX = keyX; l.keyY = keyY; l.skewY = skewY; l.rotX = rotX; l.rotY = rotY;

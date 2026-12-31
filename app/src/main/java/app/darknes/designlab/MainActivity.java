@@ -246,7 +246,6 @@ public class MainActivity extends Activity {
         head.setVisibility(lettering ? View.GONE : View.VISIBLE);
         textHead.setVisibility(lettering ? View.VISIBLE : View.GONE);
         dock.setVisibility(docked ? View.VISIBLE : View.GONE);
-        quick.setVisibility(docked ? View.VISIBLE : View.GONE);
         showGridBar(editor.grid && !lettering);
         if (lettering) {
             toolScroll.setVisibility(View.GONE);
@@ -527,6 +526,9 @@ public class MainActivity extends Activity {
         tool("tul", "Tül fırçası", () -> TulScreen.open(this, l));
         tool("bezier", "Harfleri yeniden çiz", () -> LetterScreen.open(this, l));
         tool("fold", "Daralt", () -> foldPanel(l));
+        tool("pathfx", "Yol efektleri", () -> PathFx.open(this, l));
+        tool("papercut", "Kâğıt kesme", () -> PaperCut.open(this, l));
+        tool("colormesh", "Renk geçişi ağı", () -> ColorMesh.open(this, l));
         tool("blend", "Karıştırma", () -> Workshop.steps(this, l));
         tool("envelope", "Zarf", () -> envelopePanel(l));
         tool("mesh", "Ağ", () -> BendScreen.open(this, l, 4, 4, "Ağ"));
@@ -1197,6 +1199,9 @@ public class MainActivity extends Activity {
         slider("Katlar", 0, 8, l.fold, v -> l.fold = v);
         slider("Katları kaydır %", 0, 100, l.foldShift, v -> l.foldShift = v);
         slider("Gölge %", 0, 100, l.foldShade, v -> l.foldShade = v);
+        slider("Gölge yüksekliği %", 5, 100, l.foldHeight, v -> l.foldHeight = v);
+        slider("Çentikler %", 0, 100, l.foldNotch, v -> l.foldNotch = v);
+        slider("Katlama açısı", -90, 90, l.foldAngle, v -> l.foldAngle = v);
     }
 
     /** New control points: the box is laid out again so the letter size stays. */
@@ -3306,26 +3311,148 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** The little menu that waits above the chosen layer once it has come to rest. */
     private void buildQuick() {
         quick = row();
-        quick.setBackground(round(TextUi.INK, 16));
-        quick.setPadding(dp(4), dp(4), dp(4), dp(4));
-        String[] names = {"Metin", "Kopyala", "Katman", "Sil"};
-        for (int i = 0; i < names.length; i++) {
-            final int k = i;
-            quick.addView(headButton(names[i], TextUi.INK, i == 3 ? 0xFFFFB4A8 : 0xFFFFFFFF, 13, () -> {
-                Layer l = editor.selected;
-                if (l == null) return;
-                if (k == 0) editText(l);
-                else if (k == 1) { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); }
-                else if (k == 2) toggleSide("layers");
-                else remove();
-            }), -2, dp(42));
-        }
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        p.bottomMargin = dp(10);
+        quick.setBackground(outline(BAR, 26));
+        quick.setPadding(dp(6), dp(3), dp(6), dp(3));
+        quick.setElevation(dp(6));
         quick.setVisibility(View.GONE);
-        stage.addView(quick, p);
+        stage.addView(quick, new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.LEFT));
+        editor.getViewTreeObserver().addOnPreDrawListener(() -> { placeQuick(); return true; });
+    }
+
+    private String quickShown = "";
+
+    private void placeQuick() {
+        android.graphics.RectF at = panel.getChildCount() == 0 && !stickers && side.getVisibility() != View.VISIBLE ? editor.resting() : null;
+        if (at == null) {
+            if (quick.getVisibility() != View.GONE) quick.setVisibility(View.GONE);
+            return;
+        }
+        Layer l = editor.selected;
+        String kind = l.locked ? "locked" : "free";
+        if (!kind.equals(quickShown)) {
+            quickShown = kind;
+            quick.removeAllViews();
+            if (l.locked) quickButton("unlock", () -> { editor.selected.locked = false; redraw(); });
+            else {
+                quickButton("copy", () -> { Layer n = editor.selected.copy(); n.cx += 40; n.cy += 40; insert(n); });
+                quickButton("edit", () -> {
+                    Layer now = editor.selected;
+                    if (now.image == null && now.shape.equals("text")) editText(now);
+                    else colourPanel(now);
+                });
+                quickButton("lock", () -> { editor.selected.locked = true; redraw(); });
+                quickButton("trash", this::remove);
+            }
+            quickButton("more", this::quickMenu);
+        }
+        if (quick.getVisibility() != View.VISIBLE) quick.setVisibility(View.VISIBLE);
+        quick.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int wide = quick.getMeasuredWidth(), tall = quick.getMeasuredHeight();
+        float x = Math.max(dp(4), Math.min(stage.getWidth() - wide - dp(4), at.centerX() - wide / 2f));
+        float y = at.top - tall - dp(14);                       // above it; below the turning handle if there is no room
+        if (y < dp(4)) y = Math.min(stage.getHeight() - tall - dp(4), at.bottom + dp(46));
+        if (quick.getTranslationX() != x) quick.setTranslationX(x);
+        if (quick.getTranslationY() != y) quick.setTranslationY(y);
+    }
+
+    private void quickButton(String name, Runnable run) {
+        ImageView v = icon(name);
+        v.setPadding(dp(11), dp(11), dp(11), dp(11));
+        if (name.equals("trash")) v.setColorFilter(0xFFE8938A);
+        v.setOnClickListener(x -> { if (editor.selected != null) run.run(); });
+        quick.addView(v, dp(44), dp(44));
+    }
+
+    /** Everything else that can be done with the chosen layer, as a list. */
+    private void quickMenu() {
+        Layer l = editor.selected;
+        if (l == null) return;
+        LinearLayout card = column();
+        card.setPadding(dp(8), dp(8), dp(8), dp(8));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(card);
+        sv.setBackground(round(BAR, 24));
+        android.widget.PopupWindow popup = new android.widget.PopupWindow(sv, dp(250), Math.min(dp(440), stage.getHeight() + dp(120)), true);
+        popup.setElevation(dp(8));
+        boolean picture = l.image != null;
+        menuLine(card, popup, "copy", "Kopyala", () -> { clipboard = l.copy(); toast("Kopyalandı"); refresh(); });
+        if (!l.locked) {
+            menuLine(card, popup, "scissors", "Kes", () -> { clipboard = l.copy(); remove(); });
+            menuLine(card, popup, "multi", "Daha fazla seç", () -> startMulti(l));
+            menuLine(card, popup, "canvases", "Çoğalt", () -> { Layer n = l.copy(); n.cx += 40; n.cy += 40; insert(n); });
+            if (picture || !l.shape.equals("text")) menuLine(card, popup, "image", "Arka plan yap", () -> asBackground(l));
+            menuLine(card, popup, "pathfx", "Yol efektleri", () -> PathFx.open(this, l));
+            menuLine(card, popup, "fold", "Katlama", () -> foldPanel(l));
+            if (!picture) menuLine(card, popup, "swapfill", "Dolgu / kontur değiştir", () -> swapFill(l));
+            menuLine(card, popup, "blend", "Karıştırma", () -> Workshop.steps(this, l));
+            menuLine(card, popup, "envelope", "Zarf", () -> envelopePanel(l));
+            menuLine(card, popup, "liquid", "Sıvı birleştirme", () -> Workshop.liquid(this, l));
+            menuLine(card, popup, "cutfold", "Kes ve katla", () -> Workshop.cutFold(this, l));
+            menuLine(card, popup, "papercut", "Kâğıt kesme", () -> PaperCut.open(this, l));
+            menuLine(card, popup, "colormesh", "Renk geçişi ağı", () -> ColorMesh.open(this, l));
+            menuLine(card, popup, "cutfill", "Şekil oluşturucu / Bıçak", () -> Workshop.builder(this, l));
+            menuLine(card, popup, "mockup", "Maket", () -> Workshop.mockup(this, l));
+            menuLine(card, popup, "play", "Canlandır", () -> animPanel(l));
+        }
+        menuLine(card, popup, "export", "PNG olarak kaydet", () -> savePiece(l));
+        if (!l.locked) {
+            menuLine(card, popup, "front", "Öne getir", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(l); redraw(); });
+            menuLine(card, popup, "back", "Arkaya gönder", () -> { page.snapshot(); page.layers.remove(l); page.layers.add(floor(page), l); redraw(); });
+            menuLine(card, popup, "relpos", "Göreli konum", () -> alignPanel(l));
+            menuLine(card, popup, "rotate", "Döndür", () -> { open("Döndür"); slider("Açı", 0, 360, (int) l.angle, v -> l.angle = v); });
+        }
+        popup.showAtLocation(stage, Gravity.CENTER, 0, -dp(40));
+    }
+
+    private void menuLine(LinearLayout into, android.widget.PopupWindow popup, String mark, String label, Runnable run) {
+        LinearLayout line = row();
+        line.setPadding(dp(8), dp(6), dp(8), dp(6));
+        ImageView i = icon(mark);
+        i.setPadding(dp(7), dp(7), dp(7), dp(7));
+        i.setBackground(round(LIGHT, 12));
+        line.addView(i, dp(32), dp(32));
+        TextView name = text(label, 14);
+        name.setPadding(dp(14), 0, 0, 0);
+        line.addView(name);
+        line.setOnClickListener(v -> {
+            popup.dismiss();
+            if (page.layers.contains(editor.selected)) run.run();
+        });
+        into.addView(line);
+    }
+
+    /** The layer grown to cover the canvas and sent behind everything. */
+    private void asBackground(Layer l) {
+        page.snapshot();
+        float k = Math.max(page.w / Math.max(1, l.w), page.h / Math.max(1, l.h));
+        l.w *= k;
+        l.h *= k;
+        l.angle = 0;
+        l.cx = page.w / 2f;
+        l.cy = page.h / 2f;
+        page.layers.remove(l);
+        page.layers.add(floor(page), l);
+        drop();
+    }
+
+    /** Only this layer, on a clear ground. */
+    private void savePiece(Layer l) {
+        float k = Math.min(3, 2000f / Math.max(1, Math.max(l.w, l.h)));
+        int w = Math.max(1, Math.round(l.w * k * 1.3f)), h = Math.max(1, Math.round(l.h * k * 1.3f));
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(b);
+        c.translate(w / 2f, h / 2f);
+        c.scale(k, k);
+        Layer flat = l.copy();
+        flat.cx = 0;
+        flat.cy = 0;
+        flat.angle = 0;
+        Render.layer(c, flat, k);
+        Export.put(this, "DesignLab-" + System.currentTimeMillis() + ".png", "image/png",
+                out -> b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out));
     }
 
     float textSize(Layer l) { return 100 * Math.max(1, l.h - l.padT - l.padB) / textHeight(l); }
