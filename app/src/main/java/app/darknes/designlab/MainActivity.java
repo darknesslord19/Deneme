@@ -39,7 +39,7 @@ public class MainActivity extends Activity {
     private FrameLayout stage;
     private ImageView undo, redo, zoomButton, gridButton;
     private LinearLayout headTop, headSecond;
-    private boolean freshShape;
+    private boolean freshShape, shapeNew, shapeAgain;
     private Layer shapeLayer;                // the shape whose screen is open
     private LinearLayout head, textHead, dock, quick, gridBar;
     private java.util.ArrayList<TextUi.Tool> gathered;
@@ -1437,7 +1437,8 @@ public class MainActivity extends Activity {
         editor.echoOf = null;
         stickers = false;
         panel.removeAllViews();
-        page.snapshot();
+        if (!shapeAgain) page.snapshot();        // a swapped shape stays one step to cancel
+        shapeAgain = false;
         LinearLayout head = row();
         TextView t = text(title, 16);
         t.setTextColor(GREEN);
@@ -1556,7 +1557,8 @@ public class MainActivity extends Activity {
 
     /** "Şekiller": the shape, its corners, its filling and its outline. */
     private void shapeEditor(Layer l) {
-        boolean fresh = freshShape;
+        if (!shapeAgain) shapeNew = freshShape;
+        boolean fresh = shapeNew;
         freshShape = false;
         shapeLayer = l;
         LinearLayout body = open("Şekiller");
@@ -1856,9 +1858,8 @@ public class MainActivity extends Activity {
         TextView chevron = text("  ▾", 16);
         pick.addView(chevron);
         pick.setOnClickListener(v -> ShapeSheet.show(this, kind -> {
-            page.snapshot();
             l.shape = kind;
-            closePanel();
+            shapeAgain = true;
             shapePanel();
             editor.invalidate();
         }));
