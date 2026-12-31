@@ -339,7 +339,17 @@ final class Render {
             return p;
         }
         if (LineShapes.is(l.shape)) return LineShapes.path(l.shape, l.w, l.h, l.radius, l.thick, l.cells);
-        if (!l.shape.equals("text")) return path(l.shape, l.w, l.h, l.radius);
+        if (!l.shape.equals("text")) {
+            Path plain = path(l.shape, l.w, l.h, l.radius);
+            if (l.radius <= 0 || l.shape.equals("square") || l.shape.equals("circle")) return plain;
+            Paint round = new Paint();                       // every other shape has its corners eased
+            round.setStyle(Paint.Style.FILL);
+            round.setPathEffect(new CornerPathEffect(Math.min(l.w, l.h) * l.radius / 250f));
+            Path eased = new Path();
+            round.getFillPath(plain, eased);
+            eased.setFillType(plain.getFillType());
+            return eased;
+        }
         Path p = textPath(l);
         RectF r = new RectF();
         p.computeBounds(r, true);
@@ -555,7 +565,7 @@ final class Render {
             java.util.List<Piece> pieces = own.length() > 0 && l.shape.equals("text") ? pieces(l) : null;
             rings(c, l, path, pieces, own, Math.round(l.opacity * 2.55f));
             paintColors(p, l.fill, l.w, l.h);
-            p.setAlpha(Math.round(l.opacity * 2.55f));
+            p.setAlpha(Math.round(l.opacity * l.fillAlpha * .0255f));
             if (l.soft > 0) p.setMaskFilter(new BlurMaskFilter(Math.max(.1f, l.soft * scale), BlurMaskFilter.Blur.NORMAL));
             if (l.fill.length > 1 || (l.fill[0] >>> 24) != 0) c.drawPath(path, p);     // a clear fill leaves only the outline
             if (pieces != null)

@@ -44,7 +44,7 @@ final class Store {
                     l.cx = (float) x.getDouble("cx"); l.cy = (float) x.getDouble("cy");
                     l.w = (float) x.getDouble("w"); l.h = (float) x.getDouble("h");
                     l.angle = (float) x.getDouble("angle");
-                    l.radius = x.getInt("radius"); l.opacity = x.getInt("opacity"); l.depth = x.getInt("depth");
+                    l.radius = x.getInt("radius"); l.fillAlpha = x.optInt("fillAlpha", 100); l.strokeBlur = x.optInt("strokeBlur"); l.strokeBlurKind = x.optInt("strokeBlurKind"); l.strokeCorners = x.optInt("strokeCorners"); l.opacity = x.getInt("opacity"); l.depth = x.getInt("depth");
                     l.fill = ints(x.getJSONArray("fill")); l.stroke = ints(x.getJSONArray("stroke"));
                     l.strokeWidth = x.getInt("strokeWidth"); l.shadow = x.getBoolean("shadow");
                     l.visible = x.getBoolean("visible"); l.locked = x.getBoolean("locked");
@@ -116,7 +116,7 @@ final class Store {
                     JSONObject x = new JSONObject();
                     x.put("name", l.name).put("clip", l.clip).put("backdrop", l.backdrop).put("shape", l.shape).put("text", l.text).put("font", l.font)
                             .put("cx", l.cx).put("cy", l.cy).put("w", l.w).put("h", l.h).put("angle", l.angle)
-                            .put("radius", l.radius).put("opacity", l.opacity).put("depth", l.depth)
+                            .put("radius", l.radius).put("fillAlpha", l.fillAlpha).put("strokeBlur", l.strokeBlur).put("strokeBlurKind", l.strokeBlurKind).put("strokeCorners", l.strokeCorners).put("opacity", l.opacity).put("depth", l.depth)
                             .put("fill", array(l.fill)).put("stroke", array(l.stroke))
                             .put("strokeWidth", l.strokeWidth).put("shadow", l.shadow)
                             .put("visible", l.visible).put("locked", l.locked)

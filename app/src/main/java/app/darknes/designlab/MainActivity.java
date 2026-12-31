@@ -37,7 +37,10 @@ public class MainActivity extends Activity {
     private View titlePill;
     private View toolScroll;
     private FrameLayout stage;
-    private ImageView undo, redo;
+    private ImageView undo, redo, zoomButton, gridButton;
+    private LinearLayout headTop, headSecond;
+    private boolean freshShape;
+    private Layer shapeLayer;                // the shape whose screen is open
     private LinearLayout head, textHead, dock, quick, gridBar;
     private java.util.ArrayList<TextUi.Tool> gathered;
     private boolean textMode;           // the lettering screen is open only when asked for
@@ -134,19 +137,21 @@ public class MainActivity extends Activity {
         top.addView(circle("quote", v -> quotes()));
         top.addView(circle("menu", this::menu));
         head.addView(top);
+        headTop = top;
 
         LinearLayout second = row();
+        headSecond = second;
         second.setBackground(outline(BAR, 30));
         second.setPadding(dp(6), 0, dp(6), 0);
         undo = small(second, "undo", v -> { page.undo(); drop(); });
         redo = small(second, "redo", v -> { page.redo(); drop(); });
         undo.setOnLongClickListener(v -> { ProTools.history(this); return true; });
-        small(second, "zoom", v -> {
+        zoomButton = small(second, "zoom", v -> {
             float s = editor.getScaleX() > 1 ? 1 : 1.6f;
             editor.setScaleX(s);
             editor.setScaleY(s);
         });
-        small(second, "grid", v -> {
+        gridButton = small(second, "grid", v -> {
             editor.grid = !editor.grid;
             v.setBackground(editor.grid ? round(Ui.LIGHT, 22) : null);
             showGridBar(editor.grid);
@@ -173,7 +178,8 @@ public class MainActivity extends Activity {
         };
         editor.bandAllowed = () -> panel.getChildCount() == 0;
         editor.onChange = () -> {
-            if (!stickers) panel.removeAllViews();          // the sticker panel stays while stickers are moved
+            // the sticker panel stays while stickers are moved, the shape screen while its shape is
+            if (!stickers && !(editor.editing && editor.selected == shapeLayer)) panel.removeAllViews();
             refresh();
         };
         stage.addView(editor, -1, -1);
@@ -224,6 +230,7 @@ public class MainActivity extends Activity {
     // ---------- tool strip ----------
 
     private void refresh() {
+        if (panel.getChildCount() == 0) shapeMode(false);
         editor.guide = 0;
         editor.shadowOf = null;
         editor.echoOf = null;
@@ -1424,6 +1431,7 @@ public class MainActivity extends Activity {
 
     /** Opens an empty panel. One snapshot covers all changes made in it, so ✕ takes them back. */
     LinearLayout open(String title) {
+        shapeMode(false);
         editor.guide = 0;
         editor.shadowOf = null;
         editor.echoOf = null;
@@ -1463,6 +1471,7 @@ public class MainActivity extends Activity {
 
     /** The space under the canvas, emptied for DesignLab AI. */
     LinearLayout stagePanel() {
+        shapeMode(false);
         editor.echoOf = null;
         editor.shadowOf = null;
         stickers = false;
@@ -1475,6 +1484,7 @@ public class MainActivity extends Activity {
     }
 
     private void closePanel() {
+        shapeMode(false);
         stickers = false;
         panel.removeAllViews();
         refresh();
@@ -1528,8 +1538,114 @@ public class MainActivity extends Activity {
         slider("Opaklık", 0, 100, l.opacity, v -> l.opacity = v);
     }
 
+    /** While a shape is being set up only zoom and grid stay above the canvas. */
+    private void shapeMode(boolean on) {
+        if (headSecond == null || editor.editing == on) return;
+        editor.editing = on;
+        headTop.setVisibility(on ? View.GONE : View.VISIBLE);
+        for (int i = 0; i < headSecond.getChildCount(); i++) {
+            View v = headSecond.getChildAt(i);
+            boolean stays = v == zoomButton || v == gridButton || i == headSecond.indexOfChild(gridButton) - 1;
+            v.setVisibility(!on || stays ? View.VISIBLE : View.GONE);
+        }
+        ViewGroup.MarginLayoutParams p = (ViewGroup.MarginLayoutParams) headSecond.getLayoutParams();
+        p.setMargins(dp(on ? 110 : 20), dp(6), dp(on ? 110 : 20), 0);
+        headSecond.setLayoutParams(p);
+        editor.invalidate();
+    }
+
+    /** "Şekiller": the shape, its corners, its filling and its outline. */
+    private void shapeEditor(Layer l) {
+        boolean fresh = freshShape;
+        freshShape = false;
+        shapeLayer = l;
+        LinearLayout body = open("Şekiller");
+        panel.removeViews(0, 2);                                 // this screen has its own heading
+        LinearLayout head = row();
+        ImageView mark = icon("shapes");
+        head.addView(mark, dp(22), dp(22));
+        TextView t = text("Şekiller", 15);
+        t.setTextColor(GREEN);
+        t.setPadding(dp(8), 0, 0, 0);
+        head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
+        head.addView(Ui.round(this, "close", 40, Ui.CHIP, v -> new android.app.AlertDialog.Builder(this)
+                .setTitle("Onay").setMessage("Mevcut işlemi iptal etmek istediğinize emin misiniz?")
+                .setNegativeButton("Hayır", null)
+                .setPositiveButton("Evet", (d, i) -> {
+                    page.undo();
+                    if (fresh) page.undo();                      // a shape that was only just added goes too
+                    editor.selected = null;
+                    closePanel();
+                    redraw();
+                }).show()));
+        ImageView ok = Ui.round(this, "check", 40, Ui.ACCENT, v -> closePanel());
+        head.addView(ok);
+        ((LinearLayout.LayoutParams) ok.getLayoutParams()).leftMargin = dp(12);
+        head.setPadding(dp(8), 0, dp(4), dp(6));
+        panel.addView(head, 0);
+        shapeMode(true);
+
+        body.addView(shapePicker(l));
+        slider("Yarıçap", 0, 100, l.radius, v -> l.radius = v);
+        if (LineShapes.is(l.shape)) {
+            slider("Çizgi kalınlığı", 1, 80, l.thick, v -> l.thick = v);
+            if (LineShapes.counted(l.shape)) slider("Göz / çizgi sayısı", 1, 16, l.cells, v -> l.cells = v);
+        }
+
+        section(body, "bucket", "Dolgu");
+        slider("Opaklık", 0, 100, l.fillAlpha, v -> l.fillAlpha = v);
+        body.addView(text("Dolgu rengi", 13));
+        body.addView(Ui.colors(this, l.fill, true, c -> { l.fill = c; editor.invalidate(); }));
+
+        section(body, "stroke", "Kontur");
+        LinearLayout more = column();                            // the dash and corner choices come and go
+        slider("Kontur kalınlığı", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
+        body.addView(Ui.segmented(this, new String[]{"Dışarıda", "İçeride", "Orta"}, null, l.strokePos,
+                i -> { l.strokePos = i; editor.invalidate(); }));
+        Runnable corners = () -> {
+            more.removeAllViews();
+            if (l.strokeStyle == 4 || l.strokeStyle == 5)
+                choices(more, new String[]{"Köşelerde", "Köşelerde değil", "Köşeleri yok say"}, l.strokeCorners,
+                        i -> { l.strokeCorners = i; editor.invalidate(); });
+        };
+        strokeStyles(body, l, corners);
+        body.addView(more);
+        corners.run();
+        Switch round = new Switch(this);
+        round.setText("Yuvarlak köşeler\nKapalı: önceki gibi keskin köşeler");
+        round.setTextColor(INK);
+        round.setTextSize(13);
+        round.setChecked(!l.strokeSharp);
+        round.setPadding(0, dp(8), 0, dp(8));
+        round.setOnCheckedChangeListener((v, c) -> { l.strokeSharp = !c; editor.invalidate(); });
+        body.addView(round);
+        slider("Opaklık", 0, 100, l.strokeAlpha, v -> l.strokeAlpha = v);
+        body.addView(text("Kontur rengi", 13));
+        body.addView(Ui.colors(this, l.stroke, true, c -> { l.stroke = c; editor.invalidate(); }));
+        body.addView(Ui.segmented(this, new String[]{"", "", ""}, new String[]{"contrast", "minus", "mesh"}, l.strokeBlurKind,
+                i -> { l.strokeBlurKind = i; editor.invalidate(); }));
+        slider("Bulanıklık yarıçapı", 0, 60, l.strokeBlur, v -> l.strokeBlur = v);
+        editor.invalidate();
+    }
+
+    private void section(LinearLayout into, String mark, String name) {
+        LinearLayout line = row();
+        line.setPadding(0, dp(10), 0, dp(4));
+        line.addView(icon(mark), dp(20), dp(20));
+        TextView t = text(name, 14);
+        t.setTextColor(GREEN);
+        t.setPadding(dp(8), 0, 0, 0);
+        line.addView(t);
+        into.addView(line);
+    }
+
     void shapePanel() {
         Layer l = editor.selected;
+        if (l == null) return;
+        if (l.image == null && !l.shape.equals("text") && !l.shape.equals("letter") && !l.shape.equals("icon")) {
+            shapeEditor(l);
+            return;
+        }
         LinearLayout body = open("Shapes");
         if (l.image == null && !l.shape.equals("text") && !l.shape.equals("letter") && !l.shape.equals("icon")) body.addView(shapePicker(l));
         if (l.shape.equals("square") || l.shape.equals("ln_frame") || l.shape.equals("ln_double"))
@@ -1571,13 +1687,17 @@ public class MainActivity extends Activity {
     }
 
     /** Every outline style with a picture of itself. */
-    private void strokeStyles(LinearLayout into, Layer l) {
+    private static final int[] STYLE_ORDER = {0, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 1, 2, 3, 4, 5, 6};
+
+    private void strokeStyles(LinearLayout into, Layer l) { strokeStyles(into, l, () -> {}); }
+
+    private void strokeStyles(LinearLayout into, Layer l, Runnable changed) {
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout r = row();
         LinearLayout[] all = new LinearLayout[Stroke.STYLES.length];
-        for (int i = 0; i < Stroke.STYLES.length; i++) {
-            final int k = i;
+        for (int at = 0; at < STYLE_ORDER.length; at++) {
+            final int i = STYLE_ORDER[at], k = i;
             LinearLayout tile = new LinearLayout(this);
             tile.setOrientation(LinearLayout.VERTICAL);
             tile.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
@@ -1585,7 +1705,7 @@ public class MainActivity extends Activity {
             ImageView picture = new ImageView(this);
             picture.setImageBitmap(Stroke.sample(i, dp(54)));
             tile.addView(picture, new LinearLayout.LayoutParams(dp(54), dp(36)));
-            TextView name = text(Stroke.STYLES[i], 10);
+            TextView name = text(i == 2 ? "Şeritler" : i == 4 ? "Kesik çizgili" : Stroke.STYLES[i], 10);
             name.setGravity(android.view.Gravity.CENTER);
             name.setSingleLine(true);
             tile.addView(name, new LinearLayout.LayoutParams(-1, -2));
@@ -1596,6 +1716,7 @@ public class MainActivity extends Activity {
                     all[j].setBackground(j == k ? round(LIGHT, 14) : outline(BAR, 14));
                 }
                 l.strokeStyle = k;
+                changed.run();
                 editor.invalidate();
             });
             all[i] = tile;
@@ -1705,7 +1826,10 @@ public class MainActivity extends Activity {
             if (aspect > 1.4f) l.w = l.w * 1.4f / aspect;                 // tall shapes keep their proportions
             l.h = l.w * aspect;
             if (LineShapes.is(kind)) l.fill = new int[]{INK};
+            l.strokePos = 2;
+            l.stroke = new int[]{0xFF000000};
             insert(l);
+            freshShape = true;
             shapePanel();
         }, true);
     }
@@ -3340,8 +3464,9 @@ public class MainActivity extends Activity {
                 quickButton("copy", () -> { Layer n = editor.selected.copy(); n.cx += 40; n.cy += 40; insert(n); });
                 quickButton("edit", () -> {
                     Layer now = editor.selected;
-                    if (now.image == null && now.shape.equals("text")) editText(now);
-                    else colourPanel(now);
+                    if (now.image != null) ImageTools.filters(this, now);
+                    else if (now.shape.equals("text")) editText(now);
+                    else shapePanel();
                 });
                 quickButton("lock", () -> { editor.selected.locked = true; redraw(); });
                 quickButton("trash", this::remove);

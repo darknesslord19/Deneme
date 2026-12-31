@@ -14,6 +14,7 @@ final class Layer {
     Bitmap image;                       // null for a shape
     float cx = 540, cy = 540, w = 500, h = 500, angle = 0;
     int radius = 0, opacity = 100;
+    int fillAlpha = 100, strokeBlur = 0, strokeBlurKind = 0, strokeCorners = 0;
     int[] fill = {0xFFFFFFFF};          // one colour, or two for a gradient
     int[] stroke = {0xFF000000};
     int strokeWidth = 0;
@@ -70,7 +71,7 @@ final class Layer {
         l.spans = spans; l.wave = wave; l.tilt = tilt; l.innerOn = innerOn; l.innerColor = innerColor; l.innerBlur = innerBlur;
         l.innerX = innerX; l.innerY = innerY; l.innerAlpha = innerAlpha; l.stroke2Width = stroke2Width; l.stroke3Width = stroke3Width;
         l.stroke2 = stroke2.clone(); l.stroke3 = stroke3.clone();
-        l.radius = radius; l.opacity = opacity; l.fill = fill.clone(); l.stroke = stroke.clone();
+        l.radius = radius; l.opacity = opacity; l.fillAlpha = fillAlpha; l.strokeBlur = strokeBlur; l.strokeBlurKind = strokeBlurKind; l.strokeCorners = strokeCorners; l.fill = fill.clone(); l.stroke = stroke.clone();
         l.strokeWidth = strokeWidth; l.shadow = shadow; l.visible = visible; l.locked = locked;
         l.shadowColor = shadowColor; l.shadowClear = shadowClear; l.blur = blur; l.dx = dx; l.dy = dy;
         l.text = text; l.font = font; l.glyphs = glyphs; l.fontName = fontName; l.outline = outline; l.strokeStyle = strokeStyle; l.strokePos = strokePos; l.strokeShape = strokeShape; l.strokeAlpha = strokeAlpha; l.strokeSharp = strokeSharp; l.depth = depth; l.bold = bold; l.reflection = reflection;

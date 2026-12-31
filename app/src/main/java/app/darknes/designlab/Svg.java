@@ -40,7 +40,7 @@ final class Svg {
         if (l.image != null || l.shadow || l.glow > 0 || l.inner > 0 || l.bevel > 0 || l.reflection || l.depth > 0) return null;
         boolean line = l.strokeWidth > 0;
         // a plain line in the middle, or outside an opaque shape
-        if (line && (l.strokeStyle != 0 || l.strokePos == 1 || l.stroke.length > 1 || l.strokeAlpha < 100 || l.strokeSharp)) return null;
+        if (line && (l.strokeStyle != 0 || l.strokePos == 1 || l.stroke.length > 1 || l.strokeAlpha < 100 || l.strokeBlur > 0 || l.strokeSharp)) return null;
         boolean clear = l.fill.length == 1 && (l.fill[0] >>> 24) == 0;
         if (line && l.strokePos == 0 && (clear || l.opacity < 100 || (l.fill[0] >>> 24) < 255)) return null;
         String fill = l.fill.length > 1 ? paint(defs, l.fill, -l.w / 2, -l.h / 2, l.w, l.h, "g" + id) : color(l.fill[0]);

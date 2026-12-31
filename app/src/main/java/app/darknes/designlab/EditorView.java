@@ -10,6 +10,7 @@ final class EditorView extends View {
     Layer selected;
     Runnable onChange = () -> {};
     boolean grid;
+    boolean editing;                      // a shape is being set up: a quieter dashed frame
     private float scale = 1, left, top, downX, downY, startX, startY, startW, startH;
     private boolean moving, saved, held;
     // a rectangle dragged from an empty spot picks everything it touches
@@ -155,6 +156,19 @@ final class EditorView extends View {
         }
         c.save();
         c.rotate(selected.angle, x, y);
+        if (editing) {
+            line(0xFF6B6F78, 1.2f);
+            paint.setPathEffect(new DashPathEffect(new float[]{6 * d, 5 * d}, 0));
+            c.drawRect(x - w, y - h, x + w, y + h, paint);
+            paint.setPathEffect(null);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0xFF55585F);
+            for (int i = -1; i <= 1; i++)
+                for (int j = -1; j <= 1; j++)
+                    if (i != 0 || j != 0) c.drawCircle(x + i * w, y + j * h, (i != 0 && j != 0 ? 6 : 4) * d, paint);
+            c.restore();
+            return;
+        }
         line(0xCCFFFFFF, 1.5f);
         c.drawRect(x - w, y - h, x + w, y + h, paint);
         paint.setStyle(Paint.Style.FILL);

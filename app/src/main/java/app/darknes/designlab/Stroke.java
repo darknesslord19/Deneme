@@ -28,6 +28,8 @@ final class Stroke {
         p.setAlpha(alpha);
         float half = l.strokePos == 2 ? w / 2 : w;          // inside and outside clip half of a double line
         p.setStrokeWidth(half * (l.strokePos == 2 ? 2 : 2));
+        if (l.strokeBlur > 0) p.setMaskFilter(new BlurMaskFilter(Math.max(.5f, l.strokeBlur * .5f),
+                l.strokeBlurKind == 1 ? BlurMaskFilter.Blur.INNER : l.strokeBlurKind == 2 ? BlurMaskFilter.Blur.OUTER : BlurMaskFilter.Blur.NORMAL));
         boolean marks = l.strokeStyle == 3 || l.strokeStyle == 5;
         if (marks) {
             marks(c, l, edge, p);
@@ -40,7 +42,7 @@ final class Stroke {
         c.save();
         if (l.strokePos == 0) c.clipOutPath(edge);
         else if (l.strokePos == 1) c.clipPath(edge);
-        if (l.strokeStyle == 4) p.setPathEffect(new DashPathEffect(new float[]{w * 2.2f, w * 2}, 0));
+        if (l.strokeStyle == 4 && l.strokeCorners == 2) p.setPathEffect(new DashPathEffect(new float[]{w * 2.2f, w * 2}, 0));
         else if (l.strokeStyle == 6) p.setPathEffect(new DiscretePathEffect(Math.max(3, w / 2), w * .45f));
         if (l.strokeStyle == 6) p.setStrokeCap(Paint.Cap.BUTT);
         if (l.strokeStyle == 2) {                            // diagonal stripes in the two colours
@@ -51,8 +53,52 @@ final class Stroke {
                 for (int x = 0; x < n; x++) tile.setPixel(x, y, (x + y) % n < n / 2 ? l.stroke[0] : second);
             p.setShader(new BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
         }
-        c.drawPath(edge, p);
+        if (l.strokeStyle == 4 && l.strokeCorners != 2) {
+            p.setStrokeCap(Paint.Cap.BUTT);
+            dashes(c, edge, p, w * 4.2f, w * 2.2f, l.strokeCorners == 0);
+        } else c.drawPath(edge, p);
         c.restore();
+    }
+
+    /** Dashes fitted to each side, so that one sits on every corner or keeps clear of all of them. */
+    private static void dashes(Canvas c, Path edge, Paint p, float period, float dash, boolean onCorners) {
+        PathMeasure m = new PathMeasure(edge, true);
+        do {
+            float len = m.getLength();
+            if (len < 1) continue;
+            java.util.List<Float> corners = corners(m, len);
+            if (corners.isEmpty()) corners.add(0f);
+            for (int k = 0; k < corners.size(); k++) {
+                float from = corners.get(k), to = corners.get((k + 1) % corners.size());
+                float side = to - from;
+                if (side <= 0) side += len;
+                int n = Math.max(1, Math.round(side / period));
+                float each = side / n, half = Math.min(dash, each * .7f) / 2;
+                for (int i = 0; i < n; i++) {
+                    float mid = from + (onCorners ? i : i + .5f) * each;
+                    Path piece = new Path();
+                    float a = ((mid - half) % len + len) % len, b = a + half * 2;
+                    m.getSegment(a, Math.min(b, len), piece, true);
+                    if (b > len) m.getSegment(0, b - len, piece, false);
+                    c.drawPath(piece, p);
+                }
+            }
+        } while (m.nextContour());
+    }
+
+    /** How far along the contour each sharp turn is. */
+    private static java.util.List<Float> corners(PathMeasure m, float len) {
+        java.util.List<Float> found = new java.util.ArrayList<>();
+        float[] pos = new float[2], before = new float[2], after = new float[2];
+        float step = Math.max(1, len / 720), last = -100;
+        for (float d = 0; d < len; d += step) {
+            m.getPosTan((d - 2 + len) % len, pos, before);
+            m.getPosTan((d + 2) % len, pos, after);
+            if (before[0] * after[0] + before[1] * after[1] > .82f) continue;
+            if (d - last > 6 && (found.isEmpty() || len - d + found.get(0) > 6)) found.add(d);
+            last = d;
+        }
+        return found;
     }
 
     /**
@@ -180,9 +226,19 @@ final class Stroke {
         float[] pos = new float[2], tan = new float[2];
         do {
             float len = m.getLength();
-            int count = Math.max(1, Math.round(len / gap));
-            for (int i = 0; i < count; i++) {
-                if (!m.getPosTan(len * i / count, pos, tan)) continue;
+            java.util.List<Float> spots = new java.util.ArrayList<>();
+            java.util.List<Float> turns = l.strokeStyle == 5 && l.strokeCorners != 2 ? corners(m, len) : new java.util.ArrayList<>();
+            if (turns.isEmpty()) {
+                int count = Math.max(1, Math.round(len / gap));
+                for (int i = 0; i < count; i++) spots.add(len * i / count);
+            } else for (int k = 0; k < turns.size(); k++) {
+                float from = turns.get(k), side = turns.get((k + 1) % turns.size()) - from;
+                if (side <= 0) side += len;
+                int n = Math.max(1, Math.round(side / gap));
+                for (int i = 0; i < n; i++) spots.add((from + (i + (l.strokeCorners == 0 ? 0 : .5f)) * side / n) % len);
+            }
+            for (float spot : spots) {
+                if (!m.getPosTan(spot, pos, tan)) continue;
                 float nx = tan[1], ny = -tan[0];
                 if (inside.contains(Math.round(pos[0] + nx * 3), Math.round(pos[1] + ny * 3))) { nx = -nx; ny = -ny; }
                 c.save();
