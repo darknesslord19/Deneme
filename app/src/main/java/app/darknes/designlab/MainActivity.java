@@ -446,6 +446,7 @@ public class MainActivity extends Activity {
             tool("image", "Panorama", () -> Combine.panorama(this));
             tool("play", "Animasyon", () -> AnimScreen.open(this));
             tool("play", "GIF Studio", () -> MotionScreen.open(this));
+            tool("card", "IBAN Kartı", () -> ToolStudio.iban(this));
             tool("magic", "DesignLab AI", () -> AiLive.open(this));
             tool("magic", "AI Design", () -> AiScreen.open(this));
             tool("magic", "AI Prompt", () -> ToolStudio.prompt(this));

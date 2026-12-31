@@ -25,6 +25,7 @@ final class ToolStudio {
 
     static void table(MainActivity a) { new ToolStudio(a, "tb"); }
     static void prompt(MainActivity a) { new ToolStudio(a, "ap"); }
+    static void iban(MainActivity a) { new ToolStudio(a, "ib"); }
 
     private ToolStudio(MainActivity a, String part) {
         this.a = a;
@@ -37,6 +38,7 @@ final class ToolStudio {
         web.setBackgroundColor(0xFF1B1D21);
         WebSettings set = web.getSettings();
         set.setJavaScriptEnabled(true);
+        set.setDomStorageEnabled(true);                  // the IBAN card remembers what was typed, on this phone only
         set.setBlockNetworkLoads(true);
         set.setTextZoom(100);
         final int w = a.page.w, h = a.page.h;
@@ -60,7 +62,7 @@ final class ToolStudio {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF1B1D21));
         }
         dialog.setOnDismissListener(d -> web.destroy());
-        web.loadUrl("file:///android_asset/tools.html#" + part);
+        web.loadUrl("file:///android_asset/" + (part.equals("ib") ? "iban.html" : "tools.html#" + part));
         dialog.show();
     }
 
@@ -75,9 +77,34 @@ final class ToolStudio {
     @JavascriptInterface public void add(String url) {
         Bitmap b = decode(url);
         a.runOnUiThread(() -> {
-            if (b == null) { a.toast("Tablo alınamadı"); return; }
+            if (b == null) { a.toast("Resim alınamadı"); return; }
             a.addImage(b, Math.min(a.page.w, a.page.h) * .9f);
             dialog.dismiss();
+        });
+    }
+
+    /* ---- the IBAN card ---- */
+    @JavascriptInterface public void copy(String text) {
+        a.runOnUiThread(() -> ((android.content.ClipboardManager) a.getSystemService(android.content.Context.CLIPBOARD_SERVICE))
+                .setPrimaryClip(android.content.ClipData.newPlainText("IBAN", text)));
+    }
+
+    @JavascriptInterface public void save(String url) { card(url, null); }
+
+    @JavascriptInterface public void share(String url, String text) { card(url, text); }
+
+    /** Saves the card to Pictures; with words also hands it to another app. */
+    private void card(String url, String text) {
+        Bitmap b = decode(url);
+        a.runOnUiThread(() -> {
+            if (b == null) { a.toast("Kart alınamadı"); return; }
+            android.net.Uri uri = Export.put(a, "IBAN_" + System.currentTimeMillis() + ".png", "image/png",
+                    out -> b.compress(Bitmap.CompressFormat.PNG, 100, out));
+            if (uri == null || text == null) return;
+            android.content.Intent send = new android.content.Intent(android.content.Intent.ACTION_SEND).setType("image/png")
+                    .putExtra(android.content.Intent.EXTRA_STREAM, uri).putExtra(android.content.Intent.EXTRA_TEXT, text)
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            a.startActivity(android.content.Intent.createChooser(send, "Karşıya gönder"));
         });
     }
 
