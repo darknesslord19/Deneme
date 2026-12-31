@@ -1,0 +1,688 @@
+{
+ "surum": 1,
+ "satirlar": [
+  {
+   "id": "populer",
+   "ad": "Popüler Platformlar",
+   "tip": "klasor",
+   "klasorler": [
+    {
+     "id": "netflix",
+     "ad": "Netflix",
+     "gorsel": "netflix",
+     "filtre": "platform",
+     "deger": "8"
+    },
+    {
+     "id": "disney",
+     "ad": "Disney+",
+     "gorsel": "disney",
+     "filtre": "platform",
+     "deger": "337",
+     "raflar": [
+      {
+       "ad": "Marvel Filmleri",
+       "tur": "film",
+       "filtre": "sirket",
+       "deger": "420"
+      },
+      {
+       "ad": "Marvel Dizileri",
+       "tur": "dizi",
+       "filtre": "sirket",
+       "deger": "420"
+      },
+      {
+       "ad": "Star Wars Filmleri",
+       "tur": "film",
+       "filtre": "sirket",
+       "deger": "1"
+      },
+      {
+       "ad": "Star Wars Dizileri",
+       "tur": "dizi",
+       "filtre": "sirket",
+       "deger": "1"
+      },
+      {
+       "ad": "Pixar",
+       "tur": "film",
+       "filtre": "sirket",
+       "deger": "3"
+      },
+      {
+       "ad": "Disney Animasyon",
+       "tur": "film",
+       "filtre": "sirket",
+       "deger": "6125"
+      }
+     ]
+    },
+    {
+     "id": "prime",
+     "ad": "Prime Video",
+     "gorsel": "prime",
+     "filtre": "platform",
+     "deger": "119"
+    },
+    {
+     "id": "hbomax",
+     "ad": "HBO Max",
+     "gorsel": "hbomax",
+     "filtre": "platform",
+     "deger": "1899"
+    },
+    {
+     "id": "appletv",
+     "ad": "Apple TV+",
+     "gorsel": "appletv",
+     "filtre": "platform",
+     "deger": "350"
+    },
+    {
+     "id": "hulu",
+     "ad": "Hulu",
+     "gorsel": "hulu",
+     "filtre": "platform",
+     "deger": "15"
+    },
+    {
+     "id": "paramount",
+     "ad": "Paramount+",
+     "gorsel": "paramount",
+     "filtre": "platform",
+     "deger": "531"
+    },
+    {
+     "id": "peacock",
+     "ad": "Peacock",
+     "gorsel": "peacock",
+     "filtre": "platform",
+     "deger": "386"
+    },
+    {
+     "id": "mubi",
+     "ad": "MUBI",
+     "gorsel": "mubi",
+     "filtre": "platform",
+     "deger": "11"
+    }
+   ]
+  },
+  {
+   "id": "yerli",
+   "ad": "Yerli Platformlar",
+   "tip": "klasor",
+   "klasorler": [
+    {
+     "id": "tabii",
+     "ad": "tabii",
+     "gorsel": "tabii",
+     "filtre": "platform",
+     "deger": "tabii"
+    },
+    {
+     "id": "exxen",
+     "ad": "Exxen",
+     "gorsel": "exxen",
+     "filtre": "platform",
+     "deger": "Exxen"
+    },
+    {
+     "id": "gain",
+     "ad": "Gain",
+     "gorsel": "gain",
+     "filtre": "platform",
+     "deger": "GAIN"
+    },
+    {
+     "id": "blutv",
+     "ad": "BluTV",
+     "gorsel": "blutv",
+     "filtre": "platform",
+     "deger": "1899"
+    },
+    {
+     "id": "tvplus",
+     "ad": "TV+",
+     "gorsel": "tvplus",
+     "filtre": "platform",
+     "deger": "TV+"
+    },
+    {
+     "id": "tod",
+     "ad": "TOD",
+     "gorsel": "tod",
+     "filtre": "platform",
+     "deger": "TOD"
+    }
+   ]
+  },
+  {
+   "id": "ekstra",
+   "ad": "Ekstra",
+   "tip": "ekstra",
+   "sira": [
+    "muzik",
+    "drama"
+   ]
+  },
+  {
+   "id": "turler",
+   "ad": "Türler",
+   "tip": "klasor",
+   "klasorler": [
+    {
+     "id": "tur-28",
+     "ad": "Aksiyon",
+     "filtre": "tur",
+     "deger": "28",
+     "dizideger": "10759"
+    },
+    {
+     "id": "tur-12",
+     "ad": "Macera",
+     "filtre": "tur",
+     "deger": "12",
+     "dizideger": "10759"
+    },
+    {
+     "id": "tur-35",
+     "ad": "Komedi",
+     "filtre": "tur",
+     "deger": "35",
+     "dizideger": "35"
+    },
+    {
+     "id": "tur-10749",
+     "ad": "Romantik",
+     "filtre": "tur",
+     "deger": "10749"
+    },
+    {
+     "id": "tur-878",
+     "ad": "Bilim Kurgu",
+     "filtre": "tur",
+     "deger": "878",
+     "dizideger": "10765"
+    },
+    {
+     "id": "tur-18",
+     "ad": "Dram",
+     "filtre": "tur",
+     "deger": "18",
+     "dizideger": "18"
+    },
+    {
+     "id": "tur-80",
+     "ad": "Suç",
+     "filtre": "tur",
+     "deger": "80",
+     "dizideger": "80"
+    },
+    {
+     "id": "tur-9648",
+     "ad": "Gizem",
+     "filtre": "tur",
+     "deger": "9648",
+     "dizideger": "9648"
+    },
+    {
+     "id": "tur-27",
+     "ad": "Korku",
+     "filtre": "tur",
+     "deger": "27"
+    },
+    {
+     "id": "tur-37",
+     "ad": "Vahşi Batı",
+     "filtre": "tur",
+     "deger": "37",
+     "dizideger": "37"
+    },
+    {
+     "id": "tur-99",
+     "ad": "Belgesel",
+     "filtre": "tur",
+     "deger": "99",
+     "dizideger": "99"
+    }
+   ]
+  },
+  {
+   "id": "temalar",
+   "ad": "Koleksiyon",
+   "tip": "klasor",
+   "klasorler": [
+    {
+     "id": "tema-0",
+     "ad": "Anime",
+     "filtre": "anahtar",
+     "deger": "anime"
+    },
+    {
+     "id": "tema-1",
+     "ad": "Zaman Yolculuğu",
+     "filtre": "anahtar",
+     "deger": "time travel"
+    },
+    {
+     "id": "tema-2",
+     "ad": "Paralel Evrenler",
+     "filtre": "anahtar",
+     "deger": "parallel universe"
+    },
+    {
+     "id": "tema-3",
+     "ad": "Salgın",
+     "filtre": "anahtar",
+     "deger": "pandemic"
+    },
+    {
+     "id": "tema-4",
+     "ad": "Vampir",
+     "filtre": "anahtar",
+     "deger": "vampire"
+    },
+    {
+     "id": "tema-5",
+     "ad": "Akıl Oyunları",
+     "filtre": "anahtar",
+     "deger": "psychological thriller"
+    },
+    {
+     "id": "tema-6",
+     "ad": "Hafıza Kaybı",
+     "filtre": "anahtar",
+     "deger": "amnesia"
+    },
+    {
+     "id": "tema-7",
+     "ad": "Soygun",
+     "filtre": "anahtar",
+     "deger": "heist"
+    },
+    {
+     "id": "tema-8",
+     "ad": "Mafya",
+     "filtre": "anahtar",
+     "deger": "mafia"
+    },
+    {
+     "id": "tema-9",
+     "ad": "Casuslar",
+     "filtre": "anahtar",
+     "deger": "spy"
+    },
+    {
+     "id": "tema-10",
+     "ad": "Yasak Aşk",
+     "filtre": "anahtar",
+     "deger": "forbidden love"
+    },
+    {
+     "id": "tema-11",
+     "ad": "Video Oyunları",
+     "filtre": "anahtar",
+     "deger": "based on video game"
+    },
+    {
+     "id": "tema-12",
+     "ad": "Kitap Uyarlamaları",
+     "filtre": "anahtar",
+     "deger": "based on novel or book"
+    },
+    {
+     "id": "tema-13",
+     "ad": "Vahşi Doğa",
+     "filtre": "anahtar",
+     "deger": "wilderness"
+    },
+    {
+     "id": "tema-14",
+     "ad": "Issız Ada",
+     "filtre": "anahtar",
+     "deger": "desert island"
+    }
+   ]
+  },
+  {
+   "id": "kmy6hw7s7",
+   "ad": "DarkTV Filmler",
+   "tip": "klasor",
+   "klasorler": [
+    {
+     "id": "kmy6n5wii",
+     "ad": "Korku",
+     "filtre": "ara",
+     "deger": "Korku,Fantastik,Bilimkurgu,Ormanlı,Cadılı,Vampirli"
+    },
+    {
+     "id": "kmy6n7yrh",
+     "ad": "Cadılı",
+     "filtre": "ara",
+     "deger": "Cadılı"
+    },
+    {
+     "id": "kmy6n8888",
+     "ad": "Vampir",
+     "filtre": "ara",
+     "deger": "Vampir"
+    },
+    {
+     "id": "kmy6n8fyz",
+     "ad": "Bilimkurgu",
+     "filtre": "ara",
+     "deger": "Bilimkurgu"
+    },
+    {
+     "id": "kmy6n8nkz",
+     "ad": "Ormanlı",
+     "filtre": "ara",
+     "deger": "Ormanlı"
+    },
+    {
+     "id": "kmy6n8y06",
+     "ad": "Dinazorlu",
+     "filtre": "ara",
+     "deger": "Dinazorlu"
+    },
+    {
+     "id": "kmy6n954c",
+     "ad": "Animasyon",
+     "filtre": "ara",
+     "deger": "Animasyon"
+    },
+    {
+     "id": "kmy6scvu1",
+     "ad": "Drama",
+     "filtre": "ara",
+     "deger": "Drama"
+    },
+    {
+     "id": "kmy6sd81x",
+     "ad": "Shorts",
+     "filtre": "ara",
+     "deger": "Shorts"
+    },
+    {
+     "id": "kmya9di8a",
+     "ad": "Lanet",
+     "filtre": "ara",
+     "deger": "Lanet"
+    },
+    {
+     "id": "kmya9e3mc",
+     "ad": "Sihir",
+     "filtre": "ara",
+     "deger": "Sihir",
+     "ikon": "wand-sparkles"
+    },
+    {
+     "id": "kmya9eqde",
+     "ad": "Zombi",
+     "filtre": "ara",
+     "deger": "Zombi"
+    }
+   ]
+  },
+  {
+   "id": "top-netflix-film",
+   "ad": "Netflix Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "8"
+  },
+  {
+   "id": "top-netflix-dizi",
+   "ad": "Netflix Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "platform",
+   "deger": "8"
+  },
+  {
+   "id": "top-prime-film",
+   "ad": "Prime Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "119"
+  },
+  {
+   "id": "top-prime-dizi",
+   "ad": "Prime Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "platform",
+   "deger": "119"
+  },
+  {
+   "id": "top-disney-film",
+   "ad": "Disney+ Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "337"
+  },
+  {
+   "id": "top-disney-dizi",
+   "ad": "Disney+ Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "platform",
+   "deger": "337"
+  },
+  {
+   "id": "top-hbomax-film",
+   "ad": "HBO Max Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "platform",
+   "deger": "1899"
+  },
+  {
+   "id": "top-hbomax-dizi",
+   "ad": "HBO Max Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "platform",
+   "deger": "1899"
+  },
+  {
+   "id": "top-anime-film",
+   "ad": "Anime Top 10 Film",
+   "tip": "top10",
+   "tur": "film",
+   "filtre": "anahtar",
+   "deger": "anime"
+  },
+  {
+   "id": "top-anime-dizi",
+   "ad": "Anime Top 10 Dizi",
+   "tip": "top10",
+   "tur": "dizi",
+   "filtre": "anahtar",
+   "deger": "anime"
+  },
+  {
+   "id": "yerli-film",
+   "ad": "Yerli Filmler",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "dil",
+   "deger": "tr",
+   "sirala": "populer"
+  },
+  {
+   "id": "yerli-dizi",
+   "ad": "Yerli Diziler",
+   "tip": "raf",
+   "tur": "dizi",
+   "filtre": "dil",
+   "deger": "tr",
+   "sirala": "populer"
+  },
+  {
+   "id": "yeni-film",
+   "ad": "Yeni Çıkan Filmler",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "dil",
+   "deger": "en|tr",
+   "sirala": "yeni"
+  },
+  {
+   "id": "yeni-dizi",
+   "ad": "Yeni Çıkan Diziler",
+   "tip": "raf",
+   "tur": "dizi",
+   "filtre": "dil",
+   "deger": "en|tr",
+   "sirala": "yeni"
+  },
+  {
+   "id": "kmyaa0fug",
+   "ad": "Animasyon",
+   "filtre": "ara",
+   "deger": "Animasyon",
+   "tip": "raf",
+   "tur": "film",
+   "sirala": "populer"
+  },
+  {
+   "id": "aksiyon",
+   "ad": "Aksiyon",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "28",
+   "sirala": "populer"
+  },
+  {
+   "id": "bilimkurgu",
+   "ad": "Bilim Kurgu",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "878",
+   "sirala": "populer"
+  },
+  {
+   "id": "kmya9xs6s",
+   "ad": "Fantastik",
+   "filtre": "ara",
+   "deger": "Fantastik",
+   "tip": "raf",
+   "tur": "film",
+   "sirala": "populer"
+  },
+  {
+   "id": "korku",
+   "ad": "Korku",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "27",
+   "sirala": "populer"
+  },
+  {
+   "id": "komedi",
+   "ad": "Komedi",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "35",
+   "sirala": "populer"
+  },
+  {
+   "id": "dram",
+   "ad": "Dram",
+   "tip": "raf",
+   "tur": "film",
+   "filtre": "tur",
+   "deger": "18",
+   "sirala": "populer"
+  }
+ ],
+ "ayarlarGizli": true,
+ "gizliSatirlar": [
+  {
+   "yer": 26,
+   "satir": {
+    "id": "kmy6tof1n",
+    "ad": "Dark Pro",
+    "tip": "klasor",
+    "klasorler": [
+     {
+      "id": "kmy6tof1n-ilk",
+      "ad": "Dark Pro",
+      "filtre": "ara",
+      "deger": "Animasyon"
+     },
+     {
+      "id": "kmy6vqa4v",
+      "ad": "Yestiskin",
+      "filtre": "ara",
+      "deger": "Yestiskin"
+     },
+     {
+      "id": "kmy6vqiqg",
+      "ad": "18+",
+      "filtre": "ara",
+      "deger": "18+"
+     },
+     {
+      "id": "kmy6vqog8",
+      "ad": "Erotik",
+      "filtre": "ara",
+      "deger": "Erotik"
+     }
+    ]
+   }
+  }
+ ],
+ "kataloglar": [
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "series",
+   "id": "top"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "Türkçe",
+   "id": "recent"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "movie",
+   "id": "top"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "series",
+   "id": "anime"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "YouTube",
+   "id": "youtube_series"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "YouTube",
+   "id": "youtube_videos"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "YouTube",
+   "id": "youtube_movies"
+  },
+  {
+   "addon": "org.izlelan.catalog",
+   "tur": "AI",
+   "id": "ai"
+  }
+ ]
+}

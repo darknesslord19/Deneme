@@ -1,0 +1,84 @@
+name: Dark TV YouTube deneme APK
+
+on:
+  push:
+    branches: [darktv-youtube]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: darktv-youtube
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Ayarlar, sürüm ve imza
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          KS_B64: ${{ secrets.NUVIOS_KEYSTORE_B64 }}
+        run: |
+          SURUM="1.0.0-beta.$GITHUB_RUN_NUMBER"
+          echo "SURUM=$SURUM" >> "$GITHUB_ENV"
+          printf 'CURRENT_PROJECT_VERSION=%s\nMARKETING_VERSION=%s\n' "$((1000 + GITHUB_RUN_NUMBER))" "$SURUM" > iosApp/Configuration/Version.xcconfig
+          KS="$RUNNER_TEMP/imza.keystore"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$KS"
+            echo "NOT=" >> "$GITHUB_ENV"
+          else
+            echo "::warning::NUVIOS_KEYSTORE_B64 yok; geçici imza kullanılıyor. Sonraki sürüm bunun üzerine kurulamaz."
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Dark TV Mobil Deneme"
+            echo "NOT=Geçici imzalı deneme sürümü: sonraki sürüm için önce kaldırmak gerekir." >> "$GITHUB_ENV"
+          fi
+          [ -n "$TMDB_API_KEY" ] || echo "::warning::TMDB_API_KEY yok; film bilgileri uygulama ayarlarından girilen anahtarla gelir."
+          {
+            echo "NUVIO_SUPABASE_URL=https://example.invalid"
+            echo "NUVIO_SUPABASE_ANON_KEY=yok"
+            echo "TMDB_API_KEY=$TMDB_API_KEY"
+            echo "NUVIO_RELEASE_STORE_FILE=$KS"
+            echo "NUVIO_RELEASE_STORE_PASSWORD=android"
+            echo "NUVIO_RELEASE_KEY_ALIAS=androiddebugkey"
+            echo "NUVIO_RELEASE_KEY_PASSWORD=android"
+          } > local.properties
+
+      # Kotlin ve R8 aynı anda bellekte kalırsa makine kapanıyor; iki adıma bölünür.
+      - name: Bellek
+        run: |
+          sudo fallocate -l 12G /swap-ek && sudo chmod 600 /swap-ek && sudo mkswap /swap-ek && sudo swapon /swap-ek
+          free -g
+
+      - name: Kod derle
+        run: |
+          chmod +x gradlew
+          ./gradlew :androidApp:compileFullReleaseKotlin -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore \
+            -Pnuvio.app.versionName="$SURUM" "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" \
+            -Pkotlin.daemon.jvmargs=-Xmx7g --stacktrace
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+
+      - name: APK derle
+        run: |
+          ./gradlew :androidApp:assembleFullRelease -x lintVitalFullRelease -x lintVitalAnalyzeFullRelease -x lintVitalReportFullRelease \
+            -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore -Pnuvio.app.versionName="$SURUM" \
+            "-Dorg.gradle.jvmargs=-Xmx9g -XX:MaxMetaspaceSize=1536m -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx3g --stacktrace
+
+      - name: APK dosyasını yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: DarkTV-YouTube-deneme
+          path: androidApp/build/outputs/apk/full/release/*.apk
+          if-no-files-found: error

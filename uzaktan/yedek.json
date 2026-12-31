@@ -1,0 +1,9 @@
+{
+  "addons": [
+    "https://katalog.izlelan.com/manifest.json"
+  ],
+  "plugins": [
+    "https://izlelan.com/manifest.json",
+    "https://repo.bigbullapp.com/nuvio/manifest.json"
+  ]
+}

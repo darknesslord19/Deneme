@@ -1,0 +1,39 @@
+{
+  "etiket": {
+    "yazi": "DarknesLord",
+    "renk1": "#2f7bff",
+    "renk2": "#1741b8",
+    "yaziRengi": "#ffffff",
+    "yer": "solserit",
+    "duzen": "klasik",
+    "kapsam": "hepsi"
+  },
+  "oynatma": {
+    "otomatik": true,
+    "ayarGoster": false,
+    "onceTurkce": true
+  },
+  "drama": {
+    "acik": true,
+    "bolumSayisi": true,
+    "otomatikGecis": true,
+    "yaziBoyu": "orta",
+    "yaziStili": "kutu"
+  },
+  "muzik": {
+    "acik": true,
+    "radyo": true,
+    "telefon": true,
+    "sozler": true,
+    "gizli": []
+  },
+  "ana": {
+    "afisHareketi": "belirgin",
+    "top10": "dev"
+  },
+  "uygulama": {
+    "icerikAyarlari": false,
+    "profilAlani": true,
+    "profilEkle": true
+  }
+}
