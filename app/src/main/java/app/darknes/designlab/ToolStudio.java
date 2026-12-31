@@ -180,8 +180,43 @@ final class ToolStudio {
             double x = o.optDouble("x", p.w / 2.0), y = o.optDouble("y", p.h / 2.0);
             switch (type) {
                 case "bg":
-                    p.bg = new int[]{mix(c, Color.WHITE, .08f), mix(c, Color.BLACK, .18f), 2};
+                    p.bg = o.has("c2") ? new int[]{c, Color.parseColor(o.getString("c2")), 2}
+                            : new int[]{mix(c, Color.WHITE, .08f), mix(c, Color.BLACK, .18f), 2};
                     break;
+                case "art": {                                     // a drawn part of a card, cut to its size
+                    Bitmap picture = decode(o.getString("png"));
+                    if (picture == null) break;
+                    Layer l = new Layer();
+                    l.image = picture;
+                    l.cx = (float) x;
+                    l.cy = (float) y;
+                    l.w = (float) o.getDouble("w");
+                    l.h = (float) o.getDouble("h");
+                    put(p, l, name);
+                    break;
+                }
+                case "word": {                                    // stays editable text, kept inside its box
+                    String kind = o.optString("font");
+                    double wide = o.getDouble("w"), tall = o.getDouble("h");
+                    Layer l = new Layer();
+                    l.shape = "text";
+                    l.text = o.getString("t");
+                    l.bold = false;
+                    l.align = 1;
+                    l.font = Fonts.ASSET + (kind.equals("script") ? "Chorus El Yazısı.otf" : kind.equals("popb") ? "Poppins Kalın.ttf" : "Poppins.ttf");
+                    int second = Color.parseColor(o.optString("c2", o.getString("c")));
+                    l.fill = second == c ? new int[]{c} : new int[]{c, second, 2};
+                    l.track = (int) Math.round(o.optDouble("track", 0) * 100);   // measured at size 100
+                    Render.fit(l, (float) tall);
+                    float k = (float) Math.min(wide / l.w, tall * 1.45 / l.h);
+                    l.w *= k;
+                    l.h *= k;
+                    l.cx = (float) x;
+                    l.cy = (float) y;
+                    l.angle = (float) o.optDouble("angle", 0);
+                    put(p, l, name);
+                    break;
+                }
                 case "circle": {
                     double r = o.getDouble("r");
                     Layer l = box("circle", x, y, r * 2, r * 2, c);
