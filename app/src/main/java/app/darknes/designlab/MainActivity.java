@@ -1551,12 +1551,55 @@ public class MainActivity extends Activity {
         LinearLayout body = open("Stroke");
         if (l.strokeWidth == 0) l.strokeWidth = 14;
         body.addView(Ui.segmented(this, Stroke.PLACES, null, l.strokePos, i -> { l.strokePos = i; editor.invalidate(); }));
-        choices(body, Stroke.STYLES, l.strokeStyle, i -> { l.strokeStyle = i; editor.invalidate(); });
+        strokeStyles(body, l);
+        Switch round = new Switch(this);
+        round.setText("Yuvarlak köşeler");
+        round.setChecked(!l.strokeSharp);
+        round.setOnCheckedChangeListener((v, c) -> { l.strokeSharp = !c; editor.invalidate(); });
+        body.addView(round);
         body.addView(text("Nokta şekli (Noktalar ve Noktalı için)", 11));
         choices(body, Stroke.MARKS, l.strokeShape, i -> { l.strokeShape = i; editor.invalidate(); });
         slider("Stroke Width", 0, 60, l.strokeWidth, v -> l.strokeWidth = v);
+        slider("Kontur opaklığı", 0, 100, l.strokeAlpha, v -> l.strokeAlpha = v);
         swatches("Stroke Color", l.stroke, true, c -> l.stroke = c);
         editor.invalidate();
+    }
+
+    /** Every outline style with a picture of itself. */
+    private void strokeStyles(LinearLayout into, Layer l) {
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout r = row();
+        LinearLayout[] all = new LinearLayout[Stroke.STYLES.length];
+        for (int i = 0; i < Stroke.STYLES.length; i++) {
+            final int k = i;
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            tile.setPadding(dp(4), dp(6), dp(4), dp(6));
+            ImageView picture = new ImageView(this);
+            picture.setImageBitmap(Stroke.sample(i, dp(54)));
+            tile.addView(picture, new LinearLayout.LayoutParams(dp(54), dp(36)));
+            TextView name = text(Stroke.STYLES[i], 10);
+            name.setGravity(android.view.Gravity.CENTER);
+            name.setSingleLine(true);
+            tile.addView(name, new LinearLayout.LayoutParams(-1, -2));
+            tile.setBackground(i == l.strokeStyle ? round(LIGHT, 14) : outline(BAR, 14));
+            name.setTextColor(INK);
+            tile.setOnClickListener(v -> {
+                for (int j = 0; j < all.length; j++) {
+                    all[j].setBackground(j == k ? round(LIGHT, 14) : outline(BAR, 14));
+                }
+                l.strokeStyle = k;
+                editor.invalidate();
+            });
+            all[i] = tile;
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(68), -2);
+            p.setMargins(0, dp(3), dp(6), dp(3));
+            r.addView(tile, p);
+        }
+        hs.addView(r);
+        into.addView(hs);
     }
 
     /** A row of chips with one of them lit. */
