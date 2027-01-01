@@ -1930,7 +1930,23 @@ public class MainActivity extends Activity {
         sv.addView(list);
         side.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
         if (layers) {
-            if (page.layers.isEmpty()) list.addView(text("No layers yet", 13));
+            if (page.layers.size() - floor(page) == 0) {          // nothing but the backdrop: say what goes here
+                sv.setFillViewport(true);
+                list.setGravity(Gravity.CENTER);
+                list.setPadding(dp(14), 0, dp(14), 0);
+                ImageView mark = icon("layers");
+                mark.setAlpha(.45f);
+                list.addView(mark, dp(46), dp(46));
+                TextView title = text("No layers yet", 15);
+                title.setTypeface(null, android.graphics.Typeface.BOLD);
+                title.setGravity(Gravity.CENTER);
+                title.setPadding(0, dp(10), 0, dp(4));
+                list.addView(title, -1, -2);
+                TextView hint = text("Add text, a picture or a shape: they show up here, newest on top.", 13);
+                hint.setGravity(Gravity.CENTER);
+                hint.setAlpha(.7f);
+                list.addView(hint, -1, -2);
+            }
             for (int i = page.layers.size() - 1; i >= 0; i--) {
                 Layer l = page.layers.get(i);
                 if (l.backdrop) continue;

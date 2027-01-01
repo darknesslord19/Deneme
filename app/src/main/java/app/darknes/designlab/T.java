@@ -170,6 +170,7 @@ final class T {
         {"New canvas", "Yeni tuval"},
         {"No colours here.", "Burada renk yok."},
         {"No layers yet", "Henüz katman yok"},
+        {"Add text, a picture or a shape: they show up here, newest on top.", "Metin, resim veya şekil ekleyin: burada görünürler, en yenisi üstte."},
         {"No text found", "Yazı bulunamadı"},
         {"Normal", "Normal"},
         {"OK", "Tamam"},
