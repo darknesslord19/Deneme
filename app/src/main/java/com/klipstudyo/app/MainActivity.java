@@ -1,19 +1,24 @@
 package com.klipstudyo.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -23,15 +28,20 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final int FILE_REQ = 11;
+    private static final int MIC_REQ = 12;
+    private PermissionRequest micRequest;
+    private TextToSpeech speech;
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private File tmpFile;
@@ -53,6 +63,23 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(true);
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(final PermissionRequest r) {
+                runOnUiThread(() -> {
+                    for (String res : r.getResources()) {
+                        if (!PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) continue;
+                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                            r.grant(new String[]{res});
+                        } else {
+                            micRequest = r;
+                            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_REQ);
+                        }
+                        return;
+                    }
+                    r.deny();
+                });
+            }
+
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
@@ -87,6 +114,15 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
+        if (req != MIC_REQ || micRequest == null) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED)
+            micRequest.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        else micRequest.deny();
+        micRequest = null;
+    }
+
+    @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req != FILE_REQ || fileCb == null) return;
@@ -105,7 +141,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         new AlertDialog.Builder(this)
-                .setMessage("Uygulamadan çıkılsın mı? Kaydedilmemiş proje kaybolur.")
+                .setMessage("Uygulamadan çıkılsın mı? Proje otomatik kaydedilir.")
                 .setPositiveButton("Çık", (d, w) -> finish())
                 .setNegativeButton("Vazgeç", null)
                 .show();
@@ -145,6 +181,45 @@ public class MainActivity extends Activity {
             lastUri = FileProvider.getUriForFile(this, getPackageName() + ".fp", f);
             return f.getAbsolutePath();
         }
+    }
+
+    private void speakToFile(final String text) {
+        if (speech != null) speech.shutdown();
+        speech = new TextToSpeech(this, status -> {
+            final File out = new File(getCacheDir(), "tts.wav");
+            if (status != TextToSpeech.SUCCESS
+                    || speech.setLanguage(new Locale("tr", "TR")) < TextToSpeech.LANG_AVAILABLE) {
+                sendTts(null);
+                return;
+            }
+            speech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) { }
+                @Override public void onError(String id) { sendTts(null); }
+                @Override public void onDone(String id) { sendTts(out); }
+            });
+            if (speech.synthesizeToFile(text, null, out, "tts") != TextToSpeech.SUCCESS) sendTts(null);
+        });
+    }
+
+    private void sendTts(File f) {
+        String data = "";
+        if (f != null) {
+            try (InputStream in = new FileInputStream(f)) {
+                ByteArrayOutputStream all = new ByteArrayOutputStream();
+                byte[] buf = new byte[1 << 16];
+                int n;
+                while ((n = in.read(buf)) > 0) all.write(buf, 0, n);
+                data = Base64.encodeToString(all.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception ignored) { }
+        }
+        final String js = "window.onTts&&window.onTts('" + data + "')";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (speech != null) speech.shutdown();
+        super.onDestroy();
     }
 
     class Bridge {
@@ -192,6 +267,11 @@ public class MainActivity extends Activity {
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 startActivity(Intent.createChooser(i, "Paylaş"));
             });
+        }
+
+        @JavascriptInterface
+        public void tts(final String text) {
+            runOnUiThread(() -> speakToFile(text));
         }
 
         @JavascriptInterface

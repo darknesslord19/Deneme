@@ -10,7 +10,7 @@
 html,body{height:100%;background:var(--bg);color:var(--t);font-family:system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;user-select:none}
 body{display:flex;flex-direction:column}
 header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--p)}
-header h1{font-size:17px;font-weight:800;flex:1;background:linear-gradient(90deg,var(--a),var(--a2));-webkit-background-clip:text;color:transparent}
+header h1{font-size:17px;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;min-width:0;background:linear-gradient(90deg,var(--a),var(--a2));-webkit-background-clip:text;color:transparent}
 select,button{font:inherit;color:var(--t)}
 select{background:var(--p2);border:0;border-radius:8px;padding:7px 8px;font-size:13px}
 .btn{background:var(--p2);border:0;border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600}
@@ -1035,5 +1035,6 @@ async function saveBlob(blob,name,type){
 drawTabs();setSize();drawTL();renderPanel();updTime();
 window.addEventListener('resize',()=>render(curT));
 </script>
+<script src="pro.js"></script>
 </body>
 </html>
