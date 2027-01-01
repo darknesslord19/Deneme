@@ -160,6 +160,12 @@ dialog.alttan[open]{animation:cek .3s cubic-bezier(.2,.9,.3,1)}
 #bildirim{display:flex;gap:14px;align-items:center;z-index:7}#bildirim button{background:none;border:0;padding:0;color:var(--acik);white-space:nowrap}
 #bildirim.temada{border-left-color:var(--vurgu)}
 </style>
+<style>
+.sekmeler button{padding-top:18px!important}
+.sekmeler .sayi,.sekmeler button[aria-selected=true] .sayi{top:3px;right:auto;left:calc(50% + 10px);min-width:18px;height:17px;line-height:17px;padding:0 4px;box-sizing:border-box;font-size:11px;border-radius:9px;text-align:center}
+.sekmeler .sayi{background:var(--vurgu)!important;color:#14120c!important}
+.sekmeler button[aria-selected=true] .sayi{background:#14120c!important;color:#fff!important}
+</style>
 </head>
 <body>
 <script>
@@ -176,7 +182,27 @@ const TEMALAR=[["Varsayılan","#c9a052","#e6c67c","#0b0d12","#2a2414","#141824",
  ["Dark Pembe","#f267a4","#ffb0d0","#0f070b","#3b0f26","#1d0f17","#2f1925","#130a0f","#482538","#6b1740","#ffa3c8","#d93a80","#ffb0d0","#f267a4","#14120c","#e8ebf4"],
  ["Dark Bakır","#d08a5e","#f2c3a4","#0d0907","#331d11","#1a1310","#291e19","#120d0b","#3f2e26","#5a3220","#e9b08c","#b0623a","#f2c3a4","#d08a5e","#14120c","#e8ebf4"],
  ["Dark Buz","#a8dcf5","#dcf3ff","#070b0e","#1a323f","#111920","#1e2a33","#0b1115","#2f4350","#2f5a70","#d4f0ff","#7fbfdf","#dcf3ff","#a8dcf5","#14120c","#e8ebf4"],
- ["Dark Limon","#b9d94a","#e0f59a","#090b05","#27310c","#151a0d","#232b16","#0d1108","#374423","#46591a","#dcf58a","#93b32a","#e0f59a","#b9d94a","#14120c","#e8ebf4"]];
+ ["Dark Limon","#b9d94a","#e0f59a","#090b05","#27310c","#151a0d","#232b16","#0d1108","#374423","#46591a","#dcf58a","#93b32a","#e0f59a","#b9d94a","#14120c","#e8ebf4"],
+["Dark Deve Tüyü","#c19a6b","#e3c9a6","#0e0d0e","#30271f","#181413","#251f1a","#110f0f","#392f24","#5d4b37","#e3c9a6","#977853","#e3c9a6","#c19a6b","#14120c","#eceaf0"],
+["Dark Defne Yaprağı","#8aa876","#c3d6b4","#0c0d0e","#242a22","#131514","#1c211b","#0e1010","#2a3227","#43513c","#c3d6b4","#6c835c","#c3d6b4","#8aa876","#14120c","#eceaf0"],
+["Dark Meşe Kömürü","#a89b90","#d6cbc0","#0d0d0f","#2a2827","#151416","#211f1f","#100f11","#322f2e","#514b48","#d6cbc0","#837970","#d6cbc0","#a89b90","#14120c","#eceaf0"],
+["Dark Kızıl","#d9482f","#f59a82","#0f0a0b","#351512","#1a0d0d","#291110","#130b0c","#401914","#68251b","#f59a82","#a93825","#f59a82","#d9482f","#14120c","#eceaf0"],
+["Dark Bordo","#b23a58","#e793a8","#0e090d","#2d121b","#160c11","#220f16","#100a0e","#35151f","#561e2e","#e793a8","#8b2d45","#e793a8","#b23a58","#14120c","#eceaf0"],
+["Dark Kiremit","#c96a4a","#edab93","#0f0b0d","#321d18","#181010","#261714","#120c0e","#3b221b","#603527","#edab93","#9d533a","#edab93","#c96a4a","#14120c","#eceaf0"],
+["Dark Tarçın","#b87445","#e4b48e","#0e0b0c","#2e1f17","#17110f","#231813","#110d0d","#37241a","#583925","#e4b48e","#905a36","#e4b48e","#b87445","#14120c","#eceaf0"],
+["Dark Kahve","#a9805f","#d8bba2","#0d0c0d","#2b221d","#161212","#211a18","#100e0f","#332821","#523f31","#d8bba2","#84644a","#d8bba2","#a9805f","#14120c","#eceaf0"],
+["Dark Hardal","#cfa52e","#ecd180","#0f0d0b","#332a12","#19150d","#272010","#12100c","#3d3214","#63501b","#ecd180","#a18124","#ecd180","#cfa52e","#14120c","#eceaf0"],
+["Dark Zeytin","#a3a34a","#d5d595","#0d0d0d","#292918","#151510","#202014","#10100e","#31311b","#4f4f27","#d5d595","#7f7f3a","#d5d595","#a3a34a","#14120c","#eceaf0"],
+["Dark Çam","#4f9d76","#9fd3b7","#0a0d0e","#172822","#0d1414","#131f1b","#0b0f10","#1a3027","#284c3c","#9fd3b7","#3e7a5c","#9fd3b7","#4f9d76","#14120c","#eceaf0"],
+["Dark Adaçayı","#93ab9a","#c9dbce","#0d0e10","#262b2a","#141617","#1d2121","#0f1012","#2d3331","#47524c","#c9dbce","#738578","#c9dbce","#93ab9a","#14120c","#eceaf0"],
+["Dark Petrol","#2f93a0","#8fd0d8","#090d10","#10262b","#0b1418","#0d1d22","#090f12","#122d32","#19474f","#8fd0d8","#25737d","#8fd0d8","#2f93a0","#14120c","#eceaf0"],
+["Dark Gece Mavisi","#6f86d6","#b4c1f0","#0b0c12","#1e2337","#10121c","#181b2b","#0d0e15","#232941","#374168","#b4c1f0","#5769a7","#b4c1f0","#6f86d6","#14120c","#eceaf0"],
+["Dark Çivit","#7d6fe0","#bab2f5","#0c0b13","#211e39","#12101d","#1a182c","#0d0d16","#272344","#3d376c","#bab2f5","#6257af","#bab2f5","#7d6fe0","#14120c","#eceaf0"],
+["Dark Patlıcan","#9a5fa8","#d2a8dc","#0d0b10","#271a2d","#140f18","#1f1523","#0f0c13","#2f1f35","#4b2f53","#d2a8dc","#784a83","#d2a8dc","#9a5fa8","#14120c","#eceaf0"],
+["Dark Mürdüm","#a85683","#dda3c1","#0d0a0f","#2a1825","#150e15","#21141d","#100b11","#321c2b","#512b42","#dda3c1","#834366","#dda3c1","#a85683","#14120c","#eceaf0"],
+["Dark Gül Kurusu","#c47d86","#e9b9bf","#0f0c0f","#312125","#181215","#251a1e","#110d11","#3a272b","#5e3d43","#e9b9bf","#996269","#e9b9bf","#c47d86","#14120c","#eceaf0"],
+["Dark Şarap","#a8324a","#e08597","#0d090d","#2a1018","#150b10","#210e14","#10090e","#32131b","#511b27","#e08597","#83273a","#e08597","#a8324a","#14120c","#eceaf0"],
+["Dark Antrasit","#8f9aa8","#c8d0da","#0c0d10","#25272d","#131418","#1d1f23","#0e0f13","#2c2f35","#464b53","#c8d0da","#707883","#c8d0da","#8f9aa8","#14120c","#eceaf0"]];
 let tema=0; try{tema=Math.abs(parseInt(localStorage.getItem("darktv_panel_tema"))||0)%TEMALAR.length}catch(e){}
 function temaUygula(){
   const k=document.documentElement, t=TEMALAR[tema]; k.dataset.tema=tema;
