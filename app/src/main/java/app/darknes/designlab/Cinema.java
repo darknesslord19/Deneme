@@ -184,7 +184,7 @@ final class Cinema {
             Page page = pages.get(n[0]);
             Bitmap picture = Render.bitmap(page, 700);
             c.body.removeAllViews();
-            c.show(Art.draft(picture), 0xFF171A24);
+            c.show(Art.draft(picture), Theme.night ? Ui.BG | 0xFF000000 : 0xFF222222);
             if (pages.size() > 1) {
                 LinearLayout strip = Ui.row(c.a);
                 for (int i = 0; i < Math.min(pages.size(), 12); i++) {

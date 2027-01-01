@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
         boolean ask = unfinished && incoming == null;
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(BG));
         Splash opening = new Splash(this);
         setContentView(opening);
         opening.postDelayed(() -> {
@@ -83,12 +84,22 @@ public class MainActivity extends Activity {
             ((android.view.ViewGroup) opening.getParent()).removeView(opening);
             build();
             addContentView(opening, new android.view.ViewGroup.LayoutParams(-1, -1));      // over the editor while it fades
+            if (ask) {                // the question comes up over the opening: the editor never shows in between
+                Cinema.restore(this, saved_at);
+                opening.postDelayed(() -> {
+                    if (isDestroyed()) return;
+                    ((android.view.ViewGroup) opening.getParent()).removeView(opening);
+                    getWindow().setStatusBarColor(BAR);
+                    getWindow().setNavigationBarColor(BAR);
+                    Cinema.tourOnce(this);
+                }, 600);
+                return;
+            }
             opening.animate().alpha(0).scaleX(1.03f).scaleY(1.03f).setDuration(Splash.FADE).withEndAction(() -> {
                 ((android.view.ViewGroup) opening.getParent()).removeView(opening);
                 if (isDestroyed()) return;
                 getWindow().setStatusBarColor(BAR);
                 getWindow().setNavigationBarColor(BAR);
-                if (ask) Cinema.restore(this, saved_at);
                 Cinema.tourOnce(this);
                 openIncoming();
             });

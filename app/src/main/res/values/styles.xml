@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- dark while the app is starting, instead of a white flash -->
+        <item name="android:windowBackground">@drawable/opening</item>
         <item name="android:colorAccent">#FF46693F</item>
         <item name="android:colorPrimary">#FF46693F</item>
         <item name="android:colorControlHighlight">#33467A3F</item>
