@@ -674,6 +674,7 @@ class StreamRepositoryImpl @Inject constructor(
                 emptyMap()
             }
 
+            com.nuvio.tv.core.plugin.DarkTvKaynakPuani.bagla(context)
             // Collect streaming results from each scraper
             pluginManager.executeScrapersStreaming(
                 tmdbId = pluginId,
@@ -728,7 +729,10 @@ class StreamRepositoryImpl @Inject constructor(
             addonName = addonName,
             pluginSourceName = scraper.name,
             addonLogo = scraper.logo,
-            description = buildDescription(this),
+            description = com.nuvio.tv.core.plugin.DarkTvKaynakPuani.sonSure(scraper.id).let { sure ->
+                val aciklama = buildDescription(this)
+                if (sure == null) aciklama else listOfNotNull(aciklama ?: displayTitle, "⏱ $sure").joinToString(" • ")
+            },
             behaviorHints = StreamBehaviorHints(
                 notWebReady = null,
                 bingeGroup = pluginBingeGroup(scraperId = scraper.id, url = url, name = name, title = title, language = language, quality = quality),

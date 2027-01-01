@@ -21,6 +21,11 @@ import com.nuvio.tv.domain.model.Stream
 import com.nuvio.tv.domain.model.scraperIdFromPluginBingeGroup
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +61,8 @@ private const val TAG = "PluginManager"
 // providers overlap with fast ones instead of batching in groups of 5. OkHttp's
 // dispatcher + the providers' own internal parallelism stay the real bottleneck.
 private const val MAX_CONCURRENT_SCRAPERS = 10
+private const val YAVAS_SAYILMA_MS = 8_000L
+private const val YAVAS_KAYNAK_SINIRI = 6
 private const val MAX_RESULT_ITEMS = 150
 private const val MAX_RESPONSE_SIZE = 5 * 1024 * 1024L
 // Outer safety-net timeout for scrapers. The runner now internally caps loadLinks
@@ -220,7 +227,7 @@ class PluginManager @Inject constructor(
     
     @OptIn(ExperimentalCoroutinesApi::class)
     private val pluginDispatcher: CoroutineDispatcher =
-        Executors.newFixedThreadPool(MAX_CONCURRENT_SCRAPERS) { runnable ->
+        Executors.newFixedThreadPool(MAX_CONCURRENT_SCRAPERS + YAVAS_KAYNAK_SINIRI) { runnable ->
             Thread({
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
                 runnable.run()
@@ -847,7 +854,8 @@ class PluginManager @Inject constructor(
         }
 
         val stats = runCatching { dataStore.pluginProviderPlayStats() }.getOrElse { emptyMap() }
-        val plan = enabledList.planPluginRun(
+        // Sık Türkçe getiren ve hızlı kaynaklar önce; en çok izlenen yine en başa alınır
+        val plan = enabledList.sortedBy { DarkTvKaynakPuani.sira(it.id) }.planPluginRun(
             id = { it.id },
             priorityBingeGroup = priorityBingeGroup,
             stats = stats,
@@ -948,8 +956,13 @@ class PluginManager @Inject constructor(
         // Create new deferred
         return coroutineScope {
             val deferred = async {
-                scraperSemaphore.withPermit {
-                    executeScraper(scraper, tmdbId, mediaType, season, episode)
+                sirayla {
+                    val basladi = System.nanoTime()
+                    val sonuclar = executeScraper(scraper, tmdbId, mediaType, season, episode)
+                    // İptal edilen arama "boş döndü" sayılmasın
+                    currentCoroutineContext().ensureActive()
+                    DarkTvKaynakPuani.ekle(scraper.id, sonuclar, (System.nanoTime() - basladi) / 1_000_000)
+                    sonuclar
                 }
             }
             
@@ -966,6 +979,29 @@ class PluginManager @Inject constructor(
         }
     }
     
+    private val yavasSeridi = Semaphore(YAVAS_KAYNAK_SINIRI)
+
+    /** 8 saniyede bitmeyen kaynak yerini sıradakine bırakır ve arkada çalışmayı sürdürür. */
+    private suspend fun <T> sirayla(islem: suspend () -> T): T {
+        scraperSemaphore.acquire()
+        var yavas = false
+        return coroutineScope {
+            val sayac = launch {
+                delay(YAVAS_SAYILMA_MS)
+                if (yavasSeridi.tryAcquire()) {
+                    yavas = true
+                    scraperSemaphore.release()
+                }
+            }
+            try {
+                islem()
+            } finally {
+                withContext(NonCancellable) { sayac.cancelAndJoin() }
+                if (yavas) yavasSeridi.release() else scraperSemaphore.release()
+            }
+        }
+    }
+
     /**
      * Execute a single scraper, dispatching by type.
      */

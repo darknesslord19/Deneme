@@ -2,7 +2,7 @@ name: Nuvio TV APK
 
 on:
   push:
-    branches: [nuvio-turkce-oncelik]
+    branches: [nuvio-turkce-oncelik, dark-tv-uyarlama]
     paths: ["nuvios-tv/**", "!nuvios-tv/uzaktan/**"]
   workflow_dispatch:
 
@@ -83,6 +83,8 @@ jobs:
 
       # Her başarılı derleme uygulama içi güncelleme olarak yayınlanır
       - name: Güncellemeyi yayınla
+        # Deneme dalı yayınlanmaz; televizyonlara güncelleme gitmesin
+        if: github.ref_name == 'nuvio-turkce-oncelik'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

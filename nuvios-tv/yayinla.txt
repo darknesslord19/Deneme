@@ -1,1 +1,1 @@
-DNS düzeltmesi güncellendi: artık önce cihazın kendi DNS'i deneniyor, sorun olursa DoH'a geçiliyor (bazı telefonlarda filmlerin açılmamasına sebep olan gecikme giderildi).
+Kaynaklar daha hızlı bulunuyor: sık Türkçe dublaj getiren ve hızlı kaynaklar önce aranıyor, yavaş kaynak diğerlerini bekletmiyor. Plugin sonuçlarında kaynağın kaç saniyede geldiği yazıyor.
