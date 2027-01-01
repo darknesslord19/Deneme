@@ -22,6 +22,9 @@ final class Workshop {
     private Bitmap shown;
     View preview;
     final LinearLayout controls;
+    private LinearLayout heading;
+    private ScrollView lower;
+    private boolean plain;                 // a quiet card behind the picture instead of chequers
     private final RectF at = new RectF();
     Touch touch;
     Over over;
@@ -50,6 +53,7 @@ final class Workshop {
         LinearLayout root = Ui.column(a);
         root.setBackgroundColor(Ui.BG);
         LinearLayout head = Ui.row(a);
+        heading = head;
         head.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
         TextView t = Ui.text(a, title, 19);
         head.addView(t, new LinearLayout.LayoutParams(0, -2, 1));
@@ -66,7 +70,10 @@ final class Workshop {
             @Override protected void onDraw(Canvas c) {
                 Paint p = new Paint();
                 int s = Ui.dp(a, 10);
-                for (int y = 0; y * s < getHeight(); y++)
+                if (plain) {
+                    p.setColor(Ui.BAR);
+                    c.drawRect(0, 0, getWidth(), getHeight(), p);
+                } else for (int y = 0; y * s < getHeight(); y++)
                     for (int x = 0; x * s < getWidth(); x++) {
                         p.setColor((x + y) % 2 == 0 ? 0xFFFFFFFF : 0xFFE4E4E4);
                         c.drawRect(x * s, y * s, x * s + s, y * s + s, p);
@@ -95,12 +102,25 @@ final class Workshop {
         };
         root.addView(preview, new LinearLayout.LayoutParams(-1, 0, 1));
         ScrollView sv = new ScrollView(a);
+        lower = sv;
         controls = Ui.column(a);
         controls.setPadding(Ui.dp(a, 14), Ui.dp(a, 8), Ui.dp(a, 14), Ui.dp(a, 14));
         sv.addView(controls);
         root.addView(sv, -1, (int) (a.getResources().getDisplayMetrics().heightPixels * .34f));
         d.setContentView(root);
         Press.watch(d.getWindow());
+    }
+
+    /** Dresses the screen with a picture beside its title, a plain ground and more room below. */
+    void plainLook(String mark) {
+        plain = true;
+        android.widget.FrameLayout round = new android.widget.FrameLayout(a);
+        round.setBackground(Ui.round(a, Ui.CHIP, 20));
+        round.addView(PathUi.icon(a, mark), new android.widget.FrameLayout.LayoutParams(Ui.dp(a, 24), Ui.dp(a, 24), Gravity.CENTER));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 40));
+        p.rightMargin = Ui.dp(a, 10);
+        heading.addView(round, 0, p);
+        lower.getLayoutParams().height = (int) (a.getResources().getDisplayMetrics().heightPixels * .42f);
     }
 
     void show() {

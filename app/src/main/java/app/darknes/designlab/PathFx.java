@@ -1,6 +1,9 @@
 package app.darknes.designlab;
 
 import android.graphics.*;
+import android.view.View;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -12,7 +15,9 @@ final class PathFx {
     private static final String[] WHERE = {"Eşit", "Üstte ince", "Altta ince", "Solda ince", "Sağda ince", "Ortada ince"};
     private static final String[] FILLS = {"Noktalar", "Kareler", "Üçgenler", "Yıldızlar", "Kalpler", "Yapraklar", "Şeklin kendisi"};
 
+    private final MainActivity main;
     private final Workshop s;
+    private final List<HorizontalScrollView> rows_ = new ArrayList<>();
     private final int w, h;
     private final Rect box = new Rect();               // what is drawn in the base
     private final Path edge;                           // its outline, in bitmap pixels
@@ -21,17 +26,23 @@ final class PathFx {
 
     // one set of numbers per effect, kept while the screen is open
     private int rough = 10, detail = 80, twist = 60, copies = 8, radius = 60, shift = 15, rows = 4, cols = 4, gap = 8;
-    private boolean soften, turnCopies = true, roundCorners, joinHalves;
-    private int edgeMode, mark, corners = 1, dot = 8, space = 60, markColour = 0xFF6E6E73;
-    private int side, apart, angle = 45, length = 25, blockGap = 0, blockColour = 0xFF6E6E73;
-    private int fill, fillWhere, big = 8, small = 2, fillGap = 10, fillColour = 0xFF6E6E73;
-    private int lineWhere = 1, lines = 24, thick = 55, lineAngle = 30, lineColour = 0xFF6E6E73;
+    private boolean soften, turnCopies = true, roundCorners, joinHalves, keep = true, turnPieces = true, flip;
+    private int mode, solid = 0xFFF58220, preset;              // colour: 0 automatic, 1 one colour, 2 gradient
+    private int[] blend;
+    private static final int AUTO = 0xFF6E6E73;
+    private int edgeMode, mark, corners = 1, dot = 8, space = 60;
+    private int side, apart, angle = 45, length = 25, blockGap = 0;
+    private int fill, fillWhere, big = 8, small = 2, fillGap = 10;
+    private int lineWhere = 1, lines = 24, thick = 55, lineAngle = 30;
     private int puff = -55;
 
     static void open(MainActivity a, Layer l) { new PathFx(a, l).show(); }
 
     private PathFx(MainActivity a, Layer l) {
+        main = a;
         s = new Workshop(a, l, "Yol efektleri");
+        s.plainLook("rough");
+        blend = gradient(PRESETS[0]);
         w = s.base.getWidth();
         h = s.base.getHeight();
         int[] px = Workshop.pixels(s.base);
@@ -72,74 +83,171 @@ final class PathFx {
 
     // ---------- controls ----------
 
+    private static final String[] MARKS = {"rough", "twist", "radial", "offset", "grid", "dots", "mirror", "block", "fill", "hatch", "puff"};
+    private static final int[][] PRESETS = {{0xFFF5484E, 0xFFFFD43A, 0xFF3DDC6A, 0xFF2D9CFF, 0xFF8A3CFF}, {0xFFE614E0, 0xFF18BFEE},
+            {0xFFFFD75A, 0xFFE8432C}, {0xFFFFE26A, 0xFFF46A06, 0xFFB80033}, {0xFF4FF0D8, 0xFF1467B0}, {0xFFB6F05A, 0xFF1F7A3A},
+            {0xFFFF9AD0, 0xFFD2008A, 0xFF58007E}, {0xFFFFF0B0, 0xFFD9A32C, 0xFF7C4D0C}, {0xFFFFFFFF, 0xFF5E6674}};
+    private static final int[] SWATCHES = {0xFFF58220, 0xFFFFFFFF, 0xFF111111, 0xFFD92231, 0xFFEF8B00, 0xFFFDDC3A, 0xFF46B04A,
+            0xFF2B8DE8, 0xFF8C12A8, 0xFFE22A75};
+
+    private static int[] gradient(int[] colors) {
+        GradientValue g = GradientValue.of(new int[]{colors[0], colors[colors.length - 1]});
+        g.stops.clear();
+        for (int i = 0; i < colors.length; i++) g.stops.add(new GradientValue.Stop(i / (colors.length - 1f), colors[i]));
+        return g.value();
+    }
+
+    /** Builds the panel again, keeping every row where it was scrolled to. */
     private void panel() {
+        int[] at = new int[rows_.size()];
+        for (int i = 0; i < at.length; i++) at[i] = rows_.get(i).getScrollX();
+        rows_.clear();
         s.controls.removeAllViews();
-        s.chips(NAMES, effect, i -> { effect = i; panel(); run(); });
+        tiles(NAMES, MARKS, effect, i -> effect = i);
         switch (effect) {
             case 0:
-                slider("Boyut %", 0, 40, rough, v -> rough = v);
-                slider("Ayrıntı", 8, 240, detail, v -> detail = v);
-                s.chips(new String[]{"Sivri", "Yumuşat"}, soften ? 1 : 0, i -> { soften = i == 1; run(); });
-                s.chips(new String[]{"Karıştır"}, -1, i -> { seed++; run(); });
+                slider("Boyut", "size", 0, 40, rough, "%", v -> rough = v);
+                slider("Ayrıntı", "more", 8, 240, detail, "", v -> detail = v);
+                buttons(button("Yumuşat", "smooth", soften, () -> soften = !soften), button("Karıştır", "mix", false, () -> seed++));
                 break;
-            case 1: slider("Açı", -180, 180, twist, v -> twist = v); break;
+            case 1: slider("Açı", "angle", -180, 180, twist, "°", v -> twist = v); break;
             case 2:
-                slider("Kopyalar", 2, 24, copies, v -> copies = v);
-                slider("Yarıçap %", 0, 150, radius, v -> radius = v);
-                s.chips(new String[]{"Kopyaları döndür", "Dik dursun"}, turnCopies ? 0 : 1, i -> { turnCopies = i == 0; run(); });
+                slider("Kopyalar", "copies", 2, 24, copies, "", v -> copies = v);
+                slider("Yarıçap", "radius", 0, 150, radius, "%", v -> radius = v);
+                buttons(button("Kopyaları döndür", "spin", turnCopies, () -> turnCopies = !turnCopies));
                 break;
             case 3:
-                slider("Kaydırma %", -40, 40, shift, v -> shift = v);
-                s.chips(new String[]{"Keskin köşeler", "Yuvarlak köşeler"}, roundCorners ? 1 : 0, i -> { roundCorners = i == 1; run(); });
+                slider("Kaydırma", "offset", -40, 40, shift, "%", v -> shift = v);
+                buttons(button("Yuvarlak köşeler", "round", roundCorners, () -> roundCorners = !roundCorners));
                 break;
             case 4:
-                slider("Satırlar", 1, 16, rows, v -> rows = v);
-                slider("Sütunlar", 1, 16, cols, v -> cols = v);
-                slider("Boşluk %", 0, 60, gap, v -> gap = v);
+                slider("Satırlar", "rows", 1, 16, rows, "", v -> rows = v);
+                slider("Sütunlar", "cols", 1, 16, cols, "", v -> cols = v);
+                slider("Boşluk", "gap", 0, 60, gap, "%", v -> gap = v);
                 break;
             case 5:
-                s.chips(new String[]{"Kenarlık", "Pul: kes", "Şekille birleştir"}, edgeMode, i -> { edgeMode = i; run(); });
-                s.chips(new String[]{"Noktalar", "Kesikler", "Kareler"}, mark, i -> { mark = i; run(); });
-                s.chips(new String[]{"Köşelerde", "Köşelerde değil", "Köşeleri yok say"}, corners, i -> { corners = i; run(); });
-                slider("Boyut %", 2, 25, dot, v -> dot = v);
-                slider("Boşluk %", 0, 200, space, v -> space = v);
-                if (edgeMode == 0) s.colours("Renk", markColour, v -> { markColour = v; run(); });
+                tiles(new String[]{"Kenarlık", "Pul: kes", "Şekille birleştir"}, new String[]{"m0", "m1", "m2"}, edgeMode, i -> edgeMode = i);
+                tiles(new String[]{"Noktalar", "Kesikler", "Kareler"}, new String[]{"dots", "dash", "k1"}, mark, i -> mark = i);
+                tiles(new String[]{"Köşelerde", "Köşelerde değil", "Köşeleri yok say"}, new String[]{"c0", "c1", "c2"}, corners, i -> corners = i);
+                slider("Boyut", "size", 2, 25, dot, "%", v -> dot = v);
+                slider("Boşluk", "gap", 0, 200, space, "%", v -> space = v);
+                if (edgeMode == 0) colourPart();
                 break;
             case 6:
-                s.chips(new String[]{"Sağa", "Sola", "Aşağı", "Yukarı", "Dört yöne"}, side, i -> { side = i; run(); });
-                slider("Uzaklık %", -50, 100, apart, v -> apart = v);
-                s.chips(new String[]{"Tüm şekil", "Yarımları birleştir"}, joinHalves ? 1 : 0, i -> { joinHalves = i == 1; run(); });
+                tiles(new String[]{"Sağa", "Sola", "Aşağı", "Yukarı", "Dört yöne"}, new String[]{"d0", "d1", "d2", "d3", "d4"}, side, i -> side = i);
+                slider("Uzaklık", "gap", -100, 100, apart, "%", v -> apart = v);
+                buttons(button("Yarımları birleştir", "d0", joinHalves, () -> joinHalves = !joinHalves));
                 break;
             case 7:
-                slider("Açı", 0, 360, angle, v -> angle = v);
-                slider("Uzunluk %", 0, 60, length, v -> length = v);
-                slider("Boşluk %", 0, 10, blockGap, v -> blockGap = v);
-                s.colours("Renk", blockColour, v -> { blockColour = v; run(); });
+                slider("Açı", "angle", 0, 360, angle, "°", v -> angle = v);
+                slider("Uzunluk", "ruler", 0, 60, length, "%", v -> length = v);
+                slider("Boşluk", "gap", 0, 10, blockGap, "%", v -> blockGap = v);
+                colourPart();
                 break;
             case 8:
-                s.chips(FILLS, fill, i -> { fill = i; run(); });
-                s.chips(WHERE, fillWhere, i -> { fillWhere = i; run(); });
-                slider("En büyük %", 2, 25, big, v -> big = v);
-                slider("En küçük %", 1, 10, small, v -> small = v);
-                slider("Boşluk %", 0, 60, fillGap, v -> fillGap = v);
-                s.chips(new String[]{"Karıştır"}, -1, i -> { seed++; run(); });
-                s.colours("Renk", fillColour, v -> { fillColour = v; run(); });
+                tiles(FILLS, new String[]{"k0", "k1", "k2", "k3", "k4", "k5", "k6"}, fill, i -> fill = i);
+                tiles(WHERE, new String[]{"w0", "w1", "w2", "w3", "w4", "w5"}, fillWhere, i -> fillWhere = i);
+                slider("En büyük", "size", 2, 25, big, "%", v -> big = v);
+                slider("En küçük", "more", 1, 10, small, "%", v -> small = v);
+                slider("Boşluk", "gap", 0, 60, fillGap, "%", v -> fillGap = v);
+                buttons(button("Şekli koru", "keep", keep, () -> keep = !keep),
+                        button("Parçaları döndür", "turn", turnPieces, () -> turnPieces = !turnPieces),
+                        button("Karıştır", "mix", false, () -> seed++));
+                colourPart();
                 break;
             case 9:
-                s.chips(WHERE, lineWhere, i -> { lineWhere = i; run(); });
-                slider("Çizgiler", 4, 80, lines, v -> lines = v);
-                slider("Kalınlık %", 5, 100, thick, v -> thick = v);
-                slider("Açı", -90, 90, lineAngle, v -> lineAngle = v);
-                s.colours("Renk", lineColour, v -> { lineColour = v; run(); });
+                tiles(WHERE, new String[]{"w0", "w1", "w2", "w3", "w4", "w5"}, lineWhere, i -> lineWhere = i);
+                slider("Çizgiler", "count", 4, 80, lines, "", v -> lines = v);
+                slider("Kalınlık", "size", 5, 100, thick, "%", v -> thick = v);
+                slider("Açı", "angle", -90, 90, lineAngle, "°", v -> lineAngle = v);
+                colourPart();
                 break;
             default:
-                slider("Güç %", -100, 100, puff, v -> puff = v);
+                slider("Güç", "puff", -100, 100, puff, "%", v -> puff = v);
                 s.note("0'ın altında kenarlar içeri girer: kare yıldız olur. 0'ın üstünde dışarı çıkar: çiçek olur.");
+        }
+        for (int i = 0; i < Math.min(at.length, rows_.size()); i++) {
+            HorizontalScrollView row = rows_.get(i);
+            int x = at[i];
+            row.post(() -> row.scrollTo(x, 0));
         }
     }
 
-    private void slider(String label, int min, int max, int now, java.util.function.IntConsumer set) {
-        s.slider(label, min, max, now, v -> { set.accept(v); run(); });
+    private void tiles(String[] names, String[] marks, int selected, java.util.function.IntConsumer set) {
+        HorizontalScrollView row = PathUi.tiles(main, names, marks, selected, i -> { set.accept(i); panel(); run(); });
+        rows_.add(row);
+        s.controls.addView(row);
+    }
+
+    private View button(String name, String mark, boolean lit, Runnable change) {
+        return PathUi.button(main, name, mark, lit, () -> { change.run(); panel(); run(); });
+    }
+
+    private void buttons(View... all) {
+        HorizontalScrollView hs = new HorizontalScrollView(main);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = Ui.row(main);
+        for (View one : all) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
+            p.setMargins(0, Ui.dp(main, 10), Ui.dp(main, 8), 0);
+            row.addView(one, p);
+        }
+        hs.addView(row);
+        rows_.add(hs);
+        s.controls.addView(hs);
+    }
+
+    /** Automatic, one colour or a gradient, and the choices that go with it. */
+    private void colourPart() {
+        LinearLayout seg = Ui.segmented(main, new String[]{"Otomatik", "Tek renk", "Gradyan"}, new String[]{"magic", "palette", "gradient"}, mode,
+                i -> { mode = i; panel(); run(); });
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = Ui.dp(main, 12);
+        s.controls.addView(seg, sp);
+        if (mode == 0) return;
+        List<View> all = new ArrayList<>();
+        if (mode == 1) {
+            all.add(button("Bir renk seç", "k0", false, () -> { }));
+            all.get(0).setOnClickListener(v -> Ui.picker(main, solid, c -> { solid = c; panel(); run(); }));
+            for (int c : SWATCHES) all.add(box(new int[]{c}, c == solid, true, () -> solid = c));
+        } else {
+            View edit = button("Geçişi düzenle", "smooth", false, () -> { });
+            edit.setOnClickListener(v -> GradientEditor.open(main, blend, made -> { blend = made; preset = -1; panel(); run(); }));
+            all.add(edit);
+            all.add(button("Ters çevir", "turn", flip, () -> flip = !flip));
+            for (int i = 0; i < PRESETS.length; i++) {
+                final int k = i;
+                all.add(box(gradient(PRESETS[i]), preset == i, false, () -> { preset = k; blend = gradient(PRESETS[k]); }));
+            }
+        }
+        buttons(all.toArray(new View[0]));
+    }
+
+    private View box(int[] colors, boolean lit, boolean round, Runnable change) {
+        View v = new View(main) {
+            @Override protected void onDraw(Canvas c) {
+                Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+                float r = round ? getWidth() / 2f : Ui.dp(main, 10), in = Ui.dp(main, 3);
+                c.translate(getWidth() / 2f, getHeight() / 2f);
+                float hw = getWidth() / 2f - in, hh = getHeight() / 2f - in;
+                if (colors.length > 1) Render.paintColors(p, colors, hw * 2, hh * 2); else p.setColor(colors[0]);
+                c.drawRoundRect(-hw, -hh, hw, hh, r, r, p);
+                p.setShader(null);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Ui.dp(main, lit ? 2 : 1));
+                p.setColor(lit ? Ui.GREEN : Ui.LINE);
+                c.drawRoundRect(-hw - in / 2, -hh - in / 2, hw + in / 2, hh + in / 2, r, r, p);
+            }
+        };
+        v.setLayoutParams(new LinearLayout.LayoutParams(Ui.dp(main, round ? 38 : 52), Ui.dp(main, 38)));
+        v.setMinimumWidth(Ui.dp(main, round ? 38 : 52));
+        v.setMinimumHeight(Ui.dp(main, 38));
+        v.setOnClickListener(x -> { change.run(); panel(); run(); });
+        return v;
+    }
+
+    private void slider(String label, String mark, int min, int max, int now, String unit, java.util.function.IntConsumer set) {
+        s.controls.addView(PathUi.slider(main, label, mark, min, max, now, unit, v -> { set.accept(v); run(); }));
     }
 
     // ---------- drawing ----------
@@ -164,6 +272,19 @@ final class PathFx {
     }
 
     private float size() { return Math.min(box.width(), box.height()); }
+
+    /** Colours a paint the way the panel says. */
+    private void ink(Paint p) {
+        p.setColor(mode == 1 ? solid : AUTO);
+        if (mode != 2) return;
+        Render.paintColors(p, blend, box.width(), box.height());
+        Shader shader = p.getShader();
+        if (shader == null) return;
+        Matrix m = new Matrix();
+        if (flip) m.setRotate(180);
+        m.postTranslate(box.exactCenterX(), box.exactCenterY());
+        shader.setLocalMatrix(m);
+    }
 
     /** Fills a new outline with the layer's own colours. */
     private void body(Canvas c, Path p) {
@@ -309,7 +430,7 @@ final class PathFx {
         c.drawBitmap(s.base, 0, 0, null);
         float d = Math.max(3, size() * dot / 100f), step = d * (1 + space / 100f);
         Paint p = edgeMode == 1 ? eraser() : new Paint(Paint.ANTI_ALIAS_FLAG);
-        if (edgeMode == 0) p.setColor(markColour);
+        if (edgeMode == 0) ink(p);
         if (edgeMode == 2) p.setShader(new BitmapShader(spread, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
         for (float[][] pts : loops(2, 3000)) {
             int n = pts.length;
@@ -372,15 +493,23 @@ final class PathFx {
     private void block(Canvas c) {
         double t = Math.toRadians(angle);
         float dx = (float) Math.cos(t), dy = (float) Math.sin(t), far = size() * length / 100f, open = size() * blockGap / 100f;
-        Bitmap tint = s.tinted(blockColour);
+        Bitmap tint = s.tinted(AUTO);
+        int layer = c.saveLayer(null, null);
         Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
         for (float i = far; i > 0; i -= 1) c.drawBitmap(tint, dx * i, dy * i, p);
+        if (mode != 0) {                                   // one colour or a gradient over the whole shadow
+            Paint over = new Paint();
+            ink(over);
+            over.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_IN));
+            c.drawPaint(over);
+        }
         if (open >= 1) {
             Paint cut = new Paint(Paint.FILTER_BITMAP_FLAG);
             cut.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
             for (int k = 0; k < 24; k++)
                 c.drawBitmap(s.base, (float) Math.cos(k * Math.PI / 12) * open, (float) Math.sin(k * Math.PI / 12) * open, cut);
         }
+        c.restoreToCount(layer);
         c.drawBitmap(s.base, 0, 0, null);
     }
 
@@ -427,15 +556,18 @@ final class PathFx {
     }
 
     private void shapes(Canvas c) {
-        c.drawBitmap(s.base, 0, 0, null);
+        if (keep) c.drawBitmap(s.base, 0, 0, null);
         int[] src = Workshop.pixels(s.base);
         Random r = new Random(seed * 31L);
         float largest = Math.max(2, size() * big / 200f), least = Math.max(1, Math.min(largest, size() * small / 200f));
         float air = size() * fillGap / 1000f;
         List<float[]> placed = new ArrayList<>();
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(fillColour);
-        p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
+        if (keep) {
+            ink(p);
+            p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
+        } else if (mode != 0) ink(p);                        // pieces alone keep the layer's colours
+        else p.setShader(new BitmapShader(spread, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
         for (float ring = largest; ring >= least * .99f; ring *= .84f) {
             int tries = (int) Math.min(6000, box.width() * box.height() / (ring * ring) * 1.5f);
             for (int i = 0; i < tries && placed.size() < 2500; i++) {
@@ -449,9 +581,12 @@ final class PathFx {
                 float drawn = ring * weight(fillWhere, x, y);
                 if (drawn < least * .35f) continue;
                 c.save();
-                c.translate(x, y);
-                if (fill != 0) c.rotate(r.nextFloat() * (fill == 6 || fill == 4 ? 60 : 360) - (fill == 6 || fill == 4 ? 30 : 0));
-                c.drawPath(glyph(fill, drawn), p);
+                Path piece = glyph(fill, drawn);
+                Matrix m = new Matrix();
+                if (turnPieces && fill != 0) m.setRotate(r.nextFloat() * (fill == 6 || fill == 4 ? 60 : 360) - (fill == 6 || fill == 4 ? 30 : 0));
+                m.postTranslate(x, y);
+                piece.transform(m);
+                c.drawPath(piece, p);
                 c.restore();
             }
         }
@@ -460,7 +595,7 @@ final class PathFx {
     private void hatch(Canvas c) {
         c.drawBitmap(s.base, 0, 0, null);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setColor(lineColour);
+        ink(p);
         p.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
         float reach = (float) Math.hypot(box.width(), box.height()) / 2, step = reach * 2 / lines;
         double t = Math.toRadians(lineAngle);
