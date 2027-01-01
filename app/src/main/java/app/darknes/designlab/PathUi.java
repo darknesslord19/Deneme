@@ -17,7 +17,7 @@ final class PathUi {
                 float k = Math.min(getWidth(), getHeight()) / 32f;
                 canvas.translate((getWidth() - 32 * k) / 2, (getHeight() - 32 * k) / 2);
                 canvas.scale(k, k);
-                draw(canvas, name);
+                picture(canvas, name);
             }
         };
     }
@@ -60,7 +60,7 @@ final class PathUi {
 
     private static void half(Canvas c, float start, Paint p) { c.drawArc(5, 5, 27, 27, start, 180, true, p); }
 
-    static void draw(Canvas c, String name) {
+    static void picture(Canvas c, String name) {
         Paint on = fill(false), off = fill(true), pen = line();
         switch (name) {
             case "rough": star(c, 16, 16, 11, 13, 9.5f, on); break;
