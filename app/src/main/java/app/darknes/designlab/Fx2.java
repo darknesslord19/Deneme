@@ -60,45 +60,56 @@ final class Fx2 {
         }
     }
 
-    /** The layer cut into bands that step left and right, every second one in shade. */
+    /** A folded sheet: a soft shadow under every crease, nicked sides, and bands that can step aside. */
     private static void folded(Canvas c, Layer l, Layer plain, float scale) {
         int bands = l.fold + 1;
         float reach = Math.max(l.w, l.h) + 200, step = l.h / bands, shift = l.w * l.foldShift / 400f;
-        Paint shade = new Paint();
-        shade.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
-        for (int i = 0; i < bands; i++) {
+        if (l.foldShift == 0) Render.layer(c, plain, scale);
+        else for (int i = 0; i < bands; i++) {
             float top = i == 0 ? -reach : -l.h / 2 + i * step, end = i == bands - 1 ? reach : -l.h / 2 + (i + 1) * step;
             c.save();
             c.translate(l.cx, l.cy);
             c.rotate(l.angle + l.foldAngle);
             c.clipRect(-reach, top, reach, end);
-            c.saveLayer(null, null);
-            c.save();
             c.translate(i % 2 == 0 ? -shift : shift, 0);
             c.rotate(-l.angle - l.foldAngle);
             c.translate(-l.cx, -l.cy);
             Render.layer(c, plain, scale);
             c.restore();
-            if (i % 2 == 1) {
-                float from = -l.h / 2 + i * step;
-                shade.setShader(new LinearGradient(0, from, 0, from + Math.max(1, step * l.foldHeight / 100f), (l.foldShade * 255 / 100) << 24,
-                        l.foldHeight >= 100 ? (l.foldShade * 60 / 100) << 24 : 0, Shader.TileMode.CLAMP));
-                c.drawRect(-reach, from, reach, from + step, shade);
-            }
-            c.restore();
+        }
+        c.save();
+        c.translate(l.cx, l.cy);
+        c.rotate(l.angle + l.foldAngle);
+        Paint shade = new Paint(Paint.ANTI_ALIAS_FLAG);
+        shade.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP));
+        int dark = Math.round(l.foldShade * 2.55f) << 24;
+        float wide = l.w * .52f + Math.abs(shift), tall = Math.max(1, step * l.foldHeight / 100f);
+        shade.setShader(new RadialGradient(0, 0, 1, new int[]{dark, dark & 0x73FFFFFF, 0}, new float[]{0, .55f, 1}, Shader.TileMode.CLAMP));
+        for (int i = 1; i < bands; i++) {
+            c.save();
+            c.translate(0, -l.h / 2 + i * step);
+            c.clipRect(-reach, 0, reach, step);                 // the shadow falls below the crease only
+            c.scale(wide, tall);
+            c.drawCircle(0, 0, 1, shade);
             c.restore();
         }
-        if (l.foldNotch > 0) {                              // bites out of both sides where the paper turns
+        if (l.foldNotch > 0) {                              // both sides curve in to a point where the paper turns
             Paint bite = new Paint(Paint.ANTI_ALIAS_FLAG);
             bite.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
-            c.save();
-            c.translate(l.cx, l.cy);
-            c.rotate(l.angle + l.foldAngle);
-            float r = Math.min(step * .5f, l.w * .12f) * l.foldNotch / 100f;
-            for (int i = 1; i < bands; i++)
-                for (int side = -1; side <= 1; side += 2) c.drawCircle(side * (l.w / 2 + shift * .5f), -l.h / 2 + i * step, r + shift * .5f, bite);
-            c.restore();
+            float high = step * .3f, deep = Math.min(l.w * .09f, step * .45f) * l.foldNotch / 100f;
+            for (int i = 1; i < bands; i++) {
+                float y = -l.h / 2 + i * step;
+                for (int side = -1; side <= 1; side += 2) for (int up = -1; up <= 1; up += 2) {
+                    float edge = side * l.w / 2 + (shift == 0 ? 0 : (i - (up < 0 ? 1 : 0)) % 2 == 0 ? -shift : shift);
+                    Path nick = new Path();
+                    nick.moveTo(edge + side * 2, y);
+                    nick.quadTo(edge - side * deep * 2, y + up * high * .35f, edge + side * 2, y + up * high);
+                    nick.close();
+                    c.drawPath(nick, bite);
+                }
+            }
         }
+        c.restore();
     }
 
     // ---------- bending with control points ----------

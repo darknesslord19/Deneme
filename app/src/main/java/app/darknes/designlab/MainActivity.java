@@ -1214,12 +1214,16 @@ public class MainActivity extends Activity {
 
     private void foldPanel(Layer l) {
         open("Katlama efekti");
+        if (l.fold == 0) {                                     // start with a folded sheet, not with nothing
+            l.fold = 3; l.foldNotch = 45; l.foldShade = 75; l.foldHeight = 45; l.foldShift = 0;
+            editor.invalidate();
+        }
         slider("Katlar", 0, 8, l.fold, v -> l.fold = v);
-        slider("Katları kaydır %", 0, 100, l.foldShift, v -> l.foldShift = v);
+        slider("Çentikler %", 0, 100, l.foldNotch, v -> l.foldNotch = v);
         slider("Gölge %", 0, 100, l.foldShade, v -> l.foldShade = v);
         slider("Gölge yüksekliği %", 5, 100, l.foldHeight, v -> l.foldHeight = v);
-        slider("Çentikler %", 0, 100, l.foldNotch, v -> l.foldNotch = v);
-        slider("Katlama açısı", -90, 90, l.foldAngle, v -> l.foldAngle = v);
+        slider("Katları taşı %", -100, 100, l.foldShift, v -> l.foldShift = v);
+        slider("Açı", -90, 90, l.foldAngle, v -> l.foldAngle = v);
     }
 
     /** New control points: the box is laid out again so the letter size stays. */
@@ -3524,11 +3528,16 @@ public class MainActivity extends Activity {
         Layer l = editor.selected;
         if (l == null) return;
         LinearLayout card = column();
-        card.setPadding(dp(8), dp(8), dp(8), dp(8));
+        card.setPadding(dp(8), 0, dp(8), 0);
         ScrollView sv = new ScrollView(this);
         sv.addView(card);
-        sv.setBackground(round(BAR, 24));
-        android.widget.PopupWindow popup = new android.widget.PopupWindow(sv, dp(250), Math.min(dp(440), stage.getHeight() + dp(120)), true);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        FrameLayout box = new FrameLayout(this);               // the list scrolls inside the rounded card, never past it
+        box.setBackground(round(BAR, 24));
+        box.setClipToOutline(true);
+        box.setPadding(0, dp(8), 0, dp(8));
+        box.addView(sv);
+        android.widget.PopupWindow popup = new android.widget.PopupWindow(box, dp(250), Math.min(dp(440), stage.getHeight() + dp(120)), true);
         popup.setElevation(dp(8));
         boolean picture = l.image != null;
         menuLine(card, popup, "copy", "Kopyala", () -> { clipboard = l.copy(); toast("Kopyalandı"); refresh(); });
