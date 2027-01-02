@@ -77,13 +77,14 @@ final class Settings {
             head.addView(Icons.view(a, "creation", Ui.ACCENT), dp(a, 32), dp(a, 32));
             LinearLayout names = column(a);
             names.setPadding(dp(a, 14), 0, 0, 0);
-            names.addView(bold(a, "DesignLab v3.60", 17, Color.WHITE));
+            names.addView(bold(a, "DesignLab v3.61", 17, Color.WHITE));
             names.addView(text(a, "DarknesLord", 13, Theme.deep(0xFFD5E3CF)));
             head.addView(names);
             in.addView(head);
 
             LinearLayout look = group(a, in, "Görünüm");
             item(a, look, "palette-outline", "Tema ve renk", new String[]{"Sistem", "Açık", "Koyu", "AMOLED"}[Theme.mode(a)] + " · " + Theme.NAMES[Theme.chosen(a)], v -> Appearance.open(a, s.dialog::dismiss));
+            item(a, look, "image-outline", "Uygulama simgesi", AppIcon.NAMES[AppIcon.chosen(a)], v -> icons(a, fill[0]));
             item(a, look, "translate", "Dil", languageName(a), v -> Appearance.open(a, s.dialog::dismiss));
             item(a, look, "star-outline", "Tanıtımı tekrar göster", "Özellikleri yeniden gez", v -> Cinema.tour(a));
 
@@ -609,6 +610,67 @@ final class Settings {
     // ---------- building blocks ----------
 
     /** A full screen page with a back button and a scrolling column. */
+    // ---------- the app's icon ----------
+
+    private static void icons(MainActivity a, Runnable back) {
+        Sheet s = new Sheet(a, "Uygulama simgesi");
+        int[] page = {0};                       // 0: the home screen, 1: the opening screen
+        Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+            s.in.removeAllViews();
+            s.in.addView(Ui.segmented(a, new String[]{"Ana ekran", "Açılış ekranı"}, new String[]{"phone", "image"}, page[0],
+                    i -> { page[0] = i; fill[0].run(); }), -1, -2);
+            boolean opening = page[0] == 1;
+            int now = opening ? AppIcon.openingChoice(a) : AppIcon.chosen(a);
+            if (opening) {
+                TextView same = text(a, "Uygulama simgesiyle aynı", 14, Ui.INK);
+                same.setGravity(Gravity.CENTER);
+                same.setBackground(now < 0 ? Ui.round(a, Ui.LIGHT, 16) : Ui.border(a, Ui.BAR, 16));
+                same.setOnClickListener(v -> { AppIcon.chooseOpening(a, -1); fill[0].run(); });
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(a, 46));
+                p.topMargin = dp(a, 12);
+                s.in.addView(same, p);
+            }
+            LinearLayout line = null;
+            for (int i = 0; i < AppIcon.KEYS.length; i++) {
+                if (i % 3 == 0) {
+                    line = row(a);
+                    line.setGravity(Gravity.TOP);
+                    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+                    p.topMargin = dp(a, 12);
+                    s.in.addView(line, p);
+                }
+                final int k = i;
+                LinearLayout cell = column(a);
+                cell.setGravity(Gravity.CENTER_HORIZONTAL);
+                cell.setPadding(0, dp(a, 10), 0, dp(a, 8));
+                cell.setBackground(i == now ? Ui.round(a, Ui.LIGHT, 20) : Ui.border(a, Ui.BG, 20));
+                android.widget.ImageView art = new android.widget.ImageView(a);
+                art.setImageDrawable(AppIcon.art(a, i));
+                cell.addView(art, dp(a, 72), dp(a, 72));
+                TextView name = text(a, AppIcon.NAMES[i], 12, Ui.INK);
+                name.setGravity(Gravity.CENTER);
+                name.setPadding(0, dp(a, 6), 0, 0);
+                cell.addView(name);
+                cell.setOnClickListener(v -> {
+                    if (opening) AppIcon.chooseOpening(a, k);
+                    else if (k != AppIcon.chosen(a)) {
+                        AppIcon.choose(a, k);
+                        a.toast("Simge değişti. Ana ekranda görünmesi birkaç saniye sürebilir");
+                        back.run();
+                    }
+                    fill[0].run();
+                });
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1);
+                p.setMargins(dp(a, 4), 0, dp(a, 4), 0);
+                line.addView(cell, p);
+            }
+            for (int i = AppIcon.KEYS.length; i % 3 != 0; i++) line.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1));
+        };
+        fill[0].run();
+        s.dialog.show();
+    }
+
     private static final class Sheet {
         final Dialog dialog;
         final LinearLayout in;

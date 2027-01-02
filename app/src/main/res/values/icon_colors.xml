@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_petrol">#185E6C</color>
+    <color name="icon_komur">#2F363A</color>
+    <color name="icon_turuncu">#EB7628</color>
+    <color name="icon_altin">#CBA25E</color>
+    <color name="icon_gumus">#B3B4B1</color>
+    <color name="icon_mor">#693C9A</color>
+    <color name="icon_bakir">#CA845F</color>
+    <color name="icon_kirmizi">#B22933</color>
+    <color name="icon_mavi">#196CAC</color>
+    <color name="icon_yesil">#3E995D</color>
+</resources>

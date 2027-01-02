@@ -2,15 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <application android:largeHeap="true" android:icon="@drawable/ic_launcher" android:label="DesignLab"
+    <application android:largeHeap="true" android:icon="@mipmap/icon_petrol" android:label="DesignLab"
         android:theme="@style/AppTheme">
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />
         <activity android:name=".MainActivity" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden" android:launchMode="singleTask">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- project files tapped in a chat or a file manager (they arrive without a type of their own) -->
             <intent-filter android:label="DesignLab">
                 <action android:name="android.intent.action.VIEW" />
@@ -61,5 +57,82 @@
                 <data android:pathPattern=".*\\..*\\..*\\..*\\..*\\..*\\..*\\..*\\.design" />
             </intent-filter>
         </activity>
+        <activity-alias android:name=".Icon_petrol" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_petrol" android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_komur" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_komur" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_turuncu" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_turuncu" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_altin" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_altin" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_gumus" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_gumus" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_mor" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_mor" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_bakir" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_bakir" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_kirmizi" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_kirmizi" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_mavi" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_mavi" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_yesil" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_yesil" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_klasik" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@drawable/ic_launcher" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

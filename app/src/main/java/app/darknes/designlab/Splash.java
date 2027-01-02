@@ -16,7 +16,8 @@ final class Splash extends View {
     private static final String[] CHIP_ICONS = {"information", "shield-check", "cellphone"};
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path wave = new Path(), leaf = new Path(), letter = new Path();
+    private final Path wave = new Path();
+    private final android.graphics.drawable.Drawable logo;
     private final String[] chips;
     private final float d;
     private Typeface display = Typeface.DEFAULT_BOLD;
@@ -32,10 +33,7 @@ final class Splash extends View {
         catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
         chips = new String[]{"v" + version, T.t("Ücretsiz"), "Android"};
         setBackgroundColor(Ui.BG);
-        // the D and its leaf, in the 48 x 48 box of the app's icon
-        letter.moveTo(14, 13); letter.rLineTo(9, 0); letter.rCubicTo(15, 0, 15, 22, 0, 22); letter.rLineTo(-9, 0); letter.close();
-        letter.moveTo(20, 18); letter.rLineTo(0, 12); letter.rLineTo(3, 0); letter.rCubicTo(7, 0, 7, -12, 0, -12); letter.close();
-        leaf.moveTo(32, 15); leaf.rCubicTo(0, -6, 4, -8, 8, -8); leaf.rCubicTo(0, 5, -3, 8, -8, 8); leaf.close();
+        logo = AppIcon.opening(c).mutate();
     }
 
     /** Touches stay here until the editor is ready. */
@@ -53,13 +51,6 @@ final class Splash extends View {
 
     private static int fade(int color, float alpha) {
         return (color & 0xFFFFFF) | Math.round(Math.max(0, Math.min(1, alpha)) * (color >>> 24)) << 24;
-    }
-
-    /** A little of the colour on white. */
-    private static int white(int color, float part) {
-        int out = 0xFF000000;
-        for (int shift = 0; shift <= 16; shift += 8) out |= Math.round(255 + ((color >> shift & 255) - 255) * part) << shift;
-        return out;
     }
 
     private void write(Canvas c, String s, float x, float y, float size, Typeface face, int color) {
@@ -92,9 +83,6 @@ final class Splash extends View {
         // on short or narrow screens everything shrinks together
         float fit = Math.min(1, Math.min(h / (640 * d), w / (370 * d)));
         float top = h / 2 - 260 * d * fit;
-        float[] hsl = new float[3];
-        ColorUtils.hsl(Ui.GREEN, hsl);
-        int second = ColorUtils.color(255, (hsl[0] + 45) % 360, hsl[1] * .85f, Math.max(.2f, hsl[2] * .85f));
 
         c.save();
         c.scale(fit, fit, x, h / 2);
@@ -112,35 +100,9 @@ final class Splash extends View {
             float side = 118 * d * (.25f + .75f * back(a)), alpha = Math.min(1, a * 2);
             float cy = top + 70 * d;
             RectF box = new RectF(x - side / 2, cy - side / 2, x + side / 2, cy + side / 2);
-            p.setShader(new LinearGradient(box.left, box.top, box.right, box.bottom, Ui.GREEN, second, Shader.TileMode.CLAMP));
-            p.setColor(fade(0xFF000000, alpha));
-            p.setShadowLayer(18 * d, 0, 10 * d, fade(Ui.GREEN, .3f * alpha));
-            c.drawRoundRect(box, side * .27f, side * .27f, p);
-            p.clearShadowLayer();
-            p.setShader(null);
-            float u = side / 48;
-            c.save();
-            c.translate(box.left, box.top);
-            c.scale(u, u);
-            float k = seg(t, .22f, .2f);
-            if (k > 0) {
-                c.save();
-                c.scale(.35f + .65f * back(k), .35f + .65f * back(k), 24, 24);
-                p.setColor(fade(0xFFFFFFFF, k));
-                letter.setFillType(Path.FillType.EVEN_ODD);
-                c.drawPath(letter, p);
-                c.restore();
-            }
-            float l = seg(t, .44f, .22f);
-            if (l > 0) {
-                c.save();
-                c.scale(back(l), back(l), 32, 15);
-                c.rotate(-40 * (1 - l), 32, 15);
-                p.setColor(fade(white(Ui.GREEN, .16f), Math.min(1, l * 2)));
-                c.drawPath(leaf, p);
-                c.restore();
-            }
-            c.restore();
+            logo.setBounds(Math.round(box.left), Math.round(box.top), Math.round(box.right), Math.round(box.bottom));
+            logo.setAlpha(Math.round(255 * alpha));
+            logo.draw(c);
         }
 
         float k = seg(t, .42f, .3f);
