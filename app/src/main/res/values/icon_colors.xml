@@ -10,4 +10,16 @@
     <color name="icon_kirmizi">#B22933</color>
     <color name="icon_mavi">#196CAC</color>
     <color name="icon_yesil">#3E995D</color>
+    <color name="icon_karamel">#BF9264</color>
+    <color name="icon_kahve">#653922</color>
+    <color name="icon_hardal">#B97F07</color>
+    <color name="icon_patlican">#392253</color>
+    <color name="icon_adacayi">#6F7F61</color>
+    <color name="icon_zeytin">#3B432A</color>
+    <color name="icon_lacivert">#172E4F</color>
+    <color name="icon_tarcin">#8D3412</color>
+    <color name="icon_bordo">#681828</color>
+    <color name="icon_krem">#EDDCBB</color>
+    <color name="icon_gokkusagi">#A27D97</color>
+    <color name="icon_pembe">#C02D7E</color>
 </resources>

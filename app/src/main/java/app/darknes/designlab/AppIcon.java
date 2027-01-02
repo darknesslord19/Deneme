@@ -7,11 +7,14 @@ import android.graphics.drawable.Drawable;
 
 /** The app's icon on the home screen and the one on the opening screen. */
 final class AppIcon {
-    static final String[] KEYS = {"petrol", "komur", "turuncu", "altin", "gumus", "mor", "bakir", "kirmizi", "mavi", "yesil", "klasik"};
-    static final String[] NAMES = {"Petrol mavisi", "Kömür", "Turuncu", "Altın", "Gümüş", "Mor", "Bakır", "Kırmızı", "Mavi", "Yeşil", "Orijinal"};
+    static final String[] KEYS = {"petrol", "komur", "turuncu", "altin", "gumus", "mor", "bakir", "kirmizi", "mavi", "yesil", "klasik",
+            "karamel", "kahve", "hardal", "patlican", "adacayi", "zeytin", "lacivert", "tarcin", "bordo", "krem", "gokkusagi", "pembe"};
+    static final String[] NAMES = {"Petrol mavisi", "Kömür", "Turuncu", "Altın", "Gümüş", "Mor", "Bakır", "Kırmızı", "Mavi", "Yeşil", "Orijinal",
+            "Karamel", "Kahve", "Hardal", "Patlıcan", "Adaçayı", "Zeytin", "Lacivert", "Tarçın", "Bordo", "Krem", "Gökkuşağı", "Pembe"};
     private static final int[] ART = {R.drawable.appicon_petrol, R.drawable.appicon_komur, R.drawable.appicon_turuncu,
             R.drawable.appicon_altin, R.drawable.appicon_gumus, R.drawable.appicon_mor, R.drawable.appicon_bakir,
-            R.drawable.appicon_kirmizi, R.drawable.appicon_mavi, R.drawable.appicon_yesil, R.drawable.ic_launcher};
+            R.drawable.appicon_kirmizi, R.drawable.appicon_mavi, R.drawable.appicon_yesil, R.drawable.ic_launcher,
+            R.drawable.appicon_karamel, R.drawable.appicon_kahve, R.drawable.appicon_hardal, R.drawable.appicon_patlican, R.drawable.appicon_adacayi, R.drawable.appicon_zeytin, R.drawable.appicon_lacivert, R.drawable.appicon_tarcin, R.drawable.appicon_bordo, R.drawable.appicon_krem, R.drawable.appicon_gokkusagi, R.drawable.appicon_pembe};
 
     static int chosen(Context c) { return Math.max(0, Math.min(KEYS.length - 1, Settings.box(c).getInt("appIcon", 0))); }
 

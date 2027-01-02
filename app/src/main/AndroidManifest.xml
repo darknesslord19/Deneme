@@ -134,5 +134,89 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity-alias android:name=".Icon_karamel" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_karamel" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_kahve" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_kahve" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_hardal" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_hardal" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_patlican" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_patlican" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_adacayi" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_adacayi" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_zeytin" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_zeytin" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_lacivert" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_lacivert" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_tarcin" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_tarcin" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_bordo" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_bordo" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_krem" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_krem" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_gokkusagi" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_gokkusagi" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".Icon_pembe" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/icon_pembe" android:enabled="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>
